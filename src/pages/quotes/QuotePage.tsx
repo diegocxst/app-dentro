@@ -13,12 +13,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { getPatientName } from '@/data/agenda'
+import { getPatientBasics, getPatientName } from '@/data/agenda'
 import { fetchTreatments, type Treatment } from '@/data/catalog'
 import { setGuideTask } from '@/data/onboarding'
 import { listQuotePayments, type QuotePayment } from '@/data/payments'
 import { getQuote, markQuoteFollowup, saveQuote, setQuoteStatus, type QuoteCard, type QuoteItem } from '@/data/quotes'
 import { useDoctors } from '@/hooks/useDoctors'
+import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useQuotePdf } from '@/hooks/useQuotePdf'
 import { downloadBlob } from '@/lib/quoteShare'
@@ -110,6 +111,11 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
 
   const [patient, setPatient] = useState<{ id: string; name: string } | null>(q ? { id: q.patient_id, name: q.patientName } : null)
   const [doctorId, setDoctorId] = useState(q?.doctor_id ?? (isDoctor ? (active?.id ?? '') : ''))
+  // M4-D: el presupuesto sale a nombre del doctor tratante; solo la gerencia lo cambia.
+  const [primaryDoctorId, setPrimaryDoctorId] = useState<string | null>(null)
+  const [attendedBy, setAttendedBy] = useState(q?.attended_by ?? active?.id ?? '')
+  const team = useTeamMembers(tenantId)
+  const manager = isManager(active?.role)
   const [title, setTitle] = useState(q?.title ?? '')
   const [initial] = useState(() => splitDiscount(existing ? existing.items.map(toDraft) : []))
   const [items, setItems] = useState<ItemDraft[]>(initial.items)
@@ -156,7 +162,39 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     }
   }, [presetPatient])
 
+  // Doctor tratante del paciente elegido: un presupuesto nuevo sale a su nombre.
+  const patientId = patient?.id
+  useEffect(() => {
+    if (!patientId) return
+    let current = true
+    getPatientBasics(patientId).then(
+      (b) => {
+        if (!current) return
+        const primary = b?.primaryDoctorId ?? null
+        setPrimaryDoctorId(primary)
+        if (!q && primary && !isDoctor) setDoctorId(primary)
+      },
+      () => undefined,
+    )
+    return () => {
+      current = false
+    }
+  }, [patientId, q, isDoctor])
+
   if (!active) return null
+  const doctorLocked = isDoctor || !editable || (!manager && Boolean(primaryDoctorId || q?.doctor_id))
+  const primaryName = doctors.find((d) => d.id === primaryDoctorId)?.name ?? ''
+  const doctorHint = !editable
+    ? undefined
+    : primaryDoctorId
+      ? manager
+        ? doctorId === primaryDoctorId
+          ? 'Es el doctor tratante del paciente. Puedes poner a otro, por ejemplo un especialista.'
+          : `El doctor tratante es ${primaryName || 'otro'}. El cambio queda registrado.`
+        : 'Es el doctor tratante del paciente. Solo la gerencia lo puede cambiar.'
+      : patient && !isDoctor
+        ? 'El paciente aún no tiene doctor tratante: el que elijas quedará como su tratante.'
+        : undefined
   const subtotal = quoteTotal(items)
   const off = discountAmount(subtotal, discount)
   const total = Math.round((subtotal - off) * 100) / 100
@@ -180,7 +218,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     if (installments > 0 && (downPayment < 0 || downPayment > total)) return setError('El anticipo no puede ser mayor al total.')
     setBusy(true)
     try {
-      const saved = await saveQuote(q?.id ?? null, { patientId: patient.id, doctorId: doctorId || null, title, items: withDiscount(items, discount), downPayment, installments, validUntil, notes })
+      const saved = await saveQuote(q?.id ?? null, { patientId: patient.id, doctorId: doctorId || null, attendedBy: attendedBy || null, title, items: withDiscount(items, discount), downPayment, installments, validUntil, notes })
       if (!q) {
         // Paso de la guía de inicio (solo la gerencia lo marca; si falla, no importa).
         if (isManager(active.role)) {
@@ -274,8 +312,17 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
               options={doctors.map((d) => ({ value: d.id, label: d.name }))}
               placeholder="Sin asignar"
               value={doctorId}
-              disabled={isDoctor || !editable}
+              disabled={doctorLocked}
+              hint={doctorHint}
               onChange={(e) => setDoctorId(e.target.value)}
+            />
+            <Select
+              label="Atendió"
+              options={team.map((m) => ({ value: m.id, label: `${m.name} · ${m.role}` }))}
+              value={attendedBy}
+              disabled={!editable}
+              hint={editable ? 'Quien hizo o atendió el presupuesto. No cambia la comisión.' : undefined}
+              onChange={(e) => setAttendedBy(e.target.value)}
             />
             <Input label="Tratamiento principal" value={title} maxLength={120} placeholder="Ej. Ortodoncia invisible" disabled={!editable} onChange={(e) => setTitle(e.target.value)} />
           </Card>

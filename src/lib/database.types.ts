@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0025 (quotes.attended_by y p_attended_by en save_quote) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0024 · 2026-11-26. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -1480,6 +1481,7 @@ export type Database = {
       }
       quotes: {
         Row: {
+          attended_by: string | null
           created_at: string
           created_by: string | null
           doctor_id: string | null
@@ -1501,6 +1503,7 @@ export type Database = {
           valid_until: string
         }
         Insert: {
+          attended_by?: string | null
           created_at?: string
           created_by?: string | null
           doctor_id?: string | null
@@ -1522,6 +1525,7 @@ export type Database = {
           valid_until?: string
         }
         Update: {
+          attended_by?: string | null
           created_at?: string
           created_by?: string | null
           doctor_id?: string | null
@@ -2358,6 +2362,7 @@ export type Database = {
       }
       save_quote: {
         Args: {
+          p_attended_by?: string
           p_doctor: string
           p_down_payment?: number
           p_installments?: number
@@ -2369,6 +2374,7 @@ export type Database = {
           p_valid_until?: string
         }
         Returns: {
+          attended_by: string | null
           created_at: string
           created_by: string | null
           doctor_id: string | null

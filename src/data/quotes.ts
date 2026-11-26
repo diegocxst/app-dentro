@@ -57,6 +57,8 @@ export async function getQuote(id: string): Promise<{ quote: QuoteCard; items: Q
 export type QuoteInput = {
   patientId: string
   doctorId: string | null
+  /** Quién atendió o armó el presupuesto (M4-D); null = quien captura o el que ya tenía. */
+  attendedBy: string | null
   title: string
   items: ItemDraft[]
   downPayment: number
@@ -83,6 +85,7 @@ export async function saveQuote(id: string | null, i: QuoteInput): Promise<Quote
     p_installments: i.installments,
     p_valid_until: i.validUntil,
     ...(i.notes.trim() ? { p_notes: i.notes.trim() } : {}),
+    ...(i.attendedBy ? { p_attended_by: i.attendedBy } : {}),
   })
   if (error) throw error
   return data as Quote

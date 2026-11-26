@@ -123,6 +123,14 @@ export async function getAppointment(id: string): Promise<Appointment | null> {
 }
 
 /** Nombre del paciente (para mostrarlo al agendar desde su ficha). */
+/** Nombre y doctor tratante del paciente (M4-D: el presupuesto sale a su nombre). */
+export async function getPatientBasics(id: string): Promise<{ name: string; primaryDoctorId: string | null } | null> {
+  const { data, error } = await supabase.from('patients').select('full_name, primary_doctor_id').eq('id', id).maybeSingle()
+  if (error) throw error
+  const p = data as { full_name: string; primary_doctor_id: string | null } | null
+  return p ? { name: p.full_name, primaryDoctorId: p.primary_doctor_id } : null
+}
+
 export async function getPatientName(id: string): Promise<string | null> {
   const { data, error } = await supabase.from('patients').select('full_name').eq('id', id).maybeSingle()
   if (error) throw error

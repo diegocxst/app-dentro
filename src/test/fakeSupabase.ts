@@ -599,8 +599,19 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const items = (args.p_items as Row[]) ?? []
     if (items.length === 0) return Promise.resolve({ data: null, error: { code: '22023', message: 'partidas' } })
     const total = items.reduce((t, i) => t + Number(i.quantity) * Number(i.unit_price), 0)
+    // Igual que la 0025: con tratante sale a su nombre (solo la gerencia lo cambia); sin
+    // tratante, el elegido queda como tratante. «Atendió»: el indicado, el que tenía o quien captura.
+    const prev = fakeDb.quotes.find((x) => x.id === args.p_quote)
+    const pat = fakeDb.patients.find((x) => x.id === args.p_patient)
+    const me = fakeDb.memberships.find((m) => m.tenant_id === TENANT_ID && m.user_id === current?.user.id && m.status === 'active')
+    const fixed = (prev ? (prev.doctor_id ?? pat?.primary_doctor_id) : pat?.primary_doctor_id) ?? null
+    const role = String(me?.role ?? '')
+    const doctor = ['doctor', 'doctor_collab'].includes(role) ? (fixed ?? me?.id ?? null) : ['owner', 'admin'].includes(role) ? (args.p_doctor ?? fixed) : (fixed ?? args.p_doctor ?? null)
+    const attended = args.p_attended_by ?? prev?.attended_by ?? me?.id ?? null
+    if (attended && !fakeDb.memberships.some((m) => m.id === attended && m.tenant_id === TENANT_ID && m.status === 'active')) return Promise.resolve({ data: null, error: { code: '22023', message: 'atendió' } })
+    if (pat && !pat.primary_doctor_id && doctor) pat.primary_doctor_id = doctor
     const fields = {
-      patient_id: args.p_patient, doctor_id: args.p_doctor ?? null, title: args.p_title ?? '', total,
+      patient_id: args.p_patient, doctor_id: doctor, attended_by: attended, title: args.p_title ?? '', total,
       down_payment: Number(args.p_installments) > 0 ? Number(args.p_down_payment ?? 0) : 0, installments: Number(args.p_installments ?? 0),
       valid_until: args.p_valid_until ?? '2026-12-18', notes: args.p_notes ?? null, updated_at: '2026-11-18T12:30:00Z',
     }

@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listQuoteColumn, quoteStats, type QuoteCard } from '@/data/quotes'
 import { useDoctors } from '@/hooks/useDoctors'
+import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import { cn } from '@/lib/cn'
@@ -26,6 +27,7 @@ export function QuotesPage() {
   const { active, branches, activeBranchId } = useWorkspace()
   const tz = branches.find((b) => b.id === activeBranchId)?.timezone ?? DEFAULT_TZ
   const doctors = useDoctors(active?.tenant_id)
+  const team = useTeamMembers(active?.tenant_id)
   const isDoctor = isTreating(active?.role)
   const [doctorId, setDoctorId] = useState('')
   const [params, setParams] = useSearchParams()
@@ -59,6 +61,7 @@ export function QuotesPage() {
 
   if (!active) return null
   const doctorName = (id: string | null) => doctors.find((d) => d.id === id)?.name ?? ''
+  const memberName = (id: string | null) => team.find((m) => m.id === id)?.name ?? ''
   const rate = stats && stats.decided > 0 ? `${Math.round((stats.won / stats.decided) * 100)}%` : '—'
   const kpis = [
     { label: 'Tasa de aceptación', value: rate, hint: 'Del mes, entre los ya decididos' },
@@ -126,7 +129,7 @@ export function QuotesPage() {
           </div>
 
           {view === 'lista' ? (
-            <QuotesList key={doctorId} tenantId={active.tenant_id} doctorId={doctorId} doctorName={doctorName} />
+            <QuotesList key={doctorId} tenantId={active.tenant_id} doctorId={doctorId} doctorName={doctorName} memberName={memberName} />
           ) : (
           <div className="-mx-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
             <div className="grid snap-x snap-mandatory auto-cols-[minmax(260px,1fr)] grid-flow-col gap-3">

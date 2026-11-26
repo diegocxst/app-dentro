@@ -14,7 +14,18 @@ const dateFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short
  * Presupuestos en lista (Ajustes-D, obs. 12): todos, del más reciente al más viejo, con su
  * etapa, doctor y total. Filtro por etapa; paginado en el servidor.
  */
-export function QuotesList({ tenantId, doctorId, doctorName }: { tenantId: string; doctorId: string; doctorName: (id: string | null) => string }) {
+export function QuotesList({
+  tenantId,
+  doctorId,
+  doctorName,
+  memberName = () => '',
+}: {
+  tenantId: string
+  doctorId: string
+  doctorName: (id: string | null) => string
+  /** Nombre de quien atendió (M4-D). */
+  memberName?: (id: string | null) => string
+}) {
   const [status, setStatus] = useState<QuoteStatus | ''>('')
   const [page, setPage] = useState(0)
   const [data, setData] = useState<{ rows: QuoteCard[]; total: number; key: string } | null>(null)
@@ -76,6 +87,8 @@ export function QuotesList({ tenantId, doctorId, doctorName }: { tenantId: strin
               const col = quoteColumn(q.status)
               const total = Number(q.total) > 0 ? money(Number(q.total)) : '—'
               const doctor = doctorName(q.doctor_id) || 'Sin asignar'
+              // Quién atendió, solo si no es el mismo doctor del presupuesto.
+              const attended = q.attended_by && q.attended_by !== q.doctor_id ? memberName(q.attended_by) : ''
               const date = dateFmt.format(new Date(q.created_at))
               return (
                 <li key={q.id}>
@@ -91,7 +104,8 @@ export function QuotesList({ tenantId, doctorId, doctorName }: { tenantId: strin
                         <Badge tone={col.tone}>{col.label}</Badge>
                       </span>
                       <span className="truncate text-caption text-ink-muted">
-                        {doctor} · {date}
+                        {doctor}
+                        {attended ? ` · Atendió ${attended}` : ''} · {date}
                       </span>
                     </span>
                     {/* Escritorio: columnas. */}
@@ -99,7 +113,10 @@ export function QuotesList({ tenantId, doctorId, doctorName }: { tenantId: strin
                       <span className="text-ui text-ink-muted">{folioLabel(q.folio)}</span>
                       <span className="truncate text-ui font-semibold">{q.patientName}</span>
                       <span className="truncate text-ui">{q.title || '—'}</span>
-                      <span className="truncate text-ui text-ink-muted">{doctor}</span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-ui text-ink-muted">{doctor}</span>
+                        {attended && <span className="truncate text-caption text-ink-muted">Atendió {attended}</span>}
+                      </span>
                       <span>
                         <Badge tone={col.tone}>{col.label}</Badge>
                       </span>
