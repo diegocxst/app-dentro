@@ -17,14 +17,17 @@ import { ageFrom, sourceLabel } from '@/lib/patients'
 import { formatPhone } from '@/lib/phone'
 import { seesMoney } from '@/lib/access'
 import { useWorkspace } from '@/workspace/workspace-context'
+import { ClinicalHistoryTab } from './ClinicalHistoryTab'
 import { DocumentsTab } from './DocumentsTab'
+import { MedicalAlertsBar } from './MedicalAlertsBar'
+import { recordLabel } from '@/lib/clinicalHistory'
 import { usePatientAppointments } from '@/hooks/usePatientAppointments'
 import { AppointmentsTab, NextAppointment } from './PatientAppointments'
 import { AccountSummary, PatientPayments } from './PatientPayments'
 import { PatientQuotes } from './PatientQuotes'
 import { PrivacyCard } from './PrivacyCard'
 
-type Tab = 'resumen' | 'citas' | 'presupuestos' | 'pagos' | 'documentos' | 'notas'
+type Tab = 'resumen' | 'historia' | 'citas' | 'presupuestos' | 'pagos' | 'documentos' | 'notas'
 
 
 const dateFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -98,6 +101,7 @@ export function PatientPage() {
   const money = seesMoney(active?.role)
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'resumen', label: 'Resumen' },
+    { id: 'historia', label: 'Historia clínica' },
     { id: 'citas', label: 'Citas', ...(appts.items?.length ? { count: appts.items.length } : {}) },
     // El pasante no ve montos: sin presupuestos ni pagos (M6-B2a).
     ...(money ? [{ id: 'presupuestos' as const, label: 'Presupuestos' }, { id: 'pagos' as const, label: 'Pagos' }] : []),
@@ -128,6 +132,7 @@ export function PatientPage() {
         <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="m-0 text-[24px] leading-8 font-bold md:text-title">{p.full_name}</h1>
+            {p.record_number ? <Badge tone="neutral">{recordLabel(p.record_number)}</Badge> : null}
             {p.archived_at && <Badge tone="neutral">Archivado</Badge>}
             {p.tags.map((t) => (
               <Badge key={t} tone="violet">
@@ -161,6 +166,8 @@ export function PatientPage() {
         </div>
       </Card>
 
+      <MedicalAlertsBar patientId={p.id} version={attempt} />
+
       <div role="tablist" aria-label="Secciones de la ficha" className="flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((t) => (
           <button
@@ -188,6 +195,7 @@ export function PatientPage() {
             <PrivacyCard patientId={p.id} patientName={p.full_name} role={active?.role} tenantActive={active?.tenant.status === 'active'} />
           </Summary>
         )}
+        {tab === 'historia' && <ClinicalHistoryTab patient={p} canWrite={active?.tenant.status === 'active' && !p.archived_at} onPatientChanged={reload} />}
         {tab === 'citas' && (
           <AppointmentsTab
             patientId={p.id}

@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0026 (identificación, expediente e historia clínica) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0025 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -1139,6 +1140,17 @@ export type Database = {
       }
       patients: {
         Row: {
+          address: string | null
+          curp: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
+          marital_status: string | null
+          occupation: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
@@ -1154,6 +1166,17 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          address?: string | null
+          curp?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_relationship?: string | null
+          marital_status?: string | null
+          occupation?: string | null
+          record_number?: number
+          sex?: Database["public"]["Enums"]["patient_sex"] | null
           archived_at?: string | null
           birth_date?: string | null
           created_at?: string
@@ -1169,6 +1192,17 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address?: string | null
+          curp?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_relationship?: string | null
+          marital_status?: string | null
+          occupation?: string | null
+          record_number?: number
+          sex?: Database["public"]["Enums"]["patient_sex"] | null
           archived_at?: string | null
           birth_date?: string | null
           created_at?: string
@@ -1691,6 +1725,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clinical_history: { Args: { p_patient: string }; Returns: Json }
+      patient_alerts: { Args: { p_patient: string }; Returns: Json }
+      save_clinical_history: {
+        Args: { p_content: Json; p_patient: string; p_validate?: boolean }
+        Returns: Json
+      }
+      set_patient_identity: {
+        Args: {
+          p_address?: string
+          p_curp?: string
+          p_emergency_name?: string
+          p_emergency_phone?: string
+          p_guardian_name?: string
+          p_guardian_phone?: string
+          p_guardian_relationship?: string
+          p_marital_status?: string
+          p_occupation?: string
+          p_patient: string
+          p_sex?: Database["public"]["Enums"]["patient_sex"]
+        }
+        Returns: Database["public"]["Tables"]["patients"]["Row"]
+      }
+      validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
       accept_my_invitations: { Args: never; Returns: number }
       accept_privacy_notice: {
         Args: {
@@ -3018,6 +3075,7 @@ export type Database = {
       }
     }
     Enums: {
+      patient_sex: "femenino" | "masculino" | "intersexual"
       appointment_kind: "valoracion" | "tratamiento" | "revision"
       appointment_status:
         | "programada"

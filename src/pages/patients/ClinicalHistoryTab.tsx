@@ -1,0 +1,469 @@
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
+import { LoadError } from '@/components/feedback/LoadError'
+import { Alert } from '@/components/ui/Alert'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { fetchClinicalHistory, saveClinicalHistory, setPatientIdentity, validateClinicalHistory, type ClinicalHistory } from '@/data/clinicalHistory'
+import type { Patient } from '@/data/patients'
+import {
+  ALLERGY_TYPES,
+  allSystemsClear,
+  APARATOS,
+  getIn,
+  HABITOS,
+  HEREDO,
+  isMinor,
+  MARITAL_OPTIONS,
+  missingForValidation,
+  ODONTO,
+  PATOLOGICOS,
+  setIn,
+  SEX_OPTIONS,
+  showsGineco,
+  tri,
+  CURP_RE,
+  type HistoryContent,
+  type PatientSex,
+} from '@/lib/clinicalHistory'
+import { rpcErrorMessage } from '@/lib/errors'
+import { formatPhone, normalizePhone } from '@/lib/phone'
+
+const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
+
+/**
+ * Pestaña «Historia clínica» (M7-B · HC-A1): identificación (§3.1) y antecedentes
+ * (§3.2–3.9). Cada guardado es una versión; lo de recepción, administración o un pasante
+ * queda sin validar hasta que lo valide un doctor o la dueña.
+ */
+export function ClinicalHistoryTab({ patient, canWrite, onPatientChanged }: { patient: Patient; canWrite: boolean; onPatientChanged: () => void }) {
+  const [history, setHistory] = useState<ClinicalHistory | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  // Al guardar o validar cambian también las alertas de la ficha.
+  const changed = useCallback(() => {
+    reload()
+    onPatientChanged()
+  }, [reload, onPatientChanged])
+
+  useEffect(() => {
+    let current = true
+    fetchClinicalHistory(patient.id).then(
+      (h) => {
+        if (!current) return
+        setFailed(false)
+        setHistory(h)
+      },
+      () => current && setFailed(true),
+    )
+    return () => {
+      current = false
+    }
+  }, [patient.id, attempt])
+
+  if (failed) return <LoadError title="No pudimos abrir la historia clínica" onRetry={reload} />
+  if (!history) return <Skeleton className="h-64 w-full" label="Abriendo la historia clínica" />
+  return (
+    <div className="flex flex-col gap-4">
+      <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} />
+      <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} onSaved={onPatientChanged} />
+      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onSaved={changed} />
+    </div>
+  )
+}
+
+function StatusCard({ patient, history, canWrite, onChanged }: { patient: Patient; history: ClinicalHistory; canWrite: boolean; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pending = history.version !== null && !history.validated_at
+  const missing = missingForValidation(history.content, patient)
+  const validate = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await validateClinicalHistory(patient.id)
+      onChanged()
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Falta información para validar.' }))
+      setBusy(false)
+    }
+  }
+  return (
+    <Card as="section" aria-label="Estado de la historia" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-subtitle">Historia clínica</h2>
+        {history.version === null ? (
+          <Badge tone="neutral">Sin capturar</Badge>
+        ) : pending ? (
+          <Badge tone="warning">Sin validar</Badge>
+        ) : (
+          <Badge tone="success">Validada</Badge>
+        )}
+      </div>
+      {history.version === null ? (
+        <p className="m-0 text-ui text-ink-muted">Aún no hay antecedentes. Captúralos abajo; recepción puede adelantarlos y un doctor los valida.</p>
+      ) : (
+        <p className="m-0 text-ui text-ink-muted">
+          Versión {history.version} · capturó {history.captured_by ?? 'alguien del equipo'} el {dateTimeFmt.format(new Date(history.captured_at ?? ''))}
+          {history.validated_at && ` · validó ${history.validated_by ?? 'un doctor'} el ${dateTimeFmt.format(new Date(history.validated_at))}`}
+        </p>
+      )}
+      {pending && history.can_validate && canWrite && (
+        <div className="flex flex-col gap-2">
+          {missing.length > 0 ? (
+            <p className="m-0 text-caption text-ink-muted">Para validar falta: {missing.join(', ')}.</p>
+          ) : (
+            <Button className="self-start" loading={busy} onClick={() => void validate()}>
+              Validar
+            </Button>
+          )}
+          {error && <Alert tone="error">{error}</Alert>}
+        </div>
+      )}
+      {pending && !history.can_validate && <p className="m-0 text-caption text-ink-muted">Un doctor o la dueña la validan antes de usarla en el sillón.</p>}
+    </Card>
+  )
+}
+
+// ── Identificación (§3.1) ──────────────────────────────────────────────────────
+function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWrite: boolean; onSaved: () => void }) {
+  const [f, setF] = useState({
+    sex: (patient.sex ?? '') as PatientSex | '',
+    curp: patient.curp ?? '',
+    address: patient.address ?? '',
+    occupation: patient.occupation ?? '',
+    maritalStatus: patient.marital_status ?? '',
+    emergencyName: patient.emergency_name ?? '',
+    emergencyPhone: patient.emergency_phone ? formatPhone(patient.emergency_phone) : '',
+    guardianName: patient.guardian_name ?? '',
+    guardianRelationship: patient.guardian_relationship ?? '',
+    guardianPhone: patient.guardian_phone ? formatPhone(patient.guardian_phone) : '',
+  })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const minor = isMinor(patient.birth_date)
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setSaved(false)
+    setF((x) => ({ ...x, [k]: e.target.value }))
+  }
+
+  const save = async () => {
+    setError(null)
+    const curp = f.curp.trim().toUpperCase()
+    if (curp && !CURP_RE.test(curp)) return setError('Revisa la CURP: son 18 caracteres.')
+    const emergencyPhone = f.emergencyPhone.trim() ? normalizePhone(f.emergencyPhone) : null
+    const guardianPhone = f.guardianPhone.trim() ? normalizePhone(f.guardianPhone) : null
+    if ((f.emergencyPhone.trim() && !emergencyPhone) || (f.guardianPhone.trim() && !guardianPhone)) return setError('Revisa los teléfonos.')
+    if (minor && (!f.guardianName.trim() || !f.guardianRelationship.trim() || !guardianPhone)) return setError('Es menor de edad: escribe nombre, parentesco y teléfono del tutor.')
+    setBusy(true)
+    try {
+      await setPatientIdentity(patient.id, { ...f, curp, emergencyPhone, guardianPhone })
+      setSaved(true)
+      onSaved()
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los datos de identificación.' }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card as="section" aria-labelledby="hc-identidad" className="flex flex-col gap-3">
+      <h2 id="hc-identidad" className="m-0 text-subtitle">
+        Identificación
+      </h2>
+      <p className="m-0 text-caption text-ink-muted">Nombre, fecha de nacimiento, teléfono y correo se editan con «Editar» en la ficha.</p>
+      <fieldset disabled={!canWrite} className="m-0 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-2">
+        <Select label="Sexo" placeholder="Elige" options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.sex} onChange={set('sex')} />
+        <Input label="CURP (opcional)" value={f.curp} maxLength={18} autoCapitalize="characters" onChange={set('curp')} />
+        <Select label="Estado civil (opcional)" placeholder="Elige" options={MARITAL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.maritalStatus} onChange={set('maritalStatus')} />
+        <Input label="Ocupación (opcional)" value={f.occupation} maxLength={80} onChange={set('occupation')} />
+        <Input label="Domicilio (opcional)" value={f.address} maxLength={300} className="sm:col-span-2" onChange={set('address')} />
+        <Input label="Contacto de emergencia (opcional)" value={f.emergencyName} maxLength={120} onChange={set('emergencyName')} />
+        <Input label="Teléfono de emergencia (opcional)" type="tel" inputMode="tel" value={f.emergencyPhone} onChange={set('emergencyPhone')} />
+        {(minor || f.guardianName) && (
+          <>
+            <Input label={minor ? 'Tutor (obligatorio: es menor de edad)' : 'Tutor'} value={f.guardianName} maxLength={120} onChange={set('guardianName')} />
+            <Input label="Parentesco del tutor" value={f.guardianRelationship} maxLength={40} placeholder="Ej. Madre" onChange={set('guardianRelationship')} />
+            <Input label="Teléfono del tutor" type="tel" inputMode="tel" value={f.guardianPhone} onChange={set('guardianPhone')} />
+          </>
+        )}
+      </fieldset>
+      {error && <Alert tone="error">{error}</Alert>}
+      {saved && <Alert tone="success">Guardamos la identificación.</Alert>}
+      {canWrite && (
+        <Button variant="secondary" className="self-start" loading={busy} onClick={() => void save()}>
+          Guardar identificación
+        </Button>
+      )}
+    </Card>
+  )
+}
+
+// ── Antecedentes (§3.2–3.9) ────────────────────────────────────────────────────
+function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient; history: ClinicalHistory; canWrite: boolean; onSaved: () => void }) {
+  const [c, setC] = useState<HistoryContent>(history.content ?? {})
+  const [busy, setBusy] = useState<'save' | 'validate' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const v = (path: string[]) => getIn(c, path)
+  const put = (path: string[], value: unknown) => {
+    setDirty(true)
+    setC((x) => setIn(x, path, value))
+  }
+  const text = (path: string[]) => String(v(path) ?? '')
+  const gineco = showsGineco(patient.sex, patient.birth_date)
+  const meds = (v(['farmacos', 'medicamentos']) as Record<string, string>[] | undefined) ?? []
+  const allergies = (v(['farmacos', 'alergias']) as Record<string, string>[] | undefined) ?? []
+
+  const save = async (validate: boolean) => {
+    setError(null)
+    if (validate) {
+      const missing = missingForValidation(c, patient)
+      if (missing.length) return setError(`Para validar falta: ${missing.join(', ')}.`)
+    }
+    setBusy(validate ? 'validate' : 'save')
+    try {
+      await saveClinicalHistory(patient.id, c, validate)
+      onSaved()
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los antecedentes.' }))
+      setBusy(null)
+    }
+  }
+
+  return (
+    <form
+      aria-label="Antecedentes"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save(false)
+      }}
+      className="flex flex-col gap-4"
+    >
+      <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <SectionCard title="Motivo de consulta">
+          <label className="flex flex-col gap-1.5 text-ui font-medium">
+            Qué le pasa al paciente (obligatorio)
+            <textarea className={textareaClasses} rows={2} maxLength={1000} value={text(['motivo', 'texto'])} onChange={(e) => put(['motivo', 'texto'], e.target.value)} />
+          </label>
+          <TriField label="¿Presenta dolor?" value={tri(v(['motivo', 'dolor']))} onChange={(x) => put(['motivo', 'dolor'], x)} />
+          {v(['motivo', 'dolor']) === true && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input label="Piezas (FDI)" placeholder="Ej. 36, 37" value={text(['motivo', 'piezas'])} onChange={(e) => put(['motivo', 'piezas'], e.target.value)} />
+              <Input label="Intensidad (0 a 10)" type="number" min={0} max={10} value={text(['motivo', 'intensidad'])} onChange={(e) => put(['motivo', 'intensidad'], e.target.value === '' ? undefined : Number(e.target.value))} />
+              <Input label="Desde cuándo" value={text(['motivo', 'inicio'])} onChange={(e) => put(['motivo', 'inicio'], e.target.value)} />
+              <Input label="Tipo de dolor" placeholder="Punzante, pulsátil, sordo…" value={text(['motivo', 'tipo'])} onChange={(e) => put(['motivo', 'tipo'], e.target.value)} />
+              <Input label="Qué lo desencadena" placeholder="Frío, calor, masticar…" value={text(['motivo', 'desencadena'])} onChange={(e) => put(['motivo', 'desencadena'], e.target.value)} />
+              <Input label="Qué lo alivia" value={text(['motivo', 'alivia'])} onChange={(e) => put(['motivo', 'alivia'], e.target.value)} />
+            </div>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Antecedentes heredofamiliares">
+          <Checkbox label="Ninguno conocido" checked={v(['heredofamiliares', 'ninguno']) === true} onChange={(e) => put(['heredofamiliares', 'ninguno'], e.target.checked || undefined)} />
+          {v(['heredofamiliares', 'ninguno']) !== true &&
+            HEREDO.map(([k, label]) => (
+              <div key={k} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr] sm:items-end">
+                <TriField label={label} value={tri(v(['heredofamiliares', k, 'si']))} onChange={(x) => put(['heredofamiliares', k, 'si'], x)} />
+                {v(['heredofamiliares', k, 'si']) === true && <Input label={`Parentesco (${label.toLowerCase()})`} value={text(['heredofamiliares', k, 'parentesco'])} onChange={(e) => put(['heredofamiliares', k, 'parentesco'], e.target.value)} />}
+              </div>
+            ))}
+        </SectionCard>
+
+        <SectionCard title="Antecedentes personales patológicos">
+          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+            {PATOLOGICOS.map(([k, label]) => (
+              <TriField key={k} label={label} value={tri(v(['patologicos', k]))} onChange={(x) => put(['patologicos', k], x)} />
+            ))}
+          </div>
+          <Input label="Otras enfermedades" value={text(['patologicos', 'otras'])} maxLength={300} onChange={(e) => put(['patologicos', 'otras'], e.target.value)} />
+          <Input label="Hospitalizaciones (motivo y fecha)" value={text(['patologicos', 'hospitalizaciones'])} maxLength={300} onChange={(e) => put(['patologicos', 'hospitalizaciones'], e.target.value)} />
+          <Input label="Cirugías (cuál y fecha)" value={text(['patologicos', 'cirugias'])} maxLength={300} onChange={(e) => put(['patologicos', 'cirugias'], e.target.value)} />
+        </SectionCard>
+
+        <SectionCard title="No patológicos y hábitos">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <TriField label="Tabaquismo" value={tri(v(['no_patologicos', 'tabaco']))} onChange={(x) => put(['no_patologicos', 'tabaco'], x)} />
+            {v(['no_patologicos', 'tabaco']) === true ? <Input label="Cigarros al día" type="number" min={0} value={text(['no_patologicos', 'cigarros'])} onChange={(e) => put(['no_patologicos', 'cigarros'], e.target.value)} /> : <span />}
+            <TriField label="Alcohol" value={tri(v(['no_patologicos', 'alcohol']))} onChange={(x) => put(['no_patologicos', 'alcohol'], x)} />
+            {v(['no_patologicos', 'alcohol']) === true ? <Input label="Frecuencia" value={text(['no_patologicos', 'alcohol_frecuencia'])} onChange={(e) => put(['no_patologicos', 'alcohol_frecuencia'], e.target.value)} /> : <span />}
+            <TriField label="Otras sustancias" value={tri(v(['no_patologicos', 'sustancias']))} onChange={(x) => put(['no_patologicos', 'sustancias'], x)} />
+            {v(['no_patologicos', 'sustancias']) === true ? <Input label="Cuál" value={text(['no_patologicos', 'sustancias_cual'])} onChange={(e) => put(['no_patologicos', 'sustancias_cual'], e.target.value)} /> : <span />}
+            <Input label="Cepillado (veces al día)" type="number" min={0} max={10} value={text(['no_patologicos', 'cepillado'])} onChange={(e) => put(['no_patologicos', 'cepillado'], e.target.value)} />
+          </div>
+          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+            {HABITOS.map(([k, label]) => (
+              <TriField key={k} label={label} value={tri(v(['no_patologicos', k]))} onChange={(x) => put(['no_patologicos', k], x)} />
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Farmacológicos y alergias">
+          <TriField label="¿Toma anticoagulantes o bifosfonatos?" required value={tri(v(['farmacos', 'anticoagulantes']))} onChange={(x) => put(['farmacos', 'anticoagulantes'], x)} />
+          <TriField label="¿Ha tenido reacciones a anestésicos locales?" required value={tri(v(['farmacos', 'anestesia', 'si']))} onChange={(x) => put(['farmacos', 'anestesia', 'si'], x)} />
+          {v(['farmacos', 'anestesia', 'si']) === true && <Input label="¿Cuál reacción?" value={text(['farmacos', 'anestesia', 'cual'])} onChange={(e) => put(['farmacos', 'anestesia', 'cual'], e.target.value)} />}
+          <ListEditor
+            title="Medicamentos actuales"
+            addLabel="Agregar medicamento"
+            rows={meds}
+            fields={[['nombre', 'Medicamento'], ['dosis', 'Dosis'], ['frecuencia', 'Frecuencia']]}
+            onChange={(rows) => put(['farmacos', 'medicamentos'], rows.length ? rows : undefined)}
+          />
+          <ListEditor
+            title="Alergias"
+            addLabel="Agregar alergia"
+            rows={allergies}
+            fields={[['a_que', 'A qué'], ['reaccion', 'Reacción']]}
+            select={{ key: 'tipo', label: 'Tipo', options: ALLERGY_TYPES.map((o) => ({ value: o.value, label: o.label })) }}
+            onChange={(rows) => put(['farmacos', 'alergias'], rows.length ? rows : undefined)}
+          />
+        </SectionCard>
+
+        <SectionCard title="Interrogatorio por aparatos y sistemas">
+          {canWrite && (
+            <Button size="sm" variant="secondary" className="self-start" onClick={() => {
+              setDirty(true)
+              setC((x) => allSystemsClear(x))
+            }}>
+              Todo sin alteraciones
+            </Button>
+          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {APARATOS.map(([k, label]) => (
+              <div key={k} className="flex flex-col gap-2">
+                <Select
+                  label={label}
+                  placeholder="Sin respuesta"
+                  options={[
+                    { value: 'sin', label: 'Sin alteraciones' },
+                    { value: 'con', label: 'Con alteración' },
+                  ]}
+                  value={text(['aparatos', k, 'estado'])}
+                  onChange={(e) => put(['aparatos', k, 'estado'], e.target.value || undefined)}
+                />
+                {v(['aparatos', k, 'estado']) === 'con' && <Input label={`Nota (${label.toLowerCase()})`} value={text(['aparatos', k, 'nota'])} onChange={(e) => put(['aparatos', k, 'nota'], e.target.value)} />}
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+
+        {gineco && (
+          <SectionCard title="Gineco-obstétricos">
+            <TriField label="Embarazo" value={tri(v(['gineco', 'embarazo']))} onChange={(x) => put(['gineco', 'embarazo'], x)} />
+            {v(['gineco', 'embarazo']) === true && <Input label="Semanas de gestación" type="number" min={1} max={45} value={text(['gineco', 'semanas'])} onChange={(e) => put(['gineco', 'semanas'], e.target.value === '' ? undefined : Number(e.target.value))} />}
+            <TriField label="Lactancia" value={tri(v(['gineco', 'lactancia']))} onChange={(x) => put(['gineco', 'lactancia'], x)} />
+            <Input label="Fecha de última menstruación" type="date" value={text(['gineco', 'fum'])} onChange={(e) => put(['gineco', 'fum'], e.target.value || undefined)} />
+          </SectionCard>
+        )}
+
+        <SectionCard title="Antecedentes odontológicos">
+          <Input label="Última visita al dentista" value={text(['odontologicos', 'ultima_visita'])} onChange={(e) => put(['odontologicos', 'ultima_visita'], e.target.value)} />
+          <Input label="Tratamientos previos" placeholder="Extracciones, endodoncias, ortodoncia…" value={text(['odontologicos', 'tratamientos'])} maxLength={300} onChange={(e) => put(['odontologicos', 'tratamientos'], e.target.value)} />
+          <Input label="Experiencias negativas" value={text(['odontologicos', 'experiencias'])} maxLength={300} onChange={(e) => put(['odontologicos', 'experiencias'], e.target.value)} />
+          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+            {ODONTO.map(([k, label]) => (
+              <TriField key={k} label={label} value={tri(v(['odontologicos', k]))} onChange={(x) => put(['odontologicos', k], x)} />
+            ))}
+          </div>
+        </SectionCard>
+      </fieldset>
+
+      {error && <Alert tone="error">{error}</Alert>}
+      {canWrite && (
+        <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm md:bottom-4">
+          <Button type="submit" variant={history.can_validate ? 'secondary' : 'primary'} loading={busy === 'save'} disabled={!dirty && history.version !== null}>
+            {history.can_validate ? 'Guardar sin validar' : 'Guardar precaptura'}
+          </Button>
+          {history.can_validate && (
+            <Button type="button" loading={busy === 'validate'} onClick={() => void save(true)}>
+              Guardar y validar
+            </Button>
+          )}
+          <span className="self-center text-caption text-ink-muted">Cada guardado crea una versión; nada se borra.</span>
+        </div>
+      )}
+    </form>
+  )
+}
+
+function SectionCard({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <Card as="section" aria-labelledby={id} className="flex flex-col gap-3">
+      <h3 id={id} className="m-0 text-ui font-semibold">
+        {title}
+      </h3>
+      {children}
+    </Card>
+  )
+}
+
+/** Sí / No que empieza sin respuesta. */
+function TriField({ label, value, onChange, required }: { label: string; value: boolean | undefined; onChange: (v: boolean | undefined) => void; required?: boolean }) {
+  const name = useId()
+  return (
+    <fieldset className="m-0 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-0 p-0">
+      <legend className="float-left p-0 text-ui">
+        {label}
+        {required && <span className="text-ink-muted"> (obligatorio)</span>}
+      </legend>
+      <span className="flex items-center gap-4">
+        <label className="flex min-h-11 items-center gap-2 text-ui">
+          <input type="radio" name={name} className="size-5 accent-violet" checked={value === true} onChange={() => onChange(true)} />
+          Sí
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-ui">
+          <input type="radio" name={name} className="size-5 accent-violet" checked={value === false} onChange={() => onChange(false)} />
+          No
+        </label>
+      </span>
+    </fieldset>
+  )
+}
+
+function ListEditor({
+  title,
+  addLabel,
+  rows,
+  fields,
+  select,
+  onChange,
+}: {
+  title: string
+  addLabel: string
+  rows: Record<string, string>[]
+  fields: [string, string][]
+  select?: { key: string; label: string; options: { value: string; label: string }[] }
+  onChange: (rows: Record<string, string>[]) => void
+}) {
+  const update = (i: number, k: string, value: string) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: value } : r)))
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-ui font-medium">{title}</span>
+      {rows.length === 0 && <p className="m-0 text-caption text-ink-muted">Ninguno registrado.</p>}
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-1 items-end gap-2 rounded-md border border-border p-3 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))_auto]">
+          {select && <Select label={select.label} placeholder="Elige" options={select.options} value={r[select.key] ?? ''} onChange={(e) => update(i, select.key, e.target.value)} />}
+          {fields.map(([k, label]) => (
+            <Input key={k} label={label} value={r[k] ?? ''} maxLength={120} onChange={(e) => update(i, k, e.target.value)} />
+          ))}
+          <Button size="sm" variant="ghost" aria-label={`Quitar ${title.toLowerCase()} ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+            Quitar
+          </Button>
+        </div>
+      ))}
+      <Button size="sm" variant="secondary" className="self-start" onClick={() => onChange([...rows, {}])}>
+        {addLabel}
+      </Button>
+    </div>
+  )
+}

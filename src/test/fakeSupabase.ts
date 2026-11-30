@@ -1,5 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
+import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
 
@@ -69,9 +70,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -845,6 +846,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const row = {
       id: `p-${fakeDb.patients.length + 1}`,
       tenant_id: args.p_tenant,
+      record_number: fakeDb.patients.filter((x) => x.tenant_id === args.p_tenant).length + 1,
       full_name: String(args.p_full_name).trim(),
       birth_date: args.p_birth_date ?? null,
       phone_e164: args.p_phone_e164 ?? null,
@@ -859,6 +861,60 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     fakeDb.patients.push(row)
     fakeDb.patient_access_log.push({ patient_id: row.id, action: 'create' })
     return Promise.resolve({ data: row, error: null })
+  }
+  // ── Historia clínica (0026): mismas reglas que la base ──
+  if (fn === 'set_patient_identity' || fn === 'save_clinical_history' || fn === 'validate_clinical_history' || fn === 'clinical_history' || fn === 'patient_alerts') {
+    const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
+    if (!pt) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Paciente no encontrado' } })
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    const canValidate = ['owner', 'doctor', 'doctor_collab'].includes(String(me?.role))
+    const versions = fakeDb.clinical_history_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(a.version) - Number(b.version))
+    const cur = versions.at(-1)
+    const label = (id: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.id === id)
+      return m ? memberLabel(m) || 'Sin nombre' : null
+    }
+    const save = (content: Row, validate: boolean) => {
+      const row = { id: `chv-${fakeDb.clinical_history_versions.length + 1}`, tenant_id: pt.tenant_id, patient_id: pt.id, version: versions.length + 1, content,
+        captured_member: me?.id ?? null, validated_member: validate ? (me?.id ?? null) : null, created_at: '2026-11-30T12:00:00Z', validated_at: validate ? '2026-11-30T12:00:00Z' : null }
+      fakeDb.clinical_history_versions.push(row)
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: { id: row.id, version: row.version, validated: validate }, error: null })
+    }
+    const incomplete = (content: Row) => missingForValidation(content as HistoryContent, pt as unknown as IdentityForCheck).length > 0
+    if (fn === 'set_patient_identity') {
+      const map: Record<string, string> = { p_sex: 'sex', p_curp: 'curp', p_address: 'address', p_occupation: 'occupation', p_marital_status: 'marital_status', p_emergency_name: 'emergency_name',
+        p_emergency_phone: 'emergency_phone', p_guardian_name: 'guardian_name', p_guardian_relationship: 'guardian_relationship', p_guardian_phone: 'guardian_phone' }
+      const next: Row = { ...pt }
+      for (const [k, col] of Object.entries(map)) if (k in args && args[k] != null) next[col] = args[k] === '' ? null : args[k]
+      const age = next.birth_date ? (Date.now() - Date.parse(String(next.birth_date))) / (365.25 * 86400000) : 99
+      if (age < 18 && (!next.guardian_name || !next.guardian_relationship || !next.guardian_phone)) return Promise.resolve({ data: null, error: { code: '22023', message: 'tutor' } })
+      Object.assign(pt, next)
+      return Promise.resolve({ data: pt, error: null })
+    }
+    if (fn === 'save_clinical_history') {
+      const content = args.p_content as Row
+      if (!content || typeof content !== 'object' || Array.isArray(content)) return Promise.resolve({ data: null, error: { code: '22023', message: 'contenido' } })
+      if (args.p_validate) {
+        if (!canValidate) return Promise.resolve({ data: null, error: { code: '42501', message: 'valida' } })
+        if (incomplete(content)) return Promise.resolve({ data: null, error: { code: '22023', message: 'falta' } })
+      }
+      return save(content, Boolean(args.p_validate))
+    }
+    if (fn === 'validate_clinical_history') {
+      if (!canValidate) return Promise.resolve({ data: null, error: { code: '42501', message: 'valida' } })
+      if (!cur) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'sin historia' } })
+      if (cur.validated_at || incomplete(cur.content as Row)) return Promise.resolve({ data: null, error: { code: '22023', message: 'no' } })
+      return save(cur.content as Row, true)
+    }
+    const alerts = alertsFrom((cur?.content ?? {}) as HistoryContent)
+    if (fn === 'patient_alerts') return Promise.resolve({ data: { recorded_at: cur?.created_at ?? null, validated: Boolean(cur?.validated_at), alerts }, error: null })
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+    return Promise.resolve({
+      data: structuredClone({ version: cur?.version ?? null, versions: versions.length, content: cur?.content ?? {}, captured_at: cur?.created_at ?? null, captured_by: label(cur?.captured_member),
+        validated_at: cur?.validated_at ?? null, validated_by: label(cur?.validated_member), can_validate: canValidate, alerts }),
+      error: null,
+    })
   }
   if (fn === 'open_patient') {
     const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
