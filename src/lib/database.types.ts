@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0026 (identificación, expediente e historia clínica) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0025 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0026 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -345,6 +344,77 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      clinical_history_versions: {
+        Row: {
+          captured_by: string | null
+          captured_member: string | null
+          content: Json
+          created_at: string
+          id: string
+          patient_id: string
+          schema_version: number
+          tenant_id: string
+          validated_at: string | null
+          validated_member: string | null
+          version: number
+        }
+        Insert: {
+          captured_by?: string | null
+          captured_member?: string | null
+          content: Json
+          created_at?: string
+          id?: string
+          patient_id: string
+          schema_version?: number
+          tenant_id: string
+          validated_at?: string | null
+          validated_member?: string | null
+          version: number
+        }
+        Update: {
+          captured_by?: string | null
+          captured_member?: string | null
+          content?: Json
+          created_at?: string
+          id?: string
+          patient_id?: string
+          schema_version?: number
+          tenant_id?: string
+          validated_at?: string | null
+          validated_member?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinical_history_versions_tenant_id_captured_member_fkey"
+            columns: ["tenant_id", "captured_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_history_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinical_history_versions_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_history_versions_tenant_id_validated_member_fkey"
+            columns: ["tenant_id", "validated_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -1141,25 +1211,25 @@ export type Database = {
       patients: {
         Row: {
           address: string | null
-          curp: string | null
-          emergency_name: string | null
-          emergency_phone: string | null
-          guardian_name: string | null
-          guardian_phone: string | null
-          guardian_relationship: string | null
-          marital_status: string | null
-          occupation: string | null
-          record_number: number
-          sex: Database["public"]["Enums"]["patient_sex"] | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
           created_by: string | null
+          curp: string | null
           email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           phone_e164: string | null
           primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           source: Database["public"]["Enums"]["patient_source"]
           tags: string[]
           tenant_id: string
@@ -1167,25 +1237,25 @@ export type Database = {
         }
         Insert: {
           address?: string | null
-          curp?: string | null
-          emergency_name?: string | null
-          emergency_phone?: string | null
-          guardian_name?: string | null
-          guardian_phone?: string | null
-          guardian_relationship?: string | null
-          marital_status?: string | null
-          occupation?: string | null
-          record_number?: number
-          sex?: Database["public"]["Enums"]["patient_sex"] | null
           archived_at?: string | null
           birth_date?: string | null
           created_at?: string
           created_by?: string | null
+          curp?: string | null
           email?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
           full_name: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_relationship?: string | null
           id?: string
+          marital_status?: string | null
+          occupation?: string | null
           phone_e164?: string | null
           primary_doctor_id?: string | null
+          record_number: number
+          sex?: Database["public"]["Enums"]["patient_sex"] | null
           source?: Database["public"]["Enums"]["patient_source"]
           tags?: string[]
           tenant_id: string
@@ -1193,25 +1263,25 @@ export type Database = {
         }
         Update: {
           address?: string | null
-          curp?: string | null
-          emergency_name?: string | null
-          emergency_phone?: string | null
-          guardian_name?: string | null
-          guardian_phone?: string | null
-          guardian_relationship?: string | null
-          marital_status?: string | null
-          occupation?: string | null
-          record_number?: number
-          sex?: Database["public"]["Enums"]["patient_sex"] | null
           archived_at?: string | null
           birth_date?: string | null
           created_at?: string
           created_by?: string | null
+          curp?: string | null
           email?: string | null
+          emergency_name?: string | null
+          emergency_phone?: string | null
           full_name?: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_relationship?: string | null
           id?: string
+          marital_status?: string | null
+          occupation?: string | null
           phone_e164?: string | null
           primary_doctor_id?: string | null
+          record_number?: number
+          sex?: Database["public"]["Enums"]["patient_sex"] | null
           source?: Database["public"]["Enums"]["patient_source"]
           tags?: string[]
           tenant_id?: string
@@ -1627,6 +1697,7 @@ export type Database = {
           patient_notice_version: string
           payment_seq: number
           quote_seq: number
+          record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           updated_at: string
@@ -1648,6 +1719,7 @@ export type Database = {
           patient_notice_version?: string
           payment_seq?: number
           quote_seq?: number
+          record_seq?: number
           slug: string
           status?: Database["public"]["Enums"]["tenant_status"]
           updated_at?: string
@@ -1669,6 +1741,7 @@ export type Database = {
           patient_notice_version?: string
           payment_seq?: number
           quote_seq?: number
+          record_seq?: number
           slug?: string
           status?: Database["public"]["Enums"]["tenant_status"]
           updated_at?: string
@@ -1725,29 +1798,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      clinical_history: { Args: { p_patient: string }; Returns: Json }
-      patient_alerts: { Args: { p_patient: string }; Returns: Json }
-      save_clinical_history: {
-        Args: { p_content: Json; p_patient: string; p_validate?: boolean }
-        Returns: Json
-      }
-      set_patient_identity: {
-        Args: {
-          p_address?: string
-          p_curp?: string
-          p_emergency_name?: string
-          p_emergency_phone?: string
-          p_guardian_name?: string
-          p_guardian_phone?: string
-          p_guardian_relationship?: string
-          p_marital_status?: string
-          p_occupation?: string
-          p_patient: string
-          p_sex?: Database["public"]["Enums"]["patient_sex"]
-        }
-        Returns: Database["public"]["Tables"]["patients"]["Row"]
-      }
-      validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
       accept_my_invitations: { Args: never; Returns: number }
       accept_privacy_notice: {
         Args: {
@@ -1811,6 +1861,7 @@ export type Database = {
           patient_notice_version: string
           payment_seq: number
           quote_seq: number
+          record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           updated_at: string
@@ -1828,6 +1879,7 @@ export type Database = {
         Args: { p_action: string; p_document: string }
         Returns: Json
       }
+      clinical_history: { Args: { p_patient: string }; Returns: Json }
       commission_lines: {
         Args: {
           p_doctor: string
@@ -1865,15 +1917,26 @@ export type Database = {
           p_primary_doctor?: string
         }
         Returns: {
+          address: string | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
           created_by: string | null
+          curp: string | null
           email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           phone_e164: string | null
           primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           source: Database["public"]["Enums"]["patient_source"]
           tags: string[]
           tenant_id: string
@@ -2115,15 +2178,26 @@ export type Database = {
           p_tenant: string
         }
         Returns: {
+          address: string | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
           created_by: string | null
+          curp: string | null
           email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           phone_e164: string | null
           primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           source: Database["public"]["Enums"]["patient_source"]
           tags: string[]
           tenant_id: string
@@ -2163,6 +2237,7 @@ export type Database = {
           patient_notice_version: string
           payment_seq: number
           quote_seq: number
+          record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           updated_at: string
@@ -2272,6 +2347,7 @@ export type Database = {
       }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }
+      patient_alerts: { Args: { p_patient: string }; Returns: Json }
       pay_commissions: {
         Args: {
           p_doctor: string
@@ -2424,6 +2500,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_clinical_history: {
+        Args: { p_content: Json; p_patient: string; p_validate?: boolean }
+        Returns: Json
+      }
       save_quote: {
         Args: {
           p_attended_by?: string
@@ -2560,6 +2640,7 @@ export type Database = {
           patient_notice_version: string
           payment_seq: number
           quote_seq: number
+          record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           updated_at: string
@@ -2682,15 +2763,73 @@ export type Database = {
       set_patient_archived: {
         Args: { p_archived: boolean; p_patient: string }
         Returns: {
+          address: string | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
           created_by: string | null
+          curp: string | null
           email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           phone_e164: string | null
           primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
+          source: Database["public"]["Enums"]["patient_source"]
+          tags: string[]
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "patients"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_patient_identity: {
+        Args: {
+          p_address?: string
+          p_curp?: string
+          p_emergency_name?: string
+          p_emergency_phone?: string
+          p_guardian_name?: string
+          p_guardian_phone?: string
+          p_guardian_relationship?: string
+          p_marital_status?: string
+          p_occupation?: string
+          p_patient: string
+          p_sex?: Database["public"]["Enums"]["patient_sex"]
+        }
+        Returns: {
+          address: string | null
+          archived_at: string | null
+          birth_date: string | null
+          created_at: string
+          created_by: string | null
+          curp: string | null
+          email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
+          full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
+          id: string
+          marital_status: string | null
+          occupation: string | null
+          phone_e164: string | null
+          primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           source: Database["public"]["Enums"]["patient_source"]
           tags: string[]
           tenant_id: string
@@ -2986,15 +3125,26 @@ export type Database = {
           p_tags?: string[]
         }
         Returns: {
+          address: string | null
           archived_at: string | null
           birth_date: string | null
           created_at: string
           created_by: string | null
+          curp: string | null
           email: string | null
+          emergency_name: string | null
+          emergency_phone: string | null
           full_name: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_relationship: string | null
           id: string
+          marital_status: string | null
+          occupation: string | null
           phone_e164: string | null
           primary_doctor_id: string | null
+          record_number: number
+          sex: Database["public"]["Enums"]["patient_sex"] | null
           source: Database["public"]["Enums"]["patient_source"]
           tags: string[]
           tenant_id: string
@@ -3034,6 +3184,7 @@ export type Database = {
           patient_notice_version: string
           payment_seq: number
           quote_seq: number
+          record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
           updated_at: string
@@ -3046,6 +3197,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
       void_payment: {
         Args: { p_payment: string; p_reason: string }
         Returns: {
@@ -3075,7 +3227,6 @@ export type Database = {
       }
     }
     Enums: {
-      patient_sex: "femenino" | "masculino" | "intersexual"
       appointment_kind: "valoracion" | "tratamiento" | "revision"
       appointment_status:
         | "programada"
@@ -3106,6 +3257,7 @@ export type Database = {
         | "convertido"
         | "perdido"
       membership_status: "active" | "invited" | "revoked"
+      patient_sex: "femenino" | "masculino" | "intersexual"
       patient_source:
         | "meta"
         | "perfil"
@@ -3296,6 +3448,7 @@ export const Constants = {
         "perdido",
       ],
       membership_status: ["active", "invited", "revoked"],
+      patient_sex: ["femenino", "masculino", "intersexual"],
       patient_source: [
         "meta",
         "perfil",

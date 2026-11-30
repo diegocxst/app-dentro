@@ -379,7 +379,7 @@ function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient
 
       {error && <Alert tone="error">{error}</Alert>}
       {canWrite && (
-        <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm md:bottom-4">
+        <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm lg:bottom-4">
           <Button type="submit" variant={history.can_validate ? 'secondary' : 'primary'} loading={busy === 'save'} disabled={!dirty && history.version !== null}>
             {history.can_validate ? 'Guardar sin validar' : 'Guardar precaptura'}
           </Button>
