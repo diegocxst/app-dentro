@@ -182,6 +182,8 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   }, [patientId, q, isDoctor])
 
   if (!active) return null
+  // Si la clínica cargó después del primer render, «Atendió» es quien captura.
+  const attendedValue = attendedBy || active.id
   const doctorLocked = isDoctor || !editable || (!manager && Boolean(primaryDoctorId || q?.doctor_id))
   const primaryName = doctors.find((d) => d.id === primaryDoctorId)?.name ?? ''
   const doctorHint = !editable
@@ -218,7 +220,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     if (installments > 0 && (downPayment < 0 || downPayment > total)) return setError('El anticipo no puede ser mayor al total.')
     setBusy(true)
     try {
-      const saved = await saveQuote(q?.id ?? null, { patientId: patient.id, doctorId: doctorId || null, attendedBy: attendedBy || null, title, items: withDiscount(items, discount), downPayment, installments, validUntil, notes })
+      const saved = await saveQuote(q?.id ?? null, { patientId: patient.id, doctorId: doctorId || null, attendedBy: attendedValue || null, title, items: withDiscount(items, discount), downPayment, installments, validUntil, notes })
       if (!q) {
         // Paso de la guía de inicio (solo la gerencia lo marca; si falla, no importa).
         if (isManager(active.role)) {
@@ -319,7 +321,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
             <Select
               label="Atendió"
               options={team.map((m) => ({ value: m.id, label: `${m.name} · ${m.role}` }))}
-              value={attendedBy}
+              value={attendedValue}
               disabled={!editable}
               hint={editable ? 'Quien hizo o atendió el presupuesto. No cambia la comisión.' : undefined}
               onChange={(e) => setAttendedBy(e.target.value)}

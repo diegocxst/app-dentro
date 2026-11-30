@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0025 (quotes.attended_by y p_attended_by en save_quote) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0024 · 2026-11-26. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0025 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1548,6 +1547,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "quotes_attended_by_fk"
+            columns: ["tenant_id", "attended_by"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
             foreignKeyName: "quotes_tenant_id_doctor_id_fkey"
             columns: ["tenant_id", "doctor_id"]
             isOneToOne: false
@@ -2179,6 +2185,7 @@ export type Database = {
       mark_quote_followup: {
         Args: { p_quote: string }
         Returns: {
+          attended_by: string | null
           created_at: string
           created_by: string | null
           doctor_id: string | null
@@ -2646,6 +2653,7 @@ export type Database = {
           p_status: Database["public"]["Enums"]["quote_status"]
         }
         Returns: {
+          attended_by: string | null
           created_at: string
           created_by: string | null
           doctor_id: string | null
