@@ -13,7 +13,11 @@ export type ClinicalHistory = {
   validated_by: string | null
   can_validate: boolean
   alerts: MedicalAlert[]
+  /** HC-A2: versiones (sin contenido), de la más nueva a la más vieja. */
+  history?: HistoryVersionMeta[]
 }
+export type HistoryVersionMeta = { version: number; created_at: string; captured_by: string | null; validated_by: string | null; validated_at: string | null }
+export type HistoryVersion = HistoryVersionMeta & { content: HistoryContent; captured_at: string; alerts: MedicalAlert[] }
 export type PatientAlerts = { recorded_at: string | null; validated: boolean; alerts: MedicalAlert[] }
 
 export async function fetchClinicalHistory(patientId: string): Promise<ClinicalHistory> {
@@ -67,4 +71,21 @@ export async function setPatientIdentity(patientId: string, i: Identity): Promis
     p_guardian_phone: i.guardianPhone ?? '',
   })
   if (error) throw error
+}
+
+/** Una versión anterior, en solo lectura (queda en la bitácora). */
+export async function fetchHistoryVersion(patientId: string, version: number): Promise<HistoryVersion> {
+  const { data, error } = await supabase.rpc('clinical_history_version', { p_patient: patientId, p_version: version })
+  if (error) throw error
+  const v = data as unknown as HistoryVersion
+  return { ...v, created_at: v.captured_at }
+}
+
+/** Aviso corto de la agenda: pacientes con alertas (sin detalle; no se registra). Hasta 300. */
+export async function fetchAlertFlags(patientIds: string[]): Promise<Map<string, boolean>> {
+  const ids = [...new Set(patientIds)].slice(0, 300)
+  if (ids.length === 0) return new Map()
+  const { data, error } = await supabase.rpc('appointment_alert_flags', { p_patients: ids })
+  if (error) throw error
+  return new Map(((data ?? []) as { patient_id: string; validated: boolean }[]).map((r) => [r.patient_id, r.validated]))
 }

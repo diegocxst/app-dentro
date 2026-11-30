@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MedicalAlertsBar } from "@/pages/patients/MedicalAlertsBar";
 import { Link } from "react-router";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -104,6 +105,8 @@ export function AppointmentDetail({
             Cerrar
           </button>
         </div>
+
+        {a.has_alerts && a.patient_id && <MedicalAlertsBar patientId={a.patient_id} />}
 
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ui">
           <dt className="text-ink-muted">Cuándo</dt>

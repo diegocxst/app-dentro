@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { fetchClinicalHistory, saveClinicalHistory, setPatientIdentity, validateClinicalHistory, type ClinicalHistory } from '@/data/clinicalHistory'
+import { fetchClinicalHistory, fetchHistoryVersion, saveClinicalHistory, setPatientIdentity, validateClinicalHistory, type ClinicalHistory, type HistoryVersion } from '@/data/clinicalHistory'
 import type { Patient } from '@/data/patients'
 import {
   ALLERGY_TYPES,
@@ -25,6 +25,7 @@ import {
   setIn,
   SEX_OPTIONS,
   showsGineco,
+  summarizeHistory,
   tri,
   CURP_RE,
   type HistoryContent,
@@ -74,6 +75,7 @@ export function ClinicalHistoryTab({ patient, canWrite, onPatientChanged }: { pa
       <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} />
       <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} onSaved={onPatientChanged} />
       <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onSaved={changed} />
+      {(history.history?.length ?? 0) > 1 && <VersionsCard key={`v-${history.version ?? 0}`} patientId={patient.id} history={history} />}
     </div>
   )
 }
@@ -465,5 +467,71 @@ function ListEditor({
         {addLabel}
       </Button>
     </div>
+  )
+}
+
+// ── Versiones anteriores (HC-A2) ───────────────────────────────────────────────
+function VersionsCard({ patientId, history }: { patientId: string; history: ClinicalHistory }) {
+  const [open, setOpen] = useState<HistoryVersion | null>(null)
+  const [loading, setLoading] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const show = async (version: number) => {
+    setLoading(version)
+    setError(null)
+    try {
+      setOpen(await fetchHistoryVersion(patientId, version))
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }))
+    } finally {
+      setLoading(null)
+    }
+  }
+  return (
+    <Card as="section" aria-labelledby="hc-versiones" className="flex flex-col gap-3">
+      <h2 id="hc-versiones" className="m-0 text-subtitle">
+        Versiones
+      </h2>
+      <p className="m-0 text-caption text-ink-muted">Cada guardado es una versión. Abrir una queda en la bitácora del paciente.</p>
+      <ul aria-label="Versiones de la historia" className="m-0 flex list-none flex-col p-0">
+        {(history.history ?? []).map((v) => (
+          <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2 first:border-t-0">
+            <span className="flex min-w-0 flex-col text-ui">
+              <span className="font-semibold">
+                Versión {v.version}
+                {v.version === history.version ? ' · vigente' : ''}
+              </span>
+              <span className="text-caption text-ink-muted">
+                {dateTimeFmt.format(new Date(v.created_at))} · capturó {v.captured_by ?? 'el equipo'}
+                {v.validated_at ? ` · validó ${v.validated_by ?? 'un doctor'}` : ' · sin validar'}
+              </span>
+            </span>
+            {v.version !== history.version && (
+              <Button size="sm" variant="secondary" loading={loading === v.version} aria-label={`Ver la versión ${v.version}`} onClick={() => void show(v.version)}>
+                Ver
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && <Alert tone="error">{error}</Alert>}
+      {open && (
+        <section aria-label={`Versión ${open.version}`} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="m-0 text-ui font-semibold">Versión {open.version} (solo lectura)</h3>
+            <button type="button" onClick={() => setOpen(null)} className="min-h-11 text-ui font-semibold text-violet">
+              Cerrar
+            </button>
+          </div>
+          {open.alerts.length > 0 && <p className="m-0 text-ui text-error">Alertas: {open.alerts.map((a) => a.label).join(' · ')}</p>}
+          {summarizeHistory(open.content).map((sec) => (
+            <div key={sec.title} className="flex flex-col">
+              <span className="text-caption font-semibold text-ink-muted">{sec.title}</span>
+              <span className="text-ui">{sec.lines.join(' · ')}</span>
+            </div>
+          ))}
+          {summarizeHistory(open.content).length === 0 && <p className="m-0 text-ui text-ink-muted">Esta versión no tiene respuestas.</p>}
+        </section>
+      )}
+    </Card>
   )
 }

@@ -171,3 +171,50 @@ export function alertsFrom(content: HistoryContent): MedicalAlert[] {
   }
   return out
 }
+
+// ── Resumen legible (versiones anteriores y exportación ARCO) ──────────────────
+const yn = (v: unknown) => (v === true ? 'Sí' : v === false ? 'No' : null)
+const str = (v: unknown) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim())
+
+export type HistorySummary = { title: string; lines: string[] }[]
+
+/** Solo lo que tiene respuesta, por sección, en el orden de la historia. */
+export function summarizeHistory(c: HistoryContent): HistorySummary {
+  const out: HistorySummary = []
+  const add = (title: string, lines: (string | null)[]) => {
+    const ok = lines.filter((l): l is string => Boolean(l))
+    if (ok.length) out.push({ title, lines: ok })
+  }
+  const pair = (label: string, v: unknown) => (v === undefined || v === null || v === '' ? null : `${label}: ${typeof v === 'boolean' ? yn(v) : String(v)}`)
+  const m = (c.motivo ?? {}) as Record<string, unknown>
+  add('Motivo de consulta', [str(m.texto), pair('Dolor', m.dolor), pair('Piezas', m.piezas), pair('Intensidad', m.intensidad), pair('Desde', m.inicio), pair('Tipo', m.tipo), pair('Lo desencadena', m.desencadena), pair('Lo alivia', m.alivia)])
+  const h = (c.heredofamiliares ?? {}) as Record<string, Record<string, unknown> | boolean>
+  add('Heredofamiliares', h.ninguno === true ? ['Ninguno conocido'] : HEREDO.map(([k, l]) => {
+    const x = h[k] as Record<string, unknown> | undefined
+    return x && x.si !== undefined ? `${l}: ${yn(x.si)}${str(x.parentesco) ? ` (${String(x.parentesco)})` : ''}` : null
+  }))
+  const p = (c.patologicos ?? {}) as Record<string, unknown>
+  add('Personales patológicos', [...PATOLOGICOS.map(([k, l]) => pair(l, p[k])), pair('Otras', p.otras), pair('Hospitalizaciones', p.hospitalizaciones), pair('Cirugías', p.cirugias)])
+  const n = (c.no_patologicos ?? {}) as Record<string, unknown>
+  add('No patológicos y hábitos', [pair('Tabaquismo', n.tabaco), pair('Cigarros al día', n.cigarros), pair('Alcohol', n.alcohol), pair('Frecuencia', n.alcohol_frecuencia),
+    pair('Otras sustancias', n.sustancias), pair('Cuál', n.sustancias_cual), pair('Cepillado al día', n.cepillado), ...HABITOS.map(([k, l]) => pair(l, n[k]))])
+  const f = (c.farmacos ?? {}) as Record<string, unknown>
+  const an = (f.anestesia ?? {}) as Record<string, unknown>
+  add('Farmacológicos y alergias', [
+    pair('Anticoagulantes o bifosfonatos', f.anticoagulantes),
+    pair('Reacción a anestésicos', an.si), pair('Cuál', an.cual),
+    ...((Array.isArray(f.medicamentos) ? f.medicamentos : []) as Record<string, unknown>[]).map((x) => `Medicamento: ${[x.nombre, x.dosis, x.frecuencia].filter((y) => str(y)).join(' · ')}`),
+    ...((Array.isArray(f.alergias) ? f.alergias : []) as Record<string, unknown>[]).map((x) => `Alergia: ${[x.a_que, x.reaccion].filter((y) => str(y)).join(' · ') || 'sin especificar'}`),
+  ])
+  const a = (c.aparatos ?? {}) as Record<string, Record<string, unknown>>
+  add('Aparatos y sistemas', APARATOS.map(([k, l]) => {
+    const x = a[k]
+    if (!x?.estado) return null
+    return `${l}: ${x.estado === 'sin' ? 'sin alteraciones' : 'con alteración'}${str(x.nota) ? ` (${String(x.nota)})` : ''}`
+  }))
+  const g = (c.gineco ?? {}) as Record<string, unknown>
+  add('Gineco-obstétricos', [pair('Embarazo', g.embarazo), pair('Semanas', g.semanas), pair('Lactancia', g.lactancia), pair('Última menstruación', g.fum)])
+  const o = (c.odontologicos ?? {}) as Record<string, unknown>
+  add('Odontológicos', [pair('Última visita', o.ultima_visita), pair('Tratamientos previos', o.tratamientos), pair('Experiencias negativas', o.experiencias), ...ODONTO.map(([k, l]) => pair(l, o[k]))])
+  return out
+}

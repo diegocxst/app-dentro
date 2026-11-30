@@ -5,7 +5,8 @@ import { rpcErrorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 
 export type Appointment = Tables<'appointments'>
-export type AgendaItem = Database['public']['Functions']['list_appointments']['Returns'][number]
+/** `has_alerts` (HC-A2): el paciente tiene alertas médicas; lo pone la agenda después de cargar. */
+export type AgendaItem = Database['public']['Functions']['list_appointments']['Returns'][number] & { has_alerts?: boolean }
 
 export type AppointmentInput = {
   patientId: string

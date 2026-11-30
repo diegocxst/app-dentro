@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0027 (appointment_alert_flags y clinical_history_version) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0026 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -1798,6 +1799,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      appointment_alert_flags: {
+        Args: { p_patients: string[] }
+        Returns: { patient_id: string; validated: boolean }[]
+      }
+      clinical_history_version: {
+        Args: { p_patient: string; p_version: number }
+        Returns: Json
+      }
       accept_my_invitations: { Args: never; Returns: number }
       accept_privacy_notice: {
         Args: {

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Icon } from '@/components/ui/Icon'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
+import { fetchAlertFlags } from '@/data/clinicalHistory'
 import { fetchChairs, type Chair } from '@/data/catalog'
 import { useDoctors } from '@/hooks/useDoctors'
 import {
@@ -77,6 +78,11 @@ export function AgendaPage() {
         if (!current) return
         setFailed(false)
         setItems(r)
+        // HC-A2: aviso corto de alertas médicas (sin detalle). Si falla, la agenda sigue igual.
+        fetchAlertFlags(r.map((a) => a.patient_id).filter(Boolean)).then(
+          (flags) => current && flags.size > 0 && setItems(r.map((a) => ({ ...a, has_alerts: flags.has(a.patient_id) }))),
+          () => undefined,
+        )
       },
       () => current && setFailed(true),
     )
@@ -440,7 +446,7 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
                     key={a.id}
                     type="button"
                     onClick={() => onSelect(a.id)}
-                    aria-label={`${fromMinutes(from)} ${a.patient_name} · ${STATUS[a.status].label}`}
+                    aria-label={`${fromMinutes(from)} ${a.patient_name} · ${STATUS[a.status].label}${a.has_alerts ? ' · Alertas médicas' : ''}`}
                     aria-current={a.id === selectedId ? 'true' : undefined}
                     className={cn(
                       'absolute z-10 flex flex-col overflow-hidden rounded-sm border-l-4 px-2 py-1 text-left',
@@ -455,7 +461,10 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
                       width: `calc(${100 / lane.lanes}% - 8px)`,
                     }}
                   >
-                    <span className="truncate text-caption font-semibold text-ink">{a.patient_name}</span>
+                    <span className="flex min-w-0 items-center gap-1">
+                      {a.has_alerts && <span aria-hidden="true" title="Alertas médicas" className="size-2 shrink-0 rounded-pill bg-error" />}
+                      <span className="truncate text-caption font-semibold text-ink">{a.patient_name}</span>
+                    </span>
                     <span className="truncate text-caption text-ink-muted">
                       {fromMinutes(from)} · {lanes ? a.doctor_name : (a.treatment_name ?? (a.kind === 'valoracion' ? 'Valoración' : a.kind === 'revision' ? 'Revisión' : 'Tratamiento'))}
                     </span>
@@ -521,6 +530,7 @@ function ItemButton({ a, tz, selected, onSelect }: { a: AgendaItem; tz: string; 
         <span className="truncate text-caption text-ink-muted">
           {a.doctor_name} · {a.chair_name}
         </span>
+        {a.has_alerts && <span className="text-caption font-semibold text-error">Alertas médicas</span>}
       </span>
       <span className="shrink-0 text-caption text-ink-muted">{STATUS[a.status].label}</span>
     </button>

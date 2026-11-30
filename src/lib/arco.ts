@@ -68,7 +68,21 @@ export type PatientExport = {
     archived_at: string | null
     created_at: string
     updated_at: string
+    /** HC-A1/A2: identificación y expediente. */
+    record_number?: number
+    sex?: string | null
+    curp?: string | null
+    address?: string | null
+    occupation?: string | null
+    marital_status?: string | null
+    emergency_name?: string | null
+    emergency_phone?: string | null
+    guardian_name?: string | null
+    guardian_relationship?: string | null
+    guardian_phone?: string | null
   }
+  /** HC-A2: todas las versiones de los antecedentes. */
+  clinical_history?: { version: number; created_at: string; captured_by: string | null; validated_by: string | null; validated_at: string | null; content: Record<string, unknown>; alerts: string[] }[]
   consents: { method: string; notice_version: string; recorded_at: string }[]
   notes: { body: string; created_at: string; author: string }[]
   documents: { name: string; kind: string; mime: string; size_bytes: number; created_at: string; archived_at: string | null }[]

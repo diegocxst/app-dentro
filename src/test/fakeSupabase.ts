@@ -862,8 +862,18 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     fakeDb.patient_access_log.push({ patient_id: row.id, action: 'create' })
     return Promise.resolve({ data: row, error: null })
   }
-  // ── Historia clínica (0026): mismas reglas que la base ──
-  if (fn === 'set_patient_identity' || fn === 'save_clinical_history' || fn === 'validate_clinical_history' || fn === 'clinical_history' || fn === 'patient_alerts') {
+  // ── Aviso corto de la agenda (0027): pacientes con alertas, hasta 300, sin registro ──
+  if (fn === 'appointment_alert_flags') {
+    const ids = (args.p_patients as string[]) ?? []
+    if (ids.length > 300) return Promise.resolve({ data: null, error: { code: '22023', message: 'Demasiados pacientes' } })
+    const data = ids.flatMap((pid) => {
+      const cur = fakeDb.clinical_history_versions.filter((v) => v.patient_id === pid).sort((a, b) => Number(b.version) - Number(a.version))[0]
+      return cur && alertsFrom(cur.content as HistoryContent).length > 0 ? [{ patient_id: pid, validated: Boolean(cur.validated_at) }] : []
+    })
+    return Promise.resolve({ data, error: null })
+  }
+  // ── Historia clínica (0026 y 0027): mismas reglas que la base ──
+  if (fn === 'set_patient_identity' || fn === 'save_clinical_history' || fn === 'validate_clinical_history' || fn === 'clinical_history' || fn === 'patient_alerts' || fn === 'clinical_history_version') {
     const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
     if (!pt) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Paciente no encontrado' } })
     const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
@@ -907,12 +917,24 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       if (cur.validated_at || incomplete(cur.content as Row)) return Promise.resolve({ data: null, error: { code: '22023', message: 'no' } })
       return save(cur.content as Row, true)
     }
+    if (fn === 'clinical_history_version') {
+      const v = versions.find((x) => Number(x.version) === Number(args.p_version))
+      if (!v) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Versión no encontrada' } })
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+      return Promise.resolve({ data: structuredClone({ version: v.version, content: v.content, captured_at: v.created_at, captured_by: label(v.captured_member),
+        validated_at: v.validated_at ?? null, validated_by: label(v.validated_member), alerts: alertsFrom(v.content as HistoryContent) }), error: null })
+    }
     const alerts = alertsFrom((cur?.content ?? {}) as HistoryContent)
-    if (fn === 'patient_alerts') return Promise.resolve({ data: { recorded_at: cur?.created_at ?? null, validated: Boolean(cur?.validated_at), alerts }, error: null })
+    if (fn === 'patient_alerts') {
+      if (alerts.length > 0) fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'alerts_view' })
+      return Promise.resolve({ data: { recorded_at: cur?.created_at ?? null, validated: Boolean(cur?.validated_at), alerts }, error: null })
+    }
     fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
     return Promise.resolve({
       data: structuredClone({ version: cur?.version ?? null, versions: versions.length, content: cur?.content ?? {}, captured_at: cur?.created_at ?? null, captured_by: label(cur?.captured_member),
-        validated_at: cur?.validated_at ?? null, validated_by: label(cur?.validated_member), can_validate: canValidate, alerts }),
+        validated_at: cur?.validated_at ?? null, validated_by: label(cur?.validated_member), can_validate: canValidate, alerts,
+        history: [...versions].reverse().slice(0, 200).map((v) => ({ version: v.version, created_at: v.created_at, captured_by: label(v.captured_member),
+          validated_by: label(v.validated_member), validated_at: v.validated_at ?? null })) }),
       error: null,
     })
   }

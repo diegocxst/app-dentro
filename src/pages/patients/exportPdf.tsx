@@ -2,6 +2,7 @@
 // PDF legible de la exportación ARCO. Se carga solo al exportar (import dinámico).
 import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
 import { ARCO_STATUS, channelLabel, rightLabel, type PatientExport } from '@/lib/arco'
+import { MARITAL_OPTIONS, recordLabel, SEX_OPTIONS, summarizeHistory, type HistoryContent } from '@/lib/clinicalHistory'
 import { kindLabel } from '@/lib/documents'
 import type { DocumentKind, PatientSource } from '@/lib/db'
 import { sourceLabel } from '@/lib/patients'
@@ -43,6 +44,9 @@ const ACTIONS: Record<string, string> = {
   export: 'Exportación',
   upload: 'Subida',
   download: 'Descarga',
+  history_view: 'Consulta de la historia clínica',
+  history_update: 'Captura de la historia clínica',
+  alerts_view: 'Consulta de alertas médicas',
 }
 
 function Field({ k, v }: { k: string; v: string }) {
@@ -67,6 +71,7 @@ function ExportDocument({ data }: { data: PatientExport }) {
 
         <View style={s.section}>
           <Text style={s.h2}>Datos de identificación y contacto</Text>
+          {p.record_number ? <Field k="Expediente" v={recordLabel(p.record_number)} /> : null}
           <Field k="Nombre" v={p.full_name} />
           <Field k="Fecha de nacimiento" v={d(p.birth_date)} />
           <Field k="Teléfono" v={p.phone_e164 ? formatPhone(p.phone_e164) : '—'} />
@@ -74,9 +79,38 @@ function ExportDocument({ data }: { data: PatientExport }) {
           <Field k="Cómo llegó" v={sourceLabel(p.source as PatientSource)} />
           <Field k="Doctor tratante" v={p.primary_doctor || 'Sin asignar'} />
           <Field k="Etiquetas" v={p.tags.length ? p.tags.join(', ') : '—'} />
+          {p.sex ? <Field k="Sexo" v={SEX_OPTIONS.find((o) => o.value === p.sex)?.label ?? p.sex} /> : null}
+          {p.curp ? <Field k="CURP" v={p.curp} /> : null}
+          {p.address ? <Field k="Domicilio" v={p.address} /> : null}
+          {p.occupation ? <Field k="Ocupación" v={p.occupation} /> : null}
+          {p.marital_status ? <Field k="Estado civil" v={MARITAL_OPTIONS.find((o) => o.value === p.marital_status)?.label ?? p.marital_status} /> : null}
+          {p.emergency_name ? <Field k="Contacto de emergencia" v={`${p.emergency_name}${p.emergency_phone ? ` · ${formatPhone(p.emergency_phone)}` : ''}`} /> : null}
+          {p.guardian_name ? <Field k="Tutor" v={`${p.guardian_name}${p.guardian_relationship ? ` (${p.guardian_relationship})` : ''}${p.guardian_phone ? ` · ${formatPhone(p.guardian_phone)}` : ''}`} /> : null}
           <Field k="Paciente desde" v={d(p.created_at)} />
           {p.archived_at && <Field k="Archivado" v={d(p.archived_at)} />}
         </View>
+
+        {data.clinical_history && (
+          <View style={s.section}>
+            <Text style={s.h2}>Historia clínica ({data.clinical_history.length} {data.clinical_history.length === 1 ? 'versión' : 'versiones'})</Text>
+            {data.clinical_history.length === 0 && <Text style={s.muted}>Sin antecedentes capturados.</Text>}
+            {data.clinical_history.map((h) => (
+              <View key={h.version} style={s.item} wrap>
+                <Text style={{ fontFamily: 'Helvetica-Bold' }}>
+                  Versión {h.version} · {dt(h.created_at)} · capturó {h.captured_by ?? 'el equipo'}
+                  {h.validated_at ? ` · validó ${h.validated_by ?? 'un doctor'} el ${d(h.validated_at)}` : ' · sin validar'}
+                </Text>
+                {h.alerts.length > 0 && <Text>Alertas: {h.alerts.join(' · ')}</Text>}
+                {summarizeHistory(h.content as HistoryContent).map((sec) => (
+                  <Text key={sec.title}>
+                    <Text style={s.muted}>{sec.title}: </Text>
+                    {sec.lines.join(' · ')}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
 
         <View style={s.section}>
           <Text style={s.h2}>Consentimientos</Text>
