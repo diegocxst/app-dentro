@@ -16,6 +16,7 @@ Diseño de las 8 pantallas clave (escritorio) + 3 de móvil: lienzo "dentro — 
 | Agenda | **P08 Agenda** · P09 Nueva / editar cita · P10 Detalle de cita |
 | Leads | **P11 Kanban de leads** · P12 Detalle del lead · P13 Convertir a paciente |
 | Pacientes | P14 Lista · **P15 Ficha 360** · P16 Nuevo paciente + consentimiento · P17 Visor de documentos |
+| Historia clínica (M7-B, agregada el 2026-11-26) | Pestaña «Historia clínica» de la ficha (HC-A: identificación, antecedentes, versiones y alertas) · **Odontograma** (HC-C, maqueta `Odontograma.dc.html`, especificación `docs/odontograma.md`) · exploración, diagnóstico, plan y firmas (HC-B) · notas de evolución (HC-D) |
 | Presupuestos | **P18 Kanban** · **P19 Crear presupuesto** · P20 PDF / enviar por WhatsApp |
 | Cobros | P21 Cobros y saldos · P22 Registrar pago · P23 Link de pago |
 | Seguimientos | P24 Tareas · P25 Nueva tarea |

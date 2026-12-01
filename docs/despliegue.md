@@ -13,6 +13,16 @@ Plan paso a paso para publicar la app. Está escrito para que **cualquier sesió
 | Hosting | **Hostinger (hosting web)**, que ya tiene Diego. |
 | Dominio | **`dentro.mx`** (por comprar; lo compra Diego). Propuesta: la app en **`app.dentro.mx`**; `dentro.mx` queda para la página pública y los perfiles de clínica (M13). |
 | Correo (B4) | **Resend, plan gratuito**, conectado a Supabase como SMTP con el dominio. |
+| Registro | **Cerrado** mientras la app tenga datos ficticios (`VITE_SIGNUP_MODE=closed`): nadie de fuera se da de alta; Diego entra con su cuenta e invita a su equipo. |
+
+### Línea de tiempo (recomendación aprobada por Diego, 2026-11-30)
+| Momento | Qué se publica | Quién la usa |
+|---|---|---|
+| **Ahora** | `app.dentro.mx` con el proyecto actual (datos ficticios), registro cerrado | Diego, su cuñada y demos |
+| **Antes de la primera clínica con pacientes reales** (después de P5) | Proyecto de **producción** nuevo, limpio y de pago (respaldos); `app.dentro.mx` pasa a usarlo. El proyecto actual se vuelve **staging** en `staging.dentro.mx` | Producción: la clínica piloto. Staging: el equipo, para probar cada cambio antes de publicarlo |
+| **Lanzamiento (C1)** | Registro abierto y página pública en `dentro.mx` | Cualquier clínica |
+
+El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se sigue con la historia clínica.
 
 ### Lo que implica (riesgos aceptados y pendientes)
 - **El proyecto actual tiene datos ficticios** (pacientes, pagos, historias de prueba). Antes de la primera clínica con pacientes reales hay que decidir: limpiar esos datos o crear un proyecto nuevo y vacío. Las historias clínicas no se pueden borrar desde la app (regla de la NOM), así que lo más limpio es un proyecto nuevo.
@@ -37,7 +47,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 - `VITE_SUPABASE_URL` — URL del proyecto.
 - `VITE_SUPABASE_PUBLISHABLE_KEY` — clave **pública** (publishable/anon). Nunca la `service_role` ni `sb_secret_`.
 - `VITE_SITE_URL` — `https://app.dentro.mx` (para los enlaces de los correos).
-- `VITE_SIGNUP_MODE` — opcional; `closed` oculta el registro de dueños.
+- `VITE_SIGNUP_MODE` — **`closed`** mientras haya datos ficticios (oculta el registro de dueños).
 
 ### Secretos de las Edge Functions (solo nombres)
 - `SITE_URL` — dirección pública de la app. **Hoy vale `http://localhost:5173`.** Las funciones solo aceptan llamadas desde esa dirección (CORS): al cambiarla a `https://app.dentro.mx`, invitar y abrir documentos **desde localhost dejará de funcionar**. Paso 4 propone aceptar las dos.

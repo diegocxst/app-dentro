@@ -88,9 +88,12 @@ Simetría facial, perfil (recto, cóncavo, convexo), ganglios, ATM (ruidos, desv
 Mucosa yugal, lengua, piso de boca, paladar duro y blando, orofaringe, encía, periodonto, saliva, oclusión (clase de Angle I/II/III, mordidas), **índice de placa** (%), hallazgos dentales → «Normal» / «Alterado» + nota.
 
 ### 3.13 Odontograma (FDI)
-- Dentición **permanente (11–48)**, **temporal (51–85)** o **mixta**.
-- Por pieza y por superficie (oclusal/incisal, mesial, distal, vestibular, lingual/palatina): sano, caries, restauración (resina, amalgama, ionómero), sellador, fractura, ausente, extracción indicada, endodoncia, corona, puente, implante, prótesis removible, movilidad.
-- Dos capas: **actual** (lo que se encontró) y **plan** (lo que se va a hacer). Al registrar la nota de evolución, lo hecho pasa de «plan» a «actual» y queda la fecha: es el **odontograma de seguimiento** que pide la NOM-013.
+> **Especificación completa (aprobada el 2026-11-30): `docs/odontograma.md`** · maqueta `docs/diseno/pantallas/Odontograma.dc.html`. Lo que sigue es el resumen; si algo difiere, manda `odontograma.md`.
+- Dentición **permanente (11–48)**, **temporal (51–85)** o **mixta**. Cada pieza con silueta anatómica (vista vestibular) y círculo de 5 superficies (oclusal/incisal, mesial, distal, vestibular, lingual/palatina).
+- **Catálogo fijo en el MVP (O1), 12 condiciones:** caries, fractura, resina, amalgama, sellador (por superficie); ausente, extracción indicada, endodoncia, corona, implante, prótesis (pieza completa); sano. La movilidad va en el periodontograma; ionómero, puente y el catálogo por clínica quedan para Fase 2.
+- Dos capas: **hallazgos** (`finding`, lo que se encontró) y **plan** (lo que se va a hacer). Registro de eventos: una marca nunca se sobrescribe; se agrega otra o se anula con motivo. Al registrar la nota de evolución (HC-D), lo planeado pasa a «realizado» (`done`) con fecha: es el **odontograma de seguimiento** que pide la NOM-013; el odontograma inicial se reconstruye a cualquier fecha.
+- **Plan → presupuesto (O2):** el precio sale del catálogo de tratamientos (M10) y se edita en el presupuesto.
+- **Móvil (O3):** solo consulta; se edita en escritorio y tablet.
 - **Periodontograma simplificado (MVP):** por pieza, profundidad de sondaje máxima (mm), sangrado al sondaje y movilidad. El periodontograma completo de 6 puntos queda en Fase 2 (decisión D2).
 
 ### 3.14 Estudios complementarios
@@ -130,8 +133,8 @@ Todo acceso de lectura y escritura queda en la bitácora (sin contenido clínico
 | `clinical_history_versions` | Contenido de antecedentes y exploración en `jsonb` con `schema_version`; autor, fecha, firma |
 | `medical_alerts` | Alertas derivadas (alergia, anticoagulante, embarazo…) para la barra y la agenda |
 | `vital_signs` | Toma de signos vitales (en la historia o en una nota) |
-| `odontogram_entries` | Pieza FDI, superficie, condición, capa (actual o plan), fecha, nota de evolución que la cambió |
-| `perio_entries` | Sondaje máximo, sangrado y movilidad por pieza (simplificado) |
+| `odontogram_entries` | **Registro de eventos** (detalle en `docs/odontograma.md` §3): `tooth` (FDI válido), `surface` (O, I, M, D, V, L, P o NULL = pieza completa), `condition` (catálogo fijo, O1), `layer` (`finding` / `plan`), `status` (`active` / `done` / `voided`), `treatment_id` (solo plan, precio del catálogo M10), `evolution_note_id` (cuando una nota lo marca hecho), `void_reason` / `voided_by` / `voided_at` (anular con motivo), `recorded_by` / `recorded_at`. Nunca se sobrescribe. |
+| `perio_entries` | Simplificado: `tooth`, `probing_max_mm` (0–15), `bleeding`, `mobility` (0–3), `recorded_by`, `recorded_at` |
 | `diagnoses` | Código CIE-10, descripción, principal o secundario, pronóstico |
 | `treatment_plan_items` | Pieza, diagnóstico, tratamiento del catálogo, fase, estado, `quote_item_id` |
 | `evolution_notes`, `evolution_note_addenda` | Nota inmutable al firmarse; adendas con autor y hora |
@@ -141,11 +144,13 @@ Reglas: `tenant_id` + RLS + escrituras por RPC; doctor solo sus pacientes; nada 
 ## 7. Alcance y propuesta de incrementos
 Hoy el MVP congelado incluye solo **M7 Documentos (Nivel 1)**; la historia estructurada es el punto 7 de **Fase 2+**. Propuesta: **adelantarla** como **M7-B**, porque un dentista no adopta un sistema de su clínica sin historia clínica (SUPUESTO, validar con la cuñada de Diego).
 
+Orden (O4, 2026-11-30): **HC-A → HC-C → HC-B → HC-D**. El odontograma con «Crear presupuesto» da valor comercial antes que las firmas y el PDF.
+
 | Incremento | Contenido |
 |---|---|
 | **HC-A** | Antecedentes completos (§3.1–3.9), alertas médicas en la ficha y la agenda, versiones, precaptura de recepción |
+| **HC-C** | Odontograma interactivo (hallazgos y plan) + periodontograma simplificado + «Crear presupuesto con este plan» (`docs/odontograma.md`) |
 | **HC-B** | Signos vitales, exploración extra e intraoral, estudios ligados a M7, diagnóstico CIE-10, pronóstico, plan de tratamiento → presupuesto, declaración y firmas, PDF imprimible con la identidad de la clínica |
-| **HC-C** | Odontograma interactivo (actual y plan) + periodontograma simplificado |
 | **HC-D** | Notas de evolución ligadas a la cita, inmutables con adenda, odontograma de seguimiento |
 
 ## 8. Decisiones
@@ -156,4 +161,4 @@ Hoy el MVP congelado incluye solo **M7 Documentos (Nivel 1)**; la historia estru
 | D3 | Recepción **puede precapturar** identificación y antecedentes; el doctor los valida antes de firmar | ✅ Aprobada 2026-11-26 |
 | D4 | **Firma en pantalla** (tablet o celular) con fecha, hora, dispositivo e IP; el papel escaneado sigue como opción. Validar con abogado antes de C1 (P5) | ✅ Aprobada 2026-11-26 |
 | D5 | Personalización por clínica (ocultar secciones opcionales, preguntas propias) | Pendiente · propuesta: Fase 2 |
-| D6 | Orden: en qué punto del roadmap de E3 entra HC-A | Pendiente · se decide al arrancar |
+| D6 | Orden: en qué punto del roadmap de E3 entra HC-A | ✅ 2026-11-26: después de M5-C. **Ajustada el 2026-11-30 (O4):** orden dentro de M7-B **HC-A → HC-C → HC-B → HC-D** |

@@ -24,6 +24,7 @@ Fuente de verdad del diseño aprobado en V3 (2026-11-10). Claude Code debe repli
 | `Presupuestos.dc.html` | P18 Kanban de presupuestos |
 | `NuevoPresupuesto.dc.html` | P19 crear presupuesto + vista previa del PDF |
 | `Comisiones.dc.html` | P28 comisiones por doctor |
+| `Odontograma.dc.html` | Historia clínica › Odontograma (M7-B · HC-C): silueta y círculo de 5 superficies por pieza, hallazgos y plan, panel de la pieza y «Crear presupuesto con este plan». Especificación en `docs/odontograma.md` |
 | `Movil-*.dc.html` | Versiones móviles (Mi día, ficha, enviar presupuesto) |
 | `Demo.dc.html` | Portada de la demo (no es pantalla del producto) |
 

@@ -1,5 +1,5 @@
 # Odontograma interactivo — dentro
-Incremento **HC-C** de M7-B (Historia clínica). Estado: **PROPUESTA** (2026-11-26), pendiente de decisiones O1–O4.
+Incremento **HC-C** de M7-B (Historia clínica). Estado: **APROBADA por Diego el 2026-11-30** (propuesta del 2026-11-26; decisiones O1–O4 en §6 y en `docs/decisiones.md`).
 Maqueta: `docs/diseno/pantallas/Odontograma.dc.html` (también en el lienzo de diseño V3 → sección «Historia clínica»).
 
 ## 1. Qué resuelve
@@ -78,9 +78,22 @@ Maqueta: `docs/diseno/pantallas/Odontograma.dc.html` (también en el lienzo de d
 - Comparar dos fechas lado a lado.
 
 ## 6. Decisiones
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión (✅ aprobada por Diego el 2026-11-30) |
 |---|---|---|
 | O1 | Catálogo de condiciones | **Fijo en el MVP** (12 condiciones de §2); personalizable en Fase 2 |
 | O2 | Precio del plan | **Ligado al catálogo de tratamientos (M10)**; editable en el presupuesto |
 | O3 | Móvil | **Solo consulta**; edición en escritorio y tablet |
 | O4 | Orden | **HC-A → HC-C → HC-B → HC-D**: el odontograma con «Crear presupuesto» da valor comercial antes que las firmas y el PDF |
+
+## 7. Revisión contra `CLAUDE.md` (2026-11-30)
+**Cumple:**
+- Escrituras solo por RPC `security definer` (`record_odontogram_entries`, `void_odontogram_entry`, `record_perio_entry`, `create_quote_from_plan`).
+- Nada se borra: las marcas se anulan con motivo (`coalesce(char_length(btrim(x)), 0) > 0`).
+- Auditoría sin datos clínicos («odontograma actualizado», sin pieza ni condición).
+- Superadmin sin acceso; doctor solo sus pacientes; **recepción solo lectura**; **pasante sin montos** (no ve precios del plan ni crea presupuestos).
+- Precios desde el catálogo M10 y presupuesto con las reglas de M4-D (doctor del tratante y «Atendió»).
+
+**Por decidir al arrancar HC-C** (no se cambian aquí):
+1. **Lectura solo por RPC.** §3 dice «vista o RPC `get_odontogram`». Para que cada consulta quede en la bitácora del paciente, como la historia (HC-A), conviene **solo RPC** y sin SELECT directo a las tablas.
+2. **¿El pasante captura hallazgos?** En los antecedentes (HC-A1) el pasante captura y queda sin validar. Aquí §3 dice «rol doctor (o dueña/dueño que también es doctor)»: falta definir si el pasante marca y si su marca necesita que la confirme su doctor.
+3. **La dueña o el dueño.** La base no sabe si la dueña es dentista. En HC-A1 la dueña valida; hay que confirmar si aquí también marca (y la administración, que no se menciona: se propone solo lectura, como recepción).
