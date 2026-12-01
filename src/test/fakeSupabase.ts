@@ -1,5 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
+import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
@@ -242,7 +243,13 @@ function upsertDoctorSettings(m: Row, a: Record<string, unknown>) {
 
 // ── Comisiones (M6-A): mismas reglas y límites que la base (periodo ≤ 400 días, ≤ 200 movimientos) ──
 const err = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
-const localDate = (iso: unknown) => String(iso).slice(0, 10)
+// Como la base: la fecha de un movimiento es la del día en la zona de la clínica (no UTC).
+const localDate = (iso: unknown) => {
+  const v = String(iso)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? v.slice(0, 10) : new Intl.DateTimeFormat('en-CA', { timeZone: DEFAULT_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+}
 const activeScheme = (doctor: unknown) => fakeDb.commission_schemes.find((x) => x.membership_id === doctor && !x.ended_at)
 
 /**
@@ -343,7 +350,7 @@ function voidPaymentParts(pay: Row) {
   for (const a of fakeDb.payment_allocations.filter((x) => x.payment_id === pay.id && !x.voided_at)) a.voided_at = '2026-11-23T13:00:00Z'
   for (const e of fakeDb.commission_entries.filter((x) => x.payment_id === pay.id && x.kind === 'comision' && !x.voided_at)) {
     if (!e.payout_id) e.voided_at = '2026-11-23T13:00:00Z'
-    else fakeDb.commission_entries.push({ ...e, id: `ce-${fakeDb.commission_entries.length + 1}`, kind: 'ajuste', base: -Number(e.base), amount: -Number(e.amount), period_date: new Date().toISOString().slice(0, 10), payout_id: null })
+    else fakeDb.commission_entries.push({ ...e, id: `ce-${fakeDb.commission_entries.length + 1}`, kind: 'ajuste', base: -Number(e.base), amount: -Number(e.amount), period_date: todayIn(DEFAULT_TZ), payout_id: null })
   }
   applyCredit(pay.patient_id)
 }
