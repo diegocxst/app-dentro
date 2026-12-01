@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0028 (odontograma) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0027 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -1798,6 +1799,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      odontogram: { Args: { p_patient: string }; Returns: Json }
+      record_odontogram_entries: {
+        Args: { p_entries: Json; p_patient: string }
+        Returns: number
+      }
+      void_odontogram_entry: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: undefined
+      }
       accept_my_invitations: { Args: never; Returns: number }
       accept_privacy_notice: {
         Args: {

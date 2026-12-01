@@ -32,6 +32,7 @@ import {
   type PatientSex,
 } from '@/lib/clinicalHistory'
 import { rpcErrorMessage } from '@/lib/errors'
+import { OdontogramTab } from './OdontogramTab'
 import { formatPhone, normalizePhone } from '@/lib/phone'
 
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -42,7 +43,30 @@ const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raise
  * (§3.2–3.9). Cada guardado es una versión; lo de recepción, administración o un pasante
  * queda sin validar hasta que lo valide un doctor o la dueña.
  */
-export function ClinicalHistoryTab({ patient, canWrite, onPatientChanged }: { patient: Patient; canWrite: boolean; onPatientChanged: () => void }) {
+export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void }) {
+  const [view, setView] = useState<'antecedentes' | 'odontograma'>('antecedentes')
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Historia clínica" className="flex gap-1 overflow-x-auto border-b border-border">
+        {(['antecedentes', 'odontograma'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={view === v ? 'min-h-11 shrink-0 px-3 text-ui font-semibold text-ink shadow-[inset_0_-2px_0_var(--violet)]' : 'min-h-11 shrink-0 px-3 text-ui font-medium text-ink-muted hover:text-ink'}
+          >
+            {v === 'antecedentes' ? 'Antecedentes' : 'Odontograma'}
+          </button>
+        ))}
+      </div>
+      {view === 'antecedentes' ? <HistoryPanel {...props} /> : <OdontogramTab patientId={props.patient.id} canWrite={props.canWrite} />}
+    </div>
+  )
+}
+
+function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patient; canWrite: boolean; onPatientChanged: () => void }) {
   const [history, setHistory] = useState<ClinicalHistory | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)

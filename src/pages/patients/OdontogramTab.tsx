@@ -1,0 +1,348 @@
+import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/feedback/LoadError'
+import { SurfaceCircle, ToothSilhouette } from '@/components/odontogram/ToothChart'
+import { Alert } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { fetchOdontogram, recordMarks, voidMark, type Odontogram } from '@/data/odontogram'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { cn } from '@/lib/cn'
+import { rpcErrorMessage } from '@/lib/errors'
+import {
+  archesFor,
+  isTemporary,
+  CONDITIONS,
+  LAYER_LABEL,
+  SURFACE_NAMES,
+  TOOLS,
+  toothName,
+  toothState,
+  VOID_REASONS,
+  type Condition,
+  type Dentition,
+  type Layer,
+  type OdontogramMark,
+  type Surface,
+} from '@/lib/odontogram'
+
+const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+type Tool = Condition | 'quitar'
+
+/**
+ * Odontograma (M7-B · HC-C1): hallazgos y plan por pieza y superficie (FDI). Marcan los
+ * doctores, la dueña y el pasante; recepción y administración lo ven. En el celular es solo
+ * de consulta (O3). Quitar una marca la anula con motivo y queda en el historial.
+ */
+export function OdontogramTab({ patientId, canWrite }: { patientId: string; canWrite: boolean }) {
+  const [data, setData] = useState<Odontogram | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  const wide = useMediaQuery('(min-width: 768px)')
+  const [dentition, setDentition] = useState<Dentition>('permanente')
+  const [layer, setLayer] = useState<Layer>('finding')
+  const [tool, setTool] = useState<Tool>('caries')
+  const [selected, setSelected] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [voiding, setVoiding] = useState<OdontogramMark | null>(null)
+
+  useEffect(() => {
+    let current = true
+    fetchOdontogram(patientId).then(
+      (d) => {
+        if (!current) return
+        setFailed(false)
+        setData(d)
+        // Con temporales registradas, se abre en mixta.
+        if (d.current.some((m) => isTemporary(m.tooth))) setDentition((x) => (x === 'permanente' ? 'mixta' : x))
+      },
+      () => current && setFailed(true),
+    )
+    return () => {
+      current = false
+    }
+  }, [patientId, attempt])
+
+  if (failed) return <LoadError title="No pudimos abrir el odontograma" onRetry={reload} />
+  if (!data) return <Skeleton className="h-80 w-full" label="Abriendo el odontograma" />
+  const editable = data.can_mark && canWrite && wide
+
+  const record = async (tooth: number, surface: Surface | null, condition: Condition) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await recordMarks(patientId, [{ tooth, surface, condition, layer: condition === 'sano' ? 'finding' : layer }])
+      reload()
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Esa marca no aplica a esta pieza.' }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const onSurface = (tooth: number, s: Surface) => {
+    setSelected(tooth)
+    if (!editable || busy) return
+    const st = toothState(data.current, tooth)
+    if (tool === 'quitar') {
+      const m = st.surfaces[s]?.[layer]
+      if (m) setVoiding(m)
+      return
+    }
+    void record(tooth, CONDITIONS[tool].kind === 'surface' ? s : null, tool)
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {!wide && <Alert tone="info">En el celular el odontograma es solo de consulta. Para marcar, ábrelo en una computadora o tableta.</Alert>}
+      {data.can_mark === false && <p className="m-0 text-caption text-ink-muted">Lo marcan los doctores, la dueña o el dueño y el pasante. Tú puedes consultarlo.</p>}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Dentición" className="flex rounded-md border border-border bg-surface p-0.5">
+          {(['permanente', 'temporal', 'mixta'] as const).map((d) => (
+            <button key={d} type="button" aria-pressed={dentition === d} onClick={() => setDentition(d)}
+              className={cn('min-h-9 rounded-sm px-3 text-ui', dentition === d ? 'bg-surface-raised font-semibold text-ink shadow-sm' : 'text-ink-muted')}>
+              {d === 'permanente' ? 'Permanente' : d === 'temporal' ? 'Temporal' : 'Mixta'}
+            </button>
+          ))}
+        </div>
+        {editable && (
+          <div role="group" aria-label="Registrar en" className="flex items-center gap-1">
+            <span className="text-caption text-ink-muted">Registrar en</span>
+            {(['finding', 'plan'] as const).map((l) => (
+              <button key={l} type="button" aria-pressed={layer === l} onClick={() => setLayer(l)}
+                className={cn('min-h-9 rounded-sm px-3 text-ui font-semibold',
+                  layer === l ? (l === 'plan' ? 'border-2 border-dashed border-violet bg-lavender text-violet' : 'bg-night text-on-night') : 'border border-border bg-surface-raised text-ink-muted')}>
+                {l === 'finding' ? 'Hallazgos' : 'Plan'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
+        <Card as="section" aria-label="Odontograma" className="flex min-w-0 flex-col gap-3">
+          {editable && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-caption text-ink-muted">Herramienta · {layer === 'finding' ? 'registrando lo que encontraste' : 'registrando lo que vas a hacer'}</span>
+              <div role="group" aria-label="Condición a marcar" className="flex flex-wrap gap-1.5">
+                {[...TOOLS, 'quitar' as const].map((t) => (
+                  <button key={t} type="button" aria-pressed={tool === t} onClick={() => setTool(t)}
+                    className={cn('flex min-h-9 items-center gap-1.5 rounded-sm px-2.5 text-caption font-semibold', tool === t ? 'border-2 border-violet bg-lavender text-ink' : 'border border-border bg-surface-raised text-ink-muted')}>
+                    <span aria-hidden="true" className="rounded-sm bg-surface px-1 text-label">{t === 'quitar' ? '–' : CONDITIONS[t].code}</span>
+                    {t === 'quitar' ? 'Quitar' : CONDITIONS[t].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <div className="flex w-max flex-col gap-3">
+              {archesFor(dentition).map((arch) => (
+                <div key={arch.label} className="flex flex-col gap-1">
+                  <span className="text-label tracking-[0.06em] text-ink-muted uppercase">{arch.label}</span>
+                  <div className="flex">
+                    {arch.teeth.map((t, i) => {
+                      const st = toothState(data.current, t)
+                      const whole = st.whole.finding ?? st.whole.plan
+                      return (
+                        <div key={t} className={cn('flex flex-col items-center gap-0.5 rounded-sm px-0.5 py-1', i === arch.teeth.length / 2 && 'ml-4', selected === t && 'bg-lavender ring-2 ring-violet ring-inset')}
+                          style={{ flexDirection: arch.upper ? 'column' : 'column-reverse' }}>
+                          <ToothSilhouette tooth={t} state={st} />
+                          <SurfaceCircle tooth={t} state={st} size={isTemporary(t) ? 32 : 38} {...(editable ? { onSurface: (s: Surface) => onSurface(t, s) } : {})} />
+                          <button type="button" onClick={() => setSelected(t)} aria-label={`Ver la pieza ${t}`} className="min-h-6 text-caption font-semibold text-ink">
+                            {t}
+                          </button>
+                          <span className={cn('min-h-4 text-[10px] font-bold', whole ? (st.whole.finding ? 'text-ink-muted' : 'text-violet') : 'text-transparent')}>
+                            {whole ? CONDITIONS[whole.condition].code : '·'}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <Legend />
+          {error && <Alert tone="error">{error}</Alert>}
+        </Card>
+
+        <ToothPanel
+          key={selected ?? 0}
+          data={data}
+          tooth={selected}
+          editable={editable}
+          busy={busy}
+          onSurface={(s) => selected !== null && onSurface(selected, s)}
+          onHealthy={() => selected !== null && void record(selected, null, 'sano')}
+          onVoid={setVoiding}
+        />
+      </div>
+
+      {voiding && (
+        <VoidDialog
+          key={voiding.id}
+          mark={voiding}
+          onCancel={() => setVoiding(null)}
+          onDone={() => {
+            setVoiding(null)
+            reload()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function Legend() {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-muted">
+      <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border border-error bg-error-soft" />Hallazgo a tratar</span>
+      <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border border-info bg-info-soft" />Trabajo existente</span>
+      <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border-2 border-dashed border-violet" />Planeado</span>
+      <span>Cada marca lleva su letra: no depende solo del color.</span>
+    </div>
+  )
+}
+
+function ToothPanel({
+  data,
+  tooth,
+  editable,
+  busy,
+  onSurface,
+  onHealthy,
+  onVoid,
+}: {
+  data: Odontogram
+  tooth: number | null
+  editable: boolean
+  busy: boolean
+  onSurface: (s: Surface) => void
+  onHealthy: () => void
+  onVoid: (m: OdontogramMark) => void
+}) {
+  if (tooth === null) {
+    return (
+      <Card as="section" aria-label="Pieza seleccionada" className="flex flex-col gap-2 self-start">
+        <span className="text-label tracking-[0.06em] text-ink-muted uppercase">Pieza seleccionada</span>
+        <p className="m-0 text-ui text-ink-muted">Toca el número de una pieza para ver su detalle e historial.</p>
+      </Card>
+    )
+  }
+  const st = toothState(data.current, tooth)
+  const marks = data.current.filter((m) => m.tooth === tooth)
+  const history = data.log.filter((e) => e.tooth === tooth).slice(0, 20)
+  return (
+    <Card as="section" aria-label="Pieza seleccionada" className="flex flex-col gap-3 self-start">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-label tracking-[0.06em] text-ink-muted uppercase">Pieza seleccionada</span>
+        <h2 className="m-0 text-subtitle">
+          {tooth} · {toothName(tooth)}
+        </h2>
+      </div>
+      <div className="flex items-center justify-center gap-4">
+        <ToothSilhouette tooth={tooth} state={st} width={64} />
+        <SurfaceCircle tooth={tooth} state={st} size={140} names {...(editable ? { onSurface } : {})} />
+      </div>
+      {marks.length === 0 ? (
+        <p className="m-0 text-ui text-ink-muted">Sin marcas vigentes.{editable ? ' Elige una herramienta y toca una superficie.' : ''}</p>
+      ) : (
+        <ul aria-label={`Marcas de la pieza ${tooth}`} className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {marks.map((m) => (
+            <li key={m.id} className="flex items-center justify-between gap-2 text-ui">
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold">
+                  {CONDITIONS[m.condition].label} · {m.surface ? SURFACE_NAMES[m.surface] : 'pieza completa'}
+                </span>
+                <span className={cn('text-caption', m.layer === 'plan' ? 'text-violet' : 'text-ink-muted')}>
+                  {LAYER_LABEL[m.layer]} · {dateTimeFmt.format(new Date(m.recorded_at))}
+                  {m.recorded_by ? ` · ${m.recorded_by}` : ''}
+                </span>
+              </span>
+              {editable && (
+                <Button size="sm" variant="ghost" aria-label={`Quitar ${CONDITIONS[m.condition].label.toLowerCase()} de la pieza ${tooth}`} onClick={() => onVoid(m)}>
+                  Quitar
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && (
+        <Button variant="secondary" size="sm" className="self-start" loading={busy} onClick={onHealthy}>
+          Marcar pieza como sana
+        </Button>
+      )}
+      <div className="flex flex-col gap-1 border-t border-border pt-2">
+        <span className="text-caption font-semibold text-ink-muted">Historial de la pieza</span>
+        {history.length === 0 && <span className="text-caption text-ink-muted">Sin cambios registrados.</span>}
+        {history.map((e) => (
+          <span key={e.id} className="text-caption">
+            <span className={e.status === 'voided' ? 'text-ink-muted line-through' : undefined}>
+              {e.condition === 'sano' ? 'Pieza sana' : `${CONDITIONS[e.condition].label}${e.surface ? ` ${SURFACE_NAMES[e.surface].toLowerCase()}` : ''}`} ({LAYER_LABEL[e.layer].toLowerCase()})
+            </span>
+            <span className="text-ink-muted">
+              {' '}
+              · {dateTimeFmt.format(new Date(e.recorded_at))}
+              {e.recorded_by ? ` · ${e.recorded_by}` : ''}
+              {e.status === 'voided' ? ` · quitada${e.void_reason ? `: ${e.void_reason}` : ''}` : ''}
+            </span>
+          </span>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState<string>(VOID_REASONS[0])
+  const [other, setOther] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const confirm = async () => {
+    const text = reason === 'otro' ? other.trim() : reason
+    if (!text) return setError('Escribe por qué se quita.')
+    setBusy(true)
+    setError(null)
+    try {
+      await voidMark(mark.id, text)
+      onDone()
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }))
+      setBusy(false)
+    }
+  }
+  return (
+    <Card as="section" aria-label="Quitar marca" className="flex flex-col gap-3 border-2 border-violet">
+      <h3 className="m-0 text-ui font-semibold">
+        Quitar {CONDITIONS[mark.condition].label.toLowerCase()} de la pieza {mark.tooth}
+        {mark.surface ? ` (${SURFACE_NAMES[mark.surface].toLowerCase()})` : ''}
+      </h3>
+      <p className="m-0 text-caption text-ink-muted">No se borra: queda en el historial como quitada, con el motivo.</p>
+      <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0">
+        <legend className="mb-1 p-0 text-ui font-medium">¿Por qué se quita?</legend>
+        {[...VOID_REASONS, 'otro'].map((r) => (
+          <label key={r} className="flex min-h-11 items-center gap-2 text-ui">
+            <input type="radio" name="motivo" className="size-5 accent-violet" checked={reason === r} onChange={() => setReason(r)} />
+            {r === 'otro' ? 'Otro' : r}
+          </label>
+        ))}
+      </fieldset>
+      {reason === 'otro' && <Input label="Motivo" value={other} maxLength={300} onChange={(e) => setOther(e.target.value)} />}
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="flex gap-2">
+        <Button variant="secondary" loading={busy} onClick={() => void confirm()}>
+          Quitar marca
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
+    </Card>
+  )
+}

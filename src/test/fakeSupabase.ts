@@ -2,6 +2,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
+import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
 
@@ -71,9 +72,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -868,6 +869,57 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     fakeDb.patients.push(row)
     fakeDb.patient_access_log.push({ patient_id: row.id, action: 'create' })
     return Promise.resolve({ data: row, error: null })
+  }
+  // ── Odontograma (0028): mismas reglas que la base ──
+  if (fn === 'odontogram' || fn === 'record_odontogram_entries' || fn === 'void_odontogram_entry') {
+    const entry = fn === 'void_odontogram_entry' ? fakeDb.odontogram_entries.find((e) => e.id === args.p_entry) : undefined
+    if (fn === 'void_odontogram_entry' && !entry) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Marca no encontrada' } })
+    const pt = fakeDb.patients.find((x) => x.id === (entry ? entry.patient_id : args.p_patient))
+    if (!pt) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Paciente no encontrado' } })
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    const canMark = ['owner', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me?.role))
+    const label = (id: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.id === id)
+      return m ? memberLabel(m) || 'Sin nombre' : null
+    }
+    const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+    if (fn === 'odontogram') {
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+      const events = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+      const view = (e: Row) => ({ id: e.id, tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer, treatment_id: e.treatment_id ?? null, recorded_at: e.recorded_at, recorded_by: label(e.recorded_member) })
+      return Promise.resolve({
+        data: structuredClone({
+          can_mark: canMark,
+          current: currentFrom(events).map(view),
+          log: [...events].sort((a, b) => b.seq - a.seq).slice(0, 500).map((e) => ({ ...view(e), status: e.status, voided_at: e.voided_at ?? null, voided_by: label(e.voided_member), void_reason: e.void_reason ?? null })),
+        }),
+        error: null,
+      })
+    }
+    if (!canMark) return bad('42501')
+    if (fn === 'void_odontogram_entry') {
+      if (!String(args.p_reason ?? '').trim()) return bad('22023')
+      if (entry!.status !== 'active') return bad('22023')
+      Object.assign(entry!, { status: 'voided', void_reason: String(args.p_reason).trim(), voided_member: me?.id ?? null, voided_at: '2026-11-30T13:00:00Z' })
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: null, error: null })
+    }
+    const marks = args.p_entries as Row[]
+    if (!Array.isArray(marks) || marks.length < 1 || marks.length > 64) return bad('22023')
+    for (const m of marks) {
+      const c = CONDITIONS[m.condition as Condition]
+      const surface = (m.surface ?? null) as Surface | null
+      const ok = c && isValidTooth(Number(m.tooth)) && isValidSurface(Number(m.tooth), surface) && (c.kind === 'surface') === (surface !== null)
+        && ['finding', 'plan'].includes(String(m.layer)) && (m.condition !== 'sano' || m.layer === 'finding') && (!m.treatment_id || m.layer === 'plan')
+      if (!ok) return bad('22023')
+    }
+    for (const m of marks) {
+      const seq = fakeDb.odontogram_entries.length + 1
+      fakeDb.odontogram_entries.push({ id: `od-${seq}`, seq, tenant_id: pt.tenant_id, patient_id: pt.id, tooth: Number(m.tooth), surface: m.surface ?? null, condition: m.condition, layer: m.layer,
+        status: 'active', treatment_id: m.treatment_id ?? null, recorded_member: me?.id ?? null, recorded_at: `2026-11-30T12:${String(seq % 60).padStart(2, '0')}:00Z`, void_reason: null, voided_member: null, voided_at: null })
+    }
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+    return Promise.resolve({ data: marks.length, error: null })
   }
   // ── Aviso corto de la agenda (0027): pacientes con alertas, hasta 300, sin registro ──
   if (fn === 'appointment_alert_flags') {
