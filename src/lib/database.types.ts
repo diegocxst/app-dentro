@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0028 (odontograma) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0027 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0028 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1041,6 +1040,102 @@ export type Database = {
           },
         ]
       }
+      odontogram_entries: {
+        Row: {
+          condition: string
+          evolution_note_id: string | null
+          id: string
+          layer: string
+          patient_id: string
+          recorded_at: string
+          recorded_by: string | null
+          recorded_member: string | null
+          seq: number
+          status: string
+          surface: string | null
+          tenant_id: string
+          tooth: number
+          treatment_id: string | null
+          void_reason: string | null
+          voided_at: string | null
+          voided_member: string | null
+        }
+        Insert: {
+          condition: string
+          evolution_note_id?: string | null
+          id?: string
+          layer: string
+          patient_id: string
+          recorded_at?: string
+          recorded_by?: string | null
+          recorded_member?: string | null
+          seq?: never
+          status?: string
+          surface?: string | null
+          tenant_id: string
+          tooth: number
+          treatment_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_member?: string | null
+        }
+        Update: {
+          condition?: string
+          evolution_note_id?: string | null
+          id?: string
+          layer?: string
+          patient_id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          recorded_member?: string | null
+          seq?: never
+          status?: string
+          surface?: string | null
+          tenant_id?: string
+          tooth?: number
+          treatment_id?: string | null
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_member?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "odontogram_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_tenant_id_recorded_member_fkey"
+            columns: ["tenant_id", "recorded_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_tenant_id_treatment_id_fkey"
+            columns: ["tenant_id", "treatment_id"]
+            isOneToOne: false
+            referencedRelation: "treatments"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_tenant_id_voided_member_fkey"
+            columns: ["tenant_id", "voided_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       patient_access_log: {
         Row: {
           action: string
@@ -1799,15 +1894,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      odontogram: { Args: { p_patient: string }; Returns: Json }
-      record_odontogram_entries: {
-        Args: { p_entries: Json; p_patient: string }
-        Returns: number
-      }
-      void_odontogram_entry: {
-        Args: { p_entry: string; p_reason: string }
-        Returns: undefined
-      }
       accept_my_invitations: { Args: never; Returns: number }
       accept_privacy_notice: {
         Args: {
@@ -2366,6 +2452,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      odontogram: { Args: { p_patient: string }; Returns: Json }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }
       patient_alerts: { Args: { p_patient: string }; Returns: Json }
@@ -2414,6 +2501,10 @@ export type Database = {
           phone_e164: string
           quotes: number
         }[]
+      }
+      record_odontogram_entries: {
+        Args: { p_entries: Json; p_patient: string }
+        Returns: number
       }
       register_document: {
         Args: {
@@ -3219,6 +3310,10 @@ export type Database = {
         }
       }
       validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
+      void_odontogram_entry: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: undefined
+      }
       void_payment: {
         Args: { p_payment: string; p_reason: string }
         Returns: {
