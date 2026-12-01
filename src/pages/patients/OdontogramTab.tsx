@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LoadError } from '@/components/feedback/LoadError'
 import { SurfaceCircle, ToothSilhouette } from '@/components/odontogram/ToothChart'
 import { Alert } from '@/components/ui/Alert'
@@ -88,8 +88,14 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
     if (!editable || busy) return
     const st = toothState(data.current, tooth)
     if (tool === 'quitar') {
-      const m = st.surfaces[s]?.[layer]
+      const m = st.surfaces[s]?.[layer] ?? st.whole[layer]
       if (m) setVoiding(m)
+      return
+    }
+    // Tocar otra vez con la misma herramienta quita la marca (con motivo); no se repite.
+    const same = CONDITIONS[tool].kind === 'surface' ? st.surfaces[s]?.[layer] : st.whole[layer]
+    if (same?.condition === tool) {
+      setVoiding(same)
       return
     }
     void record(tooth, CONDITIONS[tool].kind === 'surface' ? s : null, tool)
@@ -127,7 +133,9 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
         <Card as="section" aria-label="Odontograma" className="flex min-w-0 flex-col gap-3">
           {editable && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-caption text-ink-muted">Herramienta · {layer === 'finding' ? 'registrando lo que encontraste' : 'registrando lo que vas a hacer'}</span>
+              <span className="text-caption text-ink-muted">
+                Herramienta · {layer === 'finding' ? 'registrando lo que encontraste' : 'registrando lo que vas a hacer'}. Para quitar una marca, tócala otra vez con la misma herramienta.
+              </span>
               <div role="group" aria-label="Condición a marcar" className="flex flex-wrap gap-1.5">
                 {[...TOOLS, 'quitar' as const].map((t) => (
                   <button key={t} type="button" aria-pressed={tool === t} onClick={() => setTool(t)}
@@ -171,7 +179,19 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
           {error && <Alert tone="error">{error}</Alert>}
         </Card>
 
-        <ToothPanel
+        <div className="flex flex-col gap-4 self-start">
+          {voiding && (
+            <VoidDialog
+              key={voiding.id}
+              mark={voiding}
+              onCancel={() => setVoiding(null)}
+              onDone={() => {
+                setVoiding(null)
+                reload()
+              }}
+            />
+          )}
+          <ToothPanel
           key={selected ?? 0}
           data={data}
           tooth={selected}
@@ -180,20 +200,10 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
           onSurface={(s) => selected !== null && onSurface(selected, s)}
           onHealthy={() => selected !== null && void record(selected, null, 'sano')}
           onVoid={setVoiding}
-        />
+          />
+        </div>
       </div>
 
-      {voiding && (
-        <VoidDialog
-          key={voiding.id}
-          mark={voiding}
-          onCancel={() => setVoiding(null)}
-          onDone={() => {
-            setVoiding(null)
-            reload()
-          }}
-        />
-      )}
     </div>
   )
 }
@@ -304,6 +314,11 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
   const [other, setOther] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Que se vea: en pantallas medianas el panel queda debajo del odontograma.
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [])
   const confirm = async () => {
     const text = reason === 'otro' ? other.trim() : reason
     if (!text) return setError('Escribe por qué se quita.')
@@ -318,6 +333,7 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
     }
   }
   return (
+    <div ref={ref} className="scroll-mt-24">
     <Card as="section" aria-label="Quitar marca" className="flex flex-col gap-3 border-2 border-violet">
       <h3 className="m-0 text-ui font-semibold">
         Quitar {CONDITIONS[mark.condition].label.toLowerCase()} de la pieza {mark.tooth}
@@ -344,5 +360,6 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
         </Button>
       </div>
     </Card>
+    </div>
   )
 }

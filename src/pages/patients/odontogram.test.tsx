@@ -97,6 +97,21 @@ describe('HC-C1 · marcar', () => {
     expect(within(screen.getByRole('region', { name: 'Pieza seleccionada' })).getByText(/Sin marcas vigentes/)).toBeInTheDocument()
   })
 
+  it('tocar otra vez la misma marca la quita (con motivo) y no la repite', async () => {
+    seed()
+    const user = await openOdontogram('doctor')
+    await user.click(screen.getAllByRole('button', { name: '46 Distal' })[0]!)
+    const marked = await screen.findAllByRole('button', { name: '46 Distal, caries' })
+    await user.click(marked[0]!)
+    expect(fakeSupabase.rpc.mock.calls.filter(([fn]) => fn === 'record_odontogram_entries')).toHaveLength(1)
+    const dialog = await screen.findByRole('region', { name: 'Quitar marca' })
+    expect(within(dialog).getByRole('heading', { name: 'Quitar caries de la pieza 46 (distal)' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('radio', { name: 'Error de captura' })).toBeChecked()
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar marca' }))
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('void_odontogram_entry', { p_entry: 'od-1', p_reason: 'Error de captura' })
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: '46 Distal, caries' })).toHaveLength(0))
+  })
+
   it('«Marcar pieza como sana»', async () => {
     seed()
     const user = await openOdontogram('doctor')
