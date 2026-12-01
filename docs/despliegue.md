@@ -1,0 +1,100 @@
+# Despliegue de dentro
+
+Plan paso a paso para publicar la app. Está escrito para que **cualquier sesión** (o una persona) lo siga sin depender de una conversación anterior. Cada paso dice qué hacer, cómo comprobarlo y cómo volver atrás. Al terminar un paso se anota en `estado.md` (sección «Publicación»).
+
+> **Reglas.** Nada se compra, contrata ni configura en servicios externos sin aprobación de Diego. Las claves y contraseñas **nunca** se escriben en este documento, en el código, en commits ni en el chat: las captura Diego directamente en el panel de cada servicio.
+
+## Decisiones (2026-11-30, Diego)
+
+| Tema | Decisión |
+|---|---|
+| Entornos | **Sin staging por ahora:** LOCAL → PRODUCCIÓN. La prueba previa es la que ya hacemos: verificación completa + pruebas guiadas de Diego en `localhost:5173` antes de integrar y publicar. |
+| Supabase | **Plan gratuito** hasta que haga falta cambiar. Se publica con el proyecto actual `dentro-dentistas-app`. |
+| Hosting | **Hostinger (hosting web)**, que ya tiene Diego. |
+| Dominio | **`dentro.mx`** (por comprar; lo compra Diego). Propuesta: la app en **`app.dentro.mx`**; `dentro.mx` queda para la página pública y los perfiles de clínica (M13). |
+| Correo (B4) | **Resend, plan gratuito**, conectado a Supabase como SMTP con el dominio. |
+
+### Lo que implica (riesgos aceptados y pendientes)
+- **El proyecto actual tiene datos ficticios** (pacientes, pagos, historias de prueba). Antes de la primera clínica con pacientes reales hay que decidir: limpiar esos datos o crear un proyecto nuevo y vacío. Las historias clínicas no se pueden borrar desde la app (regla de la NOM), así que lo más limpio es un proyecto nuevo.
+- **Supabase gratis:** el proyecto se **pausa** después de varios días sin uso (se reactiva desde el panel) y **no tiene respaldos descargables**. Sirve para mostrar y probar; **antes de pacientes reales** hay que pasar al plan de pago (respaldos diarios) — ya estaba decidido en `docs/arquitectura.md`.
+- **Pacientes reales solo después de la revisión legal (P5)** del aviso de privacidad.
+- La protección de contraseñas filtradas de Supabase Auth es de plan de pago: queda pendiente hasta cambiar de plan.
+- Sin staging, **lo que se publica lo ven todos**: solo se publica `main` ya verificado y probado por Diego.
+
+## Inventario (qué existe hoy)
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Código | GitHub `diegocxst/app-dentro`, rama `main` | Al día |
+| Base de datos | Supabase `dentro-dentistas-app` | 27 migraciones aplicadas (0001–0027) |
+| Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
+| Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
+| App web | Solo local (`localhost:5173`) | **Por publicar** |
+| Correo | SMTP por omisión de Supabase | Solo llega a correos del equipo del proyecto |
+
+### Variables de la app (solo nombres)
+Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace el build**:
+- `VITE_SUPABASE_URL` — URL del proyecto.
+- `VITE_SUPABASE_PUBLISHABLE_KEY` — clave **pública** (publishable/anon). Nunca la `service_role` ni `sb_secret_`.
+- `VITE_SITE_URL` — `https://app.dentro.mx` (para los enlaces de los correos).
+- `VITE_SIGNUP_MODE` — opcional; `closed` oculta el registro de dueños.
+
+### Secretos de las Edge Functions (solo nombres)
+- `SITE_URL` — dirección pública de la app. **Hoy vale `http://localhost:5173`.** Las funciones solo aceptan llamadas desde esa dirección (CORS): al cambiarla a `https://app.dentro.mx`, invitar y abrir documentos **desde localhost dejará de funcionar**. Paso 4 propone aceptar las dos.
+
+## Pasos
+
+### Paso 0 · Lo que hace Diego (fuera de la app)
+1. Comprar `dentro.mx` (de preferencia en Hostinger, para administrar el DNS en el mismo panel).
+2. En Hostinger, agregar el subdominio **`app.dentro.mx`** al hosting web y activar el **SSL gratuito**.
+3. Crear la cuenta de **Resend** (plan gratuito).
+- **Comprobar:** `https://app.dentro.mx` abre la página por omisión de Hostinger con candado.
+
+### Paso 1 · Build de producción (local)
+1. Estar en `main` al día: `git checkout main && git pull`.
+2. Verificación completa: `npx tsc -b --noEmit`, `npx eslint .`, `npx vitest run`, `npm run test:db`.
+3. Crear `.env.production.local` con las variables de arriba (Diego pega la clave pública; nunca en el chat).
+4. `npm run build` → carpeta `dist/` (incluye `.htaccess`).
+5. Guardar `dist/` como `dentro-<commit>.zip` para poder volver atrás.
+- **Comprobar:** `dist/index.html`, `dist/assets/` y `dist/.htaccess` existen; `npx vite preview` abre la app y entra con una cuenta de prueba.
+
+### Paso 2 · Subir a Hostinger
+1. Administrador de archivos (o FTP) → carpeta del subdominio `app.dentro.mx` (`public_html/app` o la que indique Hostinger).
+2. Borrar lo anterior de esa carpeta y subir **el contenido** de `dist/` (no la carpeta), **incluido `.htaccess`** (los archivos que empiezan con punto a veces vienen ocultos).
+- **Comprobar:** abrir `https://app.dentro.mx`, entrar, ir a `/pacientes`, **recargar** (debe seguir en Pacientes, no dar 404) y revisar que la consola del navegador no tenga errores.
+- **Volver atrás:** subir el zip anterior.
+
+### Paso 3 · Supabase Auth (panel de Supabase → Authentication → URL Configuration)
+1. **Site URL:** `https://app.dentro.mx`.
+2. **Redirect URLs:** agregar `https://app.dentro.mx/**` y conservar `http://localhost:5173/**` (para seguir probando en local).
+- **Comprobar:** «Olvidé mi contraseña» desde `app.dentro.mx` manda un enlace que regresa a `app.dentro.mx`.
+
+### Paso 4 · Edge Functions con la dirección pública
+1. (Cambio de código, con su prueba) Que `invite-member` y `document-url` acepten **una lista** en `SITE_URL` (`https://app.dentro.mx,http://localhost:5173`) y respondan con el origen de la llamada si está en la lista.
+2. Poner el secreto: `npx supabase secrets set SITE_URL=...` (no es clave; es la lista de direcciones).
+3. Redesplegar: `npx supabase functions deploy invite-member` y `document-url`.
+- **Comprobar:** desde `app.dentro.mx`, abrir un documento de un paciente ficticio e invitar a un correo del equipo.
+
+### Paso 5 · Correo con Resend (B4)
+1. En Resend: agregar el dominio `dentro.mx` y copiar los registros DNS (SPF, DKIM y el de retorno) a la zona DNS de Hostinger. Agregar también un registro **DMARC** básico.
+2. Esperar a que Resend marque el dominio como verificado.
+3. En Supabase → Authentication → SMTP: activar SMTP propio con el servidor de Resend, remitente `no-reply@dentro.mx` y nombre «dentro». **La contraseña (API key de Resend) la pega Diego en el panel.**
+4. Cargar las plantillas de `supabase/templates/` (invitación) en Authentication → Email Templates.
+- **Comprobar:** invitar a un correo de fuera del equipo; llega desde `no-reply@dentro.mx`, no cae en spam y el enlace abre la plantilla de dentro.
+
+### Paso 6 · Revisión final
+- `npx supabase db advisors --remote` sin avisos nuevos.
+- Recorrido rápido en celular y escritorio: entrar, agenda, ficha, historia clínica, presupuesto con PDF, cobro con comprobante, documentos.
+- Anotar en `estado.md` → «Publicación»: fecha, commit publicado y resultado.
+
+## Cada publicación después de la primera
+Después de cada «Sí, integra y sube» **no** se publica solo. Con «Sí, publica»:
+1. Paso 1 (build desde `main` al día) y Paso 2 (subir), guardando el zip anterior.
+2. Si el incremento trae migración, ya se aplicó antes en el proyecto (ciclo de E3); si trae cambios en funciones, redesplegarlas.
+3. Comprobar con el Paso 2 y anotar en «Publicación».
+
+## Cuando lleguen los pacientes reales (pendiente)
+1. Revisión legal (P5) del aviso y del contrato.
+2. Supabase de pago (respaldos diarios) y protección de contraseñas filtradas.
+3. Proyecto limpio (nuevo, sin datos ficticios): aplicar `supabase/migrations/` en orden con `npx supabase db push`, desplegar funciones, cargar secretos y plantillas, apuntar la app al proyecto nuevo y repetir los pasos 3 a 6.
+4. Monitoreo de errores (Sentry o equivalente, pendiente en `docs/arquitectura.md`).

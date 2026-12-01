@@ -32,7 +32,7 @@ V0 validación → V1 modelo de negocio → V2 estructura → **V3 diseño y dem
 ## Seguridad y operación
 - **Nunca** incluir claves, tokens o secretos en código, documentos, commits ni respuestas. `.env` siempre fuera de git.
 - Sin migraciones remotas, push, despliegues ni servicios de pago sin aprobación de Diego.
-- Flujo de entornos: LOCAL → STAGING → PRODUCCIÓN.
+- Flujo de entornos: LOCAL → STAGING → PRODUCCIÓN. **Por ahora sin staging** (decisión del 2026-11-30): LOCAL → PRODUCCIÓN, publicando solo `main` verificado y probado por Diego. Plan en `docs/despliegue.md`.
 
 ## Cierre de cada tarea
 Actualizar `estado.md` (y `docs/decisiones.md` si hubo decisiones) y reportar:

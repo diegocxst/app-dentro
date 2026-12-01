@@ -78,7 +78,7 @@ auth.users + profiles (cuenta global)
 - **Decisión pendiente:** qué plan de Hostinger tienen contratado.
 
 ## 9. Entornos
-LOCAL → STAGING → PRODUCCIÓN. Migraciones versionadas con archivo de rollback. Ningún cambio remoto (migraciones, despliegues, secretos) sin aprobación de Diego.
+LOCAL → STAGING → PRODUCCIÓN (por ahora sin staging: LOCAL → PRODUCCIÓN, ver `docs/despliegue.md`, 2026-11-30). Migraciones versionadas con archivo de rollback. Ningún cambio remoto (migraciones, despliegues, secretos) sin aprobación de Diego.
 
 ## 10. Costos de infraestructura (por documentar)
 Supabase (gratis en dev; plan de pago antes de datos reales), Hostinger, dominio `dentro.mx`, correo transaccional, Sentry. Se calcula el costo por clínica en V1/C1.
