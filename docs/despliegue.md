@@ -74,7 +74,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 - **Comprobar:** `dist/index.html`, `dist/assets/` y `dist/.htaccess` existen; `npx vite preview` abre la app y entra con una cuenta de prueba.
 
 ### Paso 2 · Subir a Hostinger
-1. Administrador de archivos (o FTP) → carpeta del subdominio `app.dentro.mx` (`public_html/app` o la que indique Hostinger).
+1. Administrador de archivos (o FTP) → carpeta del subdominio `app.dentro.mx`: **`domains/dentro.mx/public_html/app`**. Cuidado al extraer: la carpeta `app` no debe quedar dentro de otra (p. ej. `assets/app` da 403).
 2. Borrar lo anterior de esa carpeta y subir **el contenido** de `dist/` (no la carpeta), **incluido `.htaccess`** (los archivos que empiezan con punto a veces vienen ocultos).
 - **Comprobar:** abrir `https://app.dentro.mx`, entrar, ir a `/pacientes`, **recargar** (debe seguir en Pacientes, no dar 404) y revisar que la consola del navegador no tenga errores.
 - **Volver atrás:** subir el zip anterior.
@@ -85,7 +85,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 - **Comprobar:** «Olvidé mi contraseña» desde `app.dentro.mx` manda un enlace que regresa a `app.dentro.mx`.
 
 ### Paso 4 · Edge Functions con la dirección pública
-1. (Cambio de código, con su prueba) Que `invite-member` y `document-url` acepten **una lista** en `SITE_URL` (`https://app.dentro.mx,http://localhost:5173`) y respondan con el origen de la llamada si está en la lista.
+1. ✅ (2026-12-07, `supabase/functions/_shared/origins.ts`) Que `invite-member` y `document-url` acepten **una lista** en `SITE_URL` (`https://app.dentro.mx,http://localhost:5173`) y respondan con el origen de la llamada si está en la lista.
 2. Poner el secreto: `npx supabase secrets set SITE_URL=...` (no es clave; es la lista de direcciones).
 3. Redesplegar: `npx supabase functions deploy invite-member` y `document-url`.
 - **Comprobar:** desde `app.dentro.mx`, abrir un documento de un paciente ficticio e invitar a un correo del equipo.

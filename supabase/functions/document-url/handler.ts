@@ -7,12 +7,15 @@
 //    privado y no tiene política de lectura).
 // Nunca registra nombres de archivo, rutas, tokens ni datos del paciente.
 
+import { parseSiteUrls, pickOrigin } from '../_shared/origins.ts'
+
 export const LINK_SECONDS = 60
 
 export type AuthorizeResult = { storage_path: string; name: string; mime: string }
 export type RpcError = { code?: string | undefined; message?: string | undefined } | null
 
 export type Deps = {
+  /** SITE_URL: dirección de la app o lista separada por comas (la primera es la pública). */
   siteUrl: string
   authorize: (jwt: string, args: { p_document: string; p_action: 'view' | 'download' }) => Promise<{ data: AuthorizeResult | null; error: RpcError }>
   sign: (path: string, seconds: number, downloadName: string | null) => Promise<{ url: string | null; error: unknown }>
@@ -32,7 +35,7 @@ function json(body: Body, status: number, origin: string): Response {
 const fail = (status: number, code: string, message: string, origin: string) => json({ status: 'error', code, message }, status, origin)
 
 export async function handleDocumentUrl(req: Request, deps: Deps): Promise<Response> {
-  const origin = deps.siteUrl
+  const origin = pickOrigin(req, parseSiteUrls(deps.siteUrl))
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,

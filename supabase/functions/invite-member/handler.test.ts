@@ -104,6 +104,18 @@ describe('Edge Function invite-member', () => {
     expect(await res.json()).toEqual({ status: 'email_failed', invitation_id: 'inv-1' })
   })
 
+  it('con varias direcciones en SITE_URL, el enlace y CORS siguen a la app que llama', async () => {
+    const d = deps({ siteUrl: 'https://app.dentro.mx,http://localhost:5173' })
+    const req = new Request('https://fn.test/invite-member', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jwt-de-prueba', Origin: 'https://app.dentro.mx' },
+      body: JSON.stringify(valid),
+    })
+    const res = await handleInvite(req, d)
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://app.dentro.mx')
+    expect(d.sendInvite).toHaveBeenCalledWith('doctor@example.test', 'https://app.dentro.mx/auth/invitacion')
+  })
+
   it('responde el preflight de CORS solo para la app', async () => {
     const res = await handleInvite(new Request('https://fn.test/invite-member', { method: 'OPTIONS' }), deps())
     expect(res.status).toBe(204)

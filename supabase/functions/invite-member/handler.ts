@@ -7,11 +7,13 @@
 //    que vive únicamente en el servidor de Supabase).
 // Nunca registra correos, tokens ni datos personales en los logs.
 
+import { parseSiteUrls, pickOrigin } from '../_shared/origins.ts'
+
 export type RpcError = { code?: string | undefined; message?: string | undefined } | null
 export type InviteError = { code?: string | undefined; status?: number | undefined; message?: string | undefined } | null
 
 export type Deps = {
-  /** URL pública de la app (p. ej. http://localhost:5173), sin «/» final. */
+  /** SITE_URL: dirección de la app o lista separada por comas (la primera es la pública). */
   siteUrl: string
   /** Llama a `create_invitation` como el usuario dueño del JWT. */
   createInvitation: (
@@ -70,7 +72,7 @@ export function isExistingUser(error: NonNullable<InviteError>): boolean {
 }
 
 export async function handleInvite(req: Request, deps: Deps): Promise<Response> {
-  const origin = deps.siteUrl
+  const origin = pickOrigin(req, parseSiteUrls(deps.siteUrl))
 
   if (req.method === 'OPTIONS') {
     return new Response(null, {
@@ -122,7 +124,7 @@ export async function handleInvite(req: Request, deps: Deps): Promise<Response> 
   })
   if (error || !data) return rpcFailure(error ?? {}, origin)
 
-  const sent = await deps.sendInvite(email, `${deps.siteUrl}/auth/invitacion`)
+  const sent = await deps.sendInvite(email, `${origin}/auth/invitacion`)
   if (!sent.error) return json({ status: 'sent', invitation_id: data.id }, 200, origin)
   // Ya tiene cuenta: verá la clínica la próxima vez que entre (accept_my_invitations).
   if (isExistingUser(sent.error)) return json({ status: 'existing_user', invitation_id: data.id }, 200, origin)
