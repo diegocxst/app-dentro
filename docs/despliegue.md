@@ -52,7 +52,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 - `VITE_SIGNUP_MODE` — **`closed`** mientras haya datos ficticios (oculta el registro de dueños).
 
 ### Secretos de las Edge Functions (solo nombres)
-- `SITE_URL` — dirección pública de la app. **Hoy vale `http://localhost:5173`.** Las funciones solo aceptan llamadas desde esa dirección (CORS): al cambiarla a `https://app.dentro.mx`, invitar y abrir documentos **desde localhost dejará de funcionar**. Paso 4 propone aceptar las dos.
+- `SITE_URL` — lista de direcciones de la app separadas por comas; la primera es la pública. **Desde 2026-12-07 vale `https://app.dentro.mx,http://localhost:5173`** (Paso 4).
 
 ## Pasos
 
