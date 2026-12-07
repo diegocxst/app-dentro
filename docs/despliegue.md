@@ -11,7 +11,9 @@ Plan paso a paso para publicar la app. Está escrito para que **cualquier sesió
 | Entornos | **Sin staging por ahora:** LOCAL → PRODUCCIÓN. La prueba previa es la que ya hacemos: verificación completa + pruebas guiadas de Diego en `localhost:5173` antes de integrar y publicar. |
 | Supabase | **Plan gratuito** hasta que haga falta cambiar. Se publica con el proyecto actual `dentro-dentistas-app`. |
 | Hosting | **Hostinger (hosting web)**, que ya tiene Diego. |
-| Dominio | **`dentro.mx`** (por comprar; lo compra Diego). Propuesta: la app en **`app.dentro.mx`**; `dentro.mx` queda para la página pública y los perfiles de clínica (M13). |
+| Dominio | **`dentro.mx`**, comprado en **Neubox** (2026-12-07). La app en **`app.dentro.mx`**; `dentro.mx` queda para la página pública y los perfiles de clínica (M13). |
+| DNS | **En Hostinger:** en Neubox solo se cambian los servidores de nombres (nameservers) por los de Hostinger; subdominio, SSL y registros de Resend se manejan en Hostinger. |
+| Primera publicación | Lo que hay en `main` (hasta HC-A). El odontograma (HC-C1) entra en la siguiente publicación, cuando Diego lo apruebe. |
 | Correo (B4) | **Resend, plan gratuito**, conectado a Supabase como SMTP con el dominio. |
 | Registro | **Cerrado** mientras la app tenga datos ficticios (`VITE_SIGNUP_MODE=closed`): nadie de fuera se da de alta; Diego entra con su cuenta e invita a su equipo. |
 
@@ -55,17 +57,20 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 ## Pasos
 
 ### Paso 0 · Lo que hace Diego (fuera de la app)
-1. Comprar `dentro.mx` (de preferencia en Hostinger, para administrar el DNS en el mismo panel).
-2. En Hostinger, agregar el subdominio **`app.dentro.mx`** al hosting web y activar el **SSL gratuito**.
-3. Crear la cuenta de **Resend** (plan gratuito).
+1. ~~Comprar `dentro.mx`~~ ✅ comprado en Neubox (2026-12-07).
+2. **Hostinger:** agregar `dentro.mx` al hosting web como dominio existente («Agregar sitio web» o «Dominios › Agregar dominio»). Hostinger muestra sus **dos servidores de nombres** (nameservers): copiarlos.
+3. **Neubox:** en el dominio `dentro.mx`, cambiar los servidores de nombres por los dos de Hostinger y guardar. El cambio tarda de unos minutos a 24-48 horas en propagarse.
+4. **Hostinger:** cuando el dominio aparezca activo, crear el **subdominio `app`** (queda `app.dentro.mx` con su propia carpeta) y activar el **SSL gratuito** para `dentro.mx` y `app.dentro.mx`.
+5. Crear la cuenta de **Resend** (plan gratuito); se usa en el Paso 5.
 - **Comprobar:** `https://app.dentro.mx` abre la página por omisión de Hostinger con candado.
+- **Volver atrás:** en Neubox se pueden regresar los servidores de nombres anteriores.
 
 ### Paso 1 · Build de producción (local)
 1. Estar en `main` al día: `git checkout main && git pull`.
 2. Verificación completa: `npx tsc -b --noEmit`, `npx eslint .`, `npx vitest run`, `npm run test:db`.
 3. Crear `.env.production.local` con las variables de arriba (Diego pega la clave pública; nunca en el chat).
 4. `npm run build` → carpeta `dist/` (incluye `.htaccess`).
-5. Guardar `dist/` como `dentro-<commit>.zip` para poder volver atrás.
+5. Guardar `dist/` como `publicaciones/dentro-<commit>.zip` (carpeta fuera de git) para poder volver atrás.
 - **Comprobar:** `dist/index.html`, `dist/assets/` y `dist/.htaccess` existen; `npx vite preview` abre la app y entra con una cuenta de prueba.
 
 ### Paso 2 · Subir a Hostinger
