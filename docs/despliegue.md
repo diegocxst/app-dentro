@@ -41,8 +41,8 @@ El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se
 | Base de datos | Supabase `dentro-dentistas-app` | 27 migraciones aplicadas (0001–0027) |
 | Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
 | Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
-| App web | Solo local (`localhost:5173`) | **Por publicar** |
-| Correo | SMTP por omisión de Supabase | Solo llega a correos del equipo del proyecto |
+| App web | `https://app.dentro.mx` (Hostinger) | Publicada 2026-12-07 (`6abed8c`) |
+| Correo | Resend (SMTP) con `no-reply@dentro.mx` | Dominio verificado 2026-12-07 |
 
 ### Variables de la app (solo nombres)
 Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace el build**:
