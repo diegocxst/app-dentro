@@ -195,7 +195,7 @@ export function PatientPage() {
             <PrivacyCard patientId={p.id} patientName={p.full_name} role={active?.role} tenantActive={active?.tenant.status === 'active'} />
           </Summary>
         )}
-        {tab === 'historia' && <ClinicalHistoryTab patient={p} canWrite={active?.tenant.status === 'active' && !p.archived_at} onPatientChanged={reload} />}
+        {tab === 'historia' && <ClinicalHistoryTab patient={p} canWrite={active?.tenant.status === 'active' && !p.archived_at} onPatientChanged={reload} role={active?.role} />}
         {tab === 'citas' && (
           <AppointmentsTab
             patientId={p.id}

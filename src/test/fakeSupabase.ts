@@ -1,6 +1,7 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
+import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
@@ -72,9 +73,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -1000,6 +1001,56 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       return cur && alertsFrom(cur.content as HistoryContent).length > 0 ? [{ patient_id: pid, validated: Boolean(cur.validated_at) }] : []
     })
     return Promise.resolve({ data, error: null })
+  }
+  // ── Exploración y diagnóstico (0031): mismas reglas que la base ──
+  if (fn === 'clinical_exam' || fn === 'clinical_exam_version' || fn === 'save_clinical_exam') {
+    const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+    const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
+    if (!pt) return bad('P0002')
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    if (!me) return bad('P0002')
+    const canEdit = ['owner', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))
+    const canSee = canEdit || me.role === 'admin'
+    const label = (id: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.id === id)
+      return m ? memberLabel(m) || 'Sin nombre' : null
+    }
+    const versions = fakeDb.clinical_exam_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))
+    const docsOf = (content: Row | undefined) => {
+      const ids = new Set(((content?.estudios as Row[] | undefined) ?? []).map((e) => e.document_id).filter(Boolean))
+      return fakeDb.patient_documents.filter((d) => d.patient_id === pt.id && ids.has(d.id)).map((d) => ({ id: d.id, name: d.name, kind: d.kind, archived_at: d.archived_at ?? null }))
+    }
+    if (fn === 'save_clinical_exam') {
+      if (!canEdit) return bad('42501')
+      const content = args.p_content as Row
+      if (!content || typeof content !== 'object' || Array.isArray(content)) return bad('22023')
+      const allowed = ['vitales', 'extraoral', 'intraoral', 'estudios', 'diagnosticos', 'pronostico']
+      if (Object.keys(content).some((k) => !allowed.includes(k)) || examProblem(content as ExamContent)) return bad('22023')
+      const studies = (content.estudios as Row[] | undefined) ?? []
+      if (studies.some((e) => e.document_id && !fakeDb.patient_documents.some((d) => d.id === e.document_id && d.patient_id === pt.id))) return bad('P0002')
+      const row = { id: `cev-${fakeDb.clinical_exam_versions.length + 1}`, tenant_id: pt.tenant_id, patient_id: pt.id, version: (versions[0]?.version as number ?? 0) + 1,
+        content: structuredClone(content), captured_member: me.id, created_at: `2026-12-08T16:${String(fakeDb.clinical_exam_versions.length % 60).padStart(2, '0')}:00Z` }
+      fakeDb.clinical_exam_versions.push(row)
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: { id: row.id, version: row.version }, error: null })
+    }
+    if (!canSee) return bad('42501')
+    if (fn === 'clinical_exam_version') {
+      const v = versions.find((x) => Number(x.version) === Number(args.p_version))
+      if (!v) return bad('P0002')
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+      return Promise.resolve({ data: structuredClone({ version: v.version, content: v.content, captured_at: v.created_at, captured_by: label(v.captured_member), documents: docsOf(v.content as Row) }), error: null })
+    }
+    const cur = versions[0]
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+    return Promise.resolve({
+      data: structuredClone({
+        version: cur?.version ?? null, content: cur?.content ?? {}, captured_at: cur?.created_at ?? null, captured_by: cur ? label(cur.captured_member) : null,
+        can_edit: canEdit, documents: docsOf(cur?.content as Row | undefined),
+        history: versions.slice(0, 200).map((v) => ({ version: v.version, created_at: v.created_at, captured_by: label(v.captured_member) })),
+      }),
+      error: null,
+    })
   }
   // ── Historia clínica (0026 y 0027): mismas reglas que la base ──
   if (fn === 'set_patient_identity' || fn === 'save_clinical_history' || fn === 'validate_clinical_history' || fn === 'clinical_history' || fn === 'patient_alerts' || fn === 'clinical_history_version') {

@@ -37,6 +37,8 @@ import {
 import { cn } from '@/lib/cn'
 import { rpcErrorMessage } from '@/lib/errors'
 import { OdontogramTab } from './OdontogramTab'
+import { ExamTab } from './ExamTab'
+import { EXAM_VIEW_ROLES } from '@/lib/clinicalExam'
 import { formatPhone, normalizePhone } from '@/lib/phone'
 
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -47,12 +49,18 @@ const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raise
  * (§3.2–3.9). Cada guardado es una versión; lo de recepción, administración o un pasante
  * queda sin validar hasta que lo valide un doctor o la dueña.
  */
-export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void }) {
-  const [view, setView] = useState<'antecedentes' | 'odontograma'>('antecedentes')
+export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void; role?: string | undefined }) {
+  type View = 'antecedentes' | 'odontograma' | 'exploracion'
+  const [view, setView] = useState<View>('antecedentes')
+  const views: [View, string][] = [
+    ['antecedentes', 'Antecedentes'],
+    ['odontograma', 'Odontograma'],
+    ...(EXAM_VIEW_ROLES.includes(props.role ?? '') ? ([['exploracion', 'Exploración y diagnóstico']] as [View, string][]) : []),
+  ]
   return (
     <div className="flex flex-col gap-4">
       <div role="tablist" aria-label="Historia clínica" className="flex gap-1 overflow-x-auto border-b border-border">
-        {(['antecedentes', 'odontograma'] as const).map((v) => (
+        {views.map(([v, label]) => (
           <button
             key={v}
             type="button"
@@ -61,11 +69,13 @@ export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean;
             onClick={() => setView(v)}
             className={view === v ? 'min-h-11 shrink-0 px-3 text-ui font-semibold text-ink shadow-[inset_0_-2px_0_var(--violet)]' : 'min-h-11 shrink-0 px-3 text-ui font-medium text-ink-muted hover:text-ink'}
           >
-            {v === 'antecedentes' ? 'Antecedentes' : 'Odontograma'}
+            {label}
           </button>
         ))}
       </div>
-      {view === 'antecedentes' ? <HistoryPanel {...props} /> : <OdontogramTab patientId={props.patient.id} canWrite={props.canWrite} />}
+      {view === 'antecedentes' && <HistoryPanel {...props} />}
+      {view === 'odontograma' && <OdontogramTab patientId={props.patient.id} canWrite={props.canWrite} />}
+      {view === 'exploracion' && <ExamTab patientId={props.patient.id} canWrite={props.canWrite} onGoToOdontogram={() => setView('odontograma')} />}
     </div>
   )
 }

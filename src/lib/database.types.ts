@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0031 (exploración y diagnóstico) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0030 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -2140,6 +2141,11 @@ export type Database = {
         Returns: Json
       }
       clinical_history: { Args: { p_patient: string }; Returns: Json }
+      clinical_exam: { Args: { p_patient: string }; Returns: Json }
+      clinical_exam_version: {
+        Args: { p_patient: string; p_version: number }
+        Returns: Json
+      }
       clinical_history_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
@@ -2775,6 +2781,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_clinical_exam: {
+        Args: { p_content: Json; p_patient: string }
+        Returns: Json
       }
       save_clinical_history: {
         Args: { p_content: Json; p_patient: string; p_validate?: boolean }
