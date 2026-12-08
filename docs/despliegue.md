@@ -41,7 +41,7 @@ El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se
 | Base de datos | Supabase `dentro-dentistas-app` | 29 migraciones aplicadas (0001–0029) |
 | Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
 | Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
-| App web | `https://app.dentro.mx` (Hostinger) | Última publicación 2026-12-08 (`b03ec58`) |
+| App web | `https://app.dentro.mx` (Hostinger) | Última publicación 2026-12-08 (`b013fc7`) |
 | Correo | Resend (SMTP) con `no-reply@dentro.mx` | Dominio verificado 2026-12-07 |
 
 ### Variables de la app (solo nombres)
