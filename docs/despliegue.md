@@ -38,7 +38,7 @@ El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Código | GitHub `diegocxst/app-dentro`, rama `main` | Al día |
-| Base de datos | Supabase `dentro-dentistas-app` | 28 migraciones aplicadas (0001–0028) |
+| Base de datos | Supabase `dentro-dentistas-app` | 29 migraciones aplicadas (0001–0029) |
 | Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
 | Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
 | App web | `https://app.dentro.mx` (Hostinger) | Publicada 2026-12-07 (`6abed8c`) |
