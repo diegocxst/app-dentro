@@ -77,13 +77,15 @@ create function pg_temp.folio_of(p_quote text) returns text language sql stable 
 
 -- ---------------------------------------------------------------- entorno ----
 select pg_temp.assert_true(
-  not has_table_privilege('authenticated', 'public.quote_plan_entries', 'SELECT')
+  has_table_privilege('authenticated', 'public.quote_plan_entries', 'SELECT')
   and not has_table_privilege('authenticated', 'public.quote_plan_entries', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.quote_plan_entries', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.quote_plan_entries', 'DELETE')
   and not has_table_privilege('anon', 'public.quote_plan_entries', 'SELECT')
   and (select relrowsecurity from pg_class where oid = 'public.quote_plan_entries'::regclass)
   and has_function_privilege('authenticated', 'public.save_quote(uuid,uuid,uuid,jsonb,text,numeric,integer,date,text,uuid)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.save_quote(uuid,uuid,uuid,jsonb,text,numeric,integer,date,text,uuid)', 'EXECUTE'),
-  'las ligas del plan solo se escriben por save_quote y no se leen directo');
+  'las ligas del plan solo se escriben por save_quote');
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -198,8 +200,22 @@ select pg_temp.assert_true(
   'al reabrir, se suelta lo que ya está en otro presupuesto y las partidas se conservan');
 
 -- --------------------------------------------------------------- RLS ----
+-- Se leen como las partidas: quien ve el presupuesto; nadie más.
+create function pg_temp.links_seen(k text) returns int language plpgsql as $$
+declare n int;
+begin
+  perform pg_temp.login_as(k);
+  select count(*) into n from public.quote_plan_entries;
+  perform pg_temp.logout();
+  return n;
+end $$;
+select pg_temp.assert_true(pg_temp.links_seen('doctor_a') = 2 and pg_temp.links_seen('reception_a') = 2 and pg_temp.links_seen('owner_a') = 2,
+  'la clínica ve las ligas de sus presupuestos (' || pg_temp.links_seen('doctor_a') || ')');
+select pg_temp.assert_true(pg_temp.links_seen('doctor2_a') = 0, 'otro doctor no ve las ligas de pacientes ajenos');
+select pg_temp.assert_true(pg_temp.links_seen('intern_a') = 0, 'el pasante no ve presupuestos ni sus ligas');
+select pg_temp.assert_true(pg_temp.links_seen('owner_b') = 0 and pg_temp.links_seen('super') = 0, 'otra clínica y el superadmin no las ven');
 select pg_temp.login_as('doctor_a');
-select pg_temp.expect_error('select count(*) from public.quote_plan_entries', '42501', 'la tabla de ligas no se lee directo');
+select pg_temp.expect_error(format($$delete from public.quote_plan_entries where quote_id = %L$$, pg_temp.v('q1')), '42501', 'las ligas no se borran directo');
 select pg_temp.logout();
 
 select 'plan a presupuesto: todas las pruebas pasaron' as resultado;

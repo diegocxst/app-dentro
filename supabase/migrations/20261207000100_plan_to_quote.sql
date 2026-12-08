@@ -15,8 +15,10 @@
 --   * Editar el presupuesto reemplaza sus partidas y con ellas sus ligas (en cascada).
 --   * El odontograma dice, por cada marca vigente del plan, en qué presupuesto está (id y
 --     folio; sin montos).
---   * La tabla nueva no se lee directo (sin privilegios para authenticated): solo por RPC.
---     Quién guarda presupuestos no cambia (el pasante no).
+--   * Las ligas solo se escriben por save_quote. Se leen como las partidas (quien ve el
+--     presupuesto: ve al paciente y ve montos), para que al editar un presupuesto no se
+--     pierdan; solo son ids, sin datos clínicos. Quién guarda presupuestos no cambia (el
+--     pasante no).
 -- Rollback: supabase/rollback/20261207000100_plan_to_quote.down.sql
 -- =============================================================================
 
@@ -37,6 +39,11 @@ create index quote_plan_entries_entry_idx on public.quote_plan_entries (tenant_i
 create index quote_plan_entries_quote_idx on public.quote_plan_entries (tenant_id, quote_id);
 alter table public.quote_plan_entries enable row level security;
 revoke all on public.quote_plan_entries from public, anon, authenticated;
+grant select on public.quote_plan_entries to authenticated;
+create policy quote_plan_entries_select on public.quote_plan_entries
+  for select to authenticated
+  using (exists (select 1 from public.quotes q where q.id = quote_id
+                 and (select private.can_see_patient_id(q.patient_id)) and (select private.sees_money(q.tenant_id))));
 
 -- Al reabrir un presupuesto perdido, se sueltan las marcas que ya están en otro vigente.
 create or replace function private.quote_reopen_release_plan()
