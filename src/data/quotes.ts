@@ -44,14 +44,21 @@ export async function listPatientQuotes(patientId: string): Promise<Quote[]> {
   return (data ?? []) as Quote[]
 }
 
-export async function getQuote(id: string): Promise<{ quote: QuoteCard; items: QuoteItem[] } | null> {
+/** Partida con las marcas del plan del odontograma de donde salió (HC-C2a). */
+export type QuoteItemWithPlan = QuoteItem & { planEntries: string[] }
+
+export async function getQuote(id: string): Promise<{ quote: QuoteCard; items: QuoteItemWithPlan[] } | null> {
   const { data, error } = await supabase.from('quotes').select('*').eq('id', id).maybeSingle()
   if (error) throw error
   if (!data) return null
   const { data: items, error: iErr } = await supabase.from('quote_items').select('*').eq('quote_id', id).order('position', { ascending: true })
   if (iErr) throw iErr
+  const { data: links, error: lErr } = await supabase.from('quote_plan_entries').select('quote_item_id, entry_id').eq('quote_id', id).range(0, 999)
+  if (lErr) throw lErr
+  const byItem = new Map<string, string[]>()
+  for (const l of (links ?? []) as { quote_item_id: string; entry_id: string }[]) byItem.set(l.quote_item_id, [...(byItem.get(l.quote_item_id) ?? []), l.entry_id])
   const [quote] = await withPatientNames([data as Quote])
-  return { quote: quote!, items: (items ?? []) as QuoteItem[] }
+  return { quote: quote!, items: ((items ?? []) as QuoteItem[]).map((i) => ({ ...i, planEntries: byItem.get(i.id) ?? [] })) }
 }
 
 export type QuoteInput = {
@@ -79,6 +86,7 @@ export async function saveQuote(id: string | null, i: QuoteInput): Promise<Quote
       note: x.note.trim(),
       quantity: x.quantity,
       unit_price: x.unitPrice,
+      ...(x.planEntries?.length ? { plan_entries: x.planEntries } : {}),
     })) as unknown as Json,
     p_title: i.title.trim(),
     p_down_payment: i.installments > 0 ? i.downPayment : 0,

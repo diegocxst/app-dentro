@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0029 (plan → presupuesto) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0028 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -1677,6 +1678,30 @@ export type Database = {
             referencedColumns: ["tenant_id", "id"]
           },
         ]
+      }
+      quote_plan_entries: {
+        Row: {
+          created_at: string
+          entry_id: string
+          quote_id: string
+          quote_item_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          entry_id: string
+          quote_id: string
+          quote_item_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          entry_id?: string
+          quote_id?: string
+          quote_item_id?: string
+          tenant_id?: string
+        }
+        Relationships: []
       }
       quotes: {
         Row: {

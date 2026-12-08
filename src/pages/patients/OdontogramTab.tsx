@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { SurfaceCircle, ToothSilhouette } from '@/components/odontogram/ToothChart'
 import { Alert } from '@/components/ui/Alert'
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { fetchOdontogram, recordMarks, voidMark, type Odontogram } from '@/data/odontogram'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { seesMoney } from '@/lib/access'
 import { cn } from '@/lib/cn'
 import { rpcErrorMessage } from '@/lib/errors'
 import {
@@ -26,6 +28,9 @@ import {
   type OdontogramMark,
   type Surface,
 } from '@/lib/odontogram'
+import { planGroups, planPlace } from '@/lib/odontogramPlan'
+import { folioLabel } from '@/lib/quotes'
+import { useWorkspace } from '@/workspace/workspace-context'
 
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 type Tool = Condition | 'quitar'
@@ -204,7 +209,65 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
         </div>
       </div>
 
+      <PlanCard patientId={patientId} current={data.current} canWrite={canWrite} />
     </div>
+  )
+}
+
+/**
+ * Plan (HC-C2a): lo planeado por pieza y «Crear presupuesto con este plan», que abre un
+ * presupuesto nuevo ya lleno y sin guardar. Lo que ya está en un presupuesto vigente lo dice.
+ */
+function PlanCard({ patientId, current, canWrite }: { patientId: string; current: OdontogramMark[]; canWrite: boolean }) {
+  const { active } = useWorkspace()
+  const navigate = useNavigate()
+  const planned = current.filter((m) => m.layer === 'plan')
+  if (planned.length === 0) return null
+  const pending = planGroups(current)
+  // Quien hace presupuestos (el pasante no ve montos ni presupuestos).
+  const canQuote = canWrite && seesMoney(active?.role)
+  const quoted = new Map<string, { folio: number; id: string; marks: OdontogramMark[] }>()
+  for (const m of planned) if (m.quote) quoted.set(m.quote.id, { ...m.quote, marks: [...(quoted.get(m.quote.id)?.marks ?? []), m] })
+  return (
+    <Card as="section" aria-labelledby="plan-odontograma" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="plan-odontograma" className="m-0 text-subtitle">
+          Plan
+        </h2>
+        {canQuote && pending.length > 0 && (
+          <Button size="sm" onClick={() => void navigate(`/presupuestos/nuevo?paciente=${patientId}`, { state: { plan: pending } })}>
+            Crear presupuesto con este plan
+          </Button>
+        )}
+      </div>
+      {pending.length > 0 ? (
+        <ul aria-label="Plan sin presupuesto" className="m-0 flex list-none flex-col gap-1 p-0">
+          {pending.map((g) => (
+            <li key={`${g.tooth}-${g.condition}`} className="flex flex-wrap items-baseline gap-x-2 text-ui">
+              <span className="font-semibold">{CONDITIONS[g.condition].label}</span>
+              <span className="text-ink-muted">
+                · {toothName(g.tooth)} ({planPlace(g)})
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-ui text-ink-muted">Todo el plan ya está en un presupuesto.</p>
+      )}
+      {[...quoted.values()].map((q) => (
+        <p key={q.id} className="m-0 text-caption text-ink-muted">
+          En presupuesto{' '}
+          {canQuote ? (
+            <Link to={`/presupuestos/${q.id}`} className="font-semibold text-violet">
+              {folioLabel(q.folio)}
+            </Link>
+          ) : (
+            <span className="font-semibold">{folioLabel(q.folio)}</span>
+          )}
+          : {q.marks.map((m) => `${CONDITIONS[m.condition].label} ${m.tooth}${m.surface ?? ''}`).join(', ')}
+        </p>
+      ))}
+    </Card>
   )
 }
 
@@ -272,6 +335,7 @@ function ToothPanel({
                 <span className={cn('text-caption', m.layer === 'plan' ? 'text-violet' : 'text-ink-muted')}>
                   {LAYER_LABEL[m.layer]} · {dateTimeFmt.format(new Date(m.recorded_at))}
                   {m.recorded_by ? ` · ${m.recorded_by}` : ''}
+                  {m.quote ? ` · En presupuesto ${folioLabel(m.quote.folio)}` : ''}
                 </span>
               </span>
               {editable && (

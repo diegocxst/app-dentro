@@ -42,7 +42,8 @@ export function money(n: number): string {
   return n < 0 ? `−${s}` : s
 }
 
-export type ItemDraft = { treatmentId: string | null; concept: string; note: string; quantity: number; unitPrice: number }
+/** planEntries (HC-C2a): marcas del plan del odontograma de donde salió la partida. */
+export type ItemDraft = { treatmentId: string | null; concept: string; note: string; quantity: number; unitPrice: number; planEntries?: string[] }
 export const lineTotal = (i: Pick<ItemDraft, 'quantity' | 'unitPrice'>) => Math.round(i.quantity * i.unitPrice * 100) / 100
 export const quoteTotal = (items: readonly Pick<ItemDraft, 'quantity' | 'unitPrice'>[]) => Math.round(items.reduce((t, i) => t + lineTotal(i), 0) * 100) / 100
 

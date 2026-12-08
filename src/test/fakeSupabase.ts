@@ -72,9 +72,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -624,6 +624,20 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       down_payment: Number(args.p_installments) > 0 ? Number(args.p_down_payment ?? 0) : 0, installments: Number(args.p_installments ?? 0),
       valid_until: args.p_valid_until ?? '2026-12-18', notes: args.p_notes ?? null, updated_at: '2026-11-18T12:30:00Z',
     }
+    // 0029: marcas del plan de cada partida (del paciente, de plan, activas, sin repetirse y
+    // sin estar en otro presupuesto vigente).
+    const seen = new Set<string>()
+    for (const i of items) {
+      if (i.plan_entries === undefined || i.plan_entries === null) continue
+      if (!Array.isArray(i.plan_entries) || i.plan_entries.length > 64) return Promise.resolve({ data: null, error: { code: '22023', message: 'plan' } })
+      for (const eid of i.plan_entries as string[]) {
+        const e = fakeDb.odontogram_entries.find((x) => x.id === eid && x.patient_id === args.p_patient)
+        if (!e) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Marca del plan no encontrada' } })
+        const elsewhere = fakeDb.quote_plan_entries.some((l) => l.entry_id === eid && l.quote_id !== args.p_quote && fakeDb.quotes.find((x) => x.id === l.quote_id)?.status !== 'perdido')
+        if (e.layer !== 'plan' || e.status !== 'active' || seen.has(eid) || elsewhere) return Promise.resolve({ data: null, error: { code: '22023', message: 'plan' } })
+        seen.add(eid)
+      }
+    }
     let q = fakeDb.quotes.find((x) => x.id === args.p_quote)
     if (q) Object.assign(q, fields)
     else {
@@ -631,7 +645,12 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       fakeDb.quotes.push(q)
     }
     fakeDb.quote_items = fakeDb.quote_items.filter((i) => i.quote_id !== q.id)
-    items.forEach((i, position) => fakeDb.quote_items.push({ id: `${String(q.id)}-${position}`, tenant_id: TENANT_ID, quote_id: q.id, position, treatment_id: i.treatment_id ?? null, concept: i.concept, note: i.note ?? '', quantity: i.quantity, unit_price: i.unit_price }))
+    fakeDb.quote_plan_entries = fakeDb.quote_plan_entries.filter((l) => l.quote_id !== q.id)
+    items.forEach((i, position) => {
+      const itemId = `${String(q.id)}-${position}`
+      fakeDb.quote_items.push({ id: itemId, tenant_id: TENANT_ID, quote_id: q.id, position, treatment_id: i.treatment_id ?? null, concept: i.concept, note: i.note ?? '', quantity: i.quantity, unit_price: i.unit_price })
+      for (const eid of (i.plan_entries as string[] | undefined) ?? []) fakeDb.quote_plan_entries.push({ tenant_id: TENANT_ID, quote_id: q.id, quote_item_id: itemId, entry_id: eid })
+    })
     return Promise.resolve({ data: q, error: null })
   }
   if (fn === 'set_quote_status' || fn === 'mark_quote_followup') {
@@ -641,6 +660,11 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     else {
       if (args.p_status === 'perdido' && !args.p_reason) return Promise.resolve({ data: null, error: { code: '22023', message: 'motivo' } })
       const before = String(q.status)
+      // 0029: al reabrir un perdido se sueltan las marcas que ya están en otro presupuesto vigente.
+      if (before === 'perdido' && args.p_status !== 'perdido') {
+        fakeDb.quote_plan_entries = fakeDb.quote_plan_entries.filter((l) => l.quote_id !== q.id
+          || !fakeDb.quote_plan_entries.some((o) => o.entry_id === l.entry_id && o.quote_id !== q.id && fakeDb.quotes.find((x) => x.id === o.quote_id)?.status !== 'perdido'))
+      }
       q.status = args.p_status
       q.lost_reason = args.p_status === 'perdido' ? args.p_reason : null
       // 0024: al aceptarse (o pasar a tratamiento) se le aplica el saldo a favor.
@@ -887,10 +911,15 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
       const events = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
       const view = (e: Row) => ({ id: e.id, tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer, treatment_id: e.treatment_id ?? null, recorded_at: e.recorded_at, recorded_by: label(e.recorded_member) })
+      // 0029: el presupuesto vigente de cada marca del plan (id y folio).
+      const quoteOf = (e: Row) => {
+        const q = fakeDb.quote_plan_entries.map((l) => (l.entry_id === e.id ? fakeDb.quotes.find((x) => x.id === l.quote_id && x.status !== 'perdido') : undefined)).find(Boolean)
+        return q ? { id: q.id, folio: q.folio } : null
+      }
       return Promise.resolve({
         data: structuredClone({
           can_mark: canMark,
-          current: currentFrom(events).map(view),
+          current: currentFrom(events).map((e) => ({ ...view(e), quote: quoteOf(e) })),
           log: [...events].sort((a, b) => b.seq - a.seq).slice(0, 500).map((e) => ({ ...view(e), status: e.status, voided_at: e.voided_at ?? null, voided_by: label(e.voided_member), void_reason: e.void_reason ?? null })),
         }),
         error: null,

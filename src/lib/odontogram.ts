@@ -114,7 +114,8 @@ export function toothName(t: number): string {
 }
 
 // ── Estado ─────────────────────────────────────────────────────────────────────
-export type OdontogramMark = { id: string; tooth: number; surface: Surface | null; condition: Condition; layer: Layer; treatment_id: string | null; recorded_at: string; recorded_by: string | null }
+/** quote (HC-C2a): en qué presupuesto vigente está una marca del plan (solo id y folio). */
+export type OdontogramMark = { id: string; tooth: number; surface: Surface | null; condition: Condition; layer: Layer; treatment_id: string | null; recorded_at: string; recorded_by: string | null; quote?: { id: string; folio: number } | null }
 export type OdontogramEvent = OdontogramMark & { status: 'active' | 'done' | 'voided'; voided_at: string | null; voided_by: string | null; void_reason: string | null }
 
 export type ToothState = {

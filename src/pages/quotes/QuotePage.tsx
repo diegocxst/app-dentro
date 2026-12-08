@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { PaymentList } from '@/components/payments/PaymentList'
 import { NewPatientForm } from '@/components/patients/NewPatientForm'
@@ -17,11 +17,12 @@ import { getPatientBasics, getPatientName } from '@/data/agenda'
 import { fetchTreatments, type Treatment } from '@/data/catalog'
 import { setGuideTask } from '@/data/onboarding'
 import { listQuotePayments, type QuotePayment } from '@/data/payments'
-import { getQuote, markQuoteFollowup, saveQuote, setQuoteStatus, type QuoteCard, type QuoteItem } from '@/data/quotes'
+import { getQuote, markQuoteFollowup, saveQuote, setQuoteStatus, type QuoteCard, type QuoteItemWithPlan } from '@/data/quotes'
 import { useDoctors } from '@/hooks/useDoctors'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useQuotePdf } from '@/hooks/useQuotePdf'
+import { planItems, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
 import { downloadBlob } from '@/lib/quoteShare'
 import { rpcErrorMessage } from '@/lib/errors'
 import { isManager } from '@/lib/roles'
@@ -55,12 +56,21 @@ const plusDays = (n: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
-const toDraft = (i: QuoteItem): ItemDraft => ({ treatmentId: i.treatment_id, concept: i.concept, note: i.note, quantity: i.quantity, unitPrice: Number(i.unit_price) })
+const toDraft = (i: QuoteItemWithPlan): ItemDraft => ({
+  treatmentId: i.treatment_id,
+  concept: i.concept,
+  note: i.note,
+  quantity: i.quantity,
+  unitPrice: Number(i.unit_price),
+  ...(i.planEntries.length ? { planEntries: i.planEntries } : {}),
+})
+/** «Crear presupuesto con este plan» (HC-C2a) llega con el plan en el estado de la navegación. */
+type PlanState = { plan?: PlanGroup[] } | null
 
 /** P19 · Crear y editar presupuesto (/presupuestos/nuevo y /presupuestos/:id). */
 export function QuotePage() {
   const { id } = useParams()
-  const [data, setData] = useState<{ quote: QuoteCard; items: QuoteItem[] } | null | undefined>(id ? undefined : null)
+  const [data, setData] = useState<{ quote: QuoteCard; items: QuoteItemWithPlan[] } | null | undefined>(id ? undefined : null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
@@ -97,10 +107,11 @@ export function QuotePage() {
   return <QuoteEditor key={data ? `${data.quote.id}-${data.quote.updated_at}` : 'nuevo'} existing={data} onChanged={reload} />
 }
 
-function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; items: QuoteItem[] } | null; onChanged: () => void }) {
+function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; items: QuoteItemWithPlan[] } | null; onChanged: () => void }) {
   const { active, refresh } = useWorkspace()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const tenantId = active?.tenant_id ?? ''
   const isDoctor = isTreating(active?.role)
   const doctors = useDoctors(tenantId)
@@ -119,6 +130,9 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   const [title, setTitle] = useState(q?.title ?? '')
   const [initial] = useState(() => splitDiscount(existing ? existing.items.map(toDraft) : []))
   const [items, setItems] = useState<ItemDraft[]>(initial.items)
+  // HC-C2a: plan del odontograma; las partidas se arman cuando llega el catálogo (una sola vez).
+  const [plan] = useState(() => (existing ? null : ((location.state as PlanState)?.plan ?? null)))
+  const planApplied = useRef(false)
   const [discount, setDiscount] = useState<Discount | null>(initial.discount)
   const [installments, setInstallments] = useState(q?.installments ?? 0)
   const [downPayment, setDownPayment] = useState(q ? Number(q.down_payment) : 0)
@@ -126,7 +140,9 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   const [notes, setNotes] = useState(q?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const flash = useFlashNotice()
-  const [notice, setNotice] = useState<string | null>(flash)
+  const [notice, setNotice] = useState<string | null>(
+    flash ?? (plan?.length ? 'Armamos el presupuesto con el plan del odontograma. Revisa los tratamientos y precios antes de guardar.' : null),
+  )
   const [busy, setBusy] = useState(false)
   // M4-C: alta del paciente sin salir del presupuesto (lo capturado se conserva).
   const [newPatientName, setNewPatientName] = useState<string | null>(null)
@@ -140,14 +156,24 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   useEffect(() => {
     if (!tenantId) return
     let current = true
+    const fromPlan = (list: Treatment[]) => {
+      if (!plan?.length || planApplied.current) return
+      planApplied.current = true
+      setItems(planItems(plan, list))
+    }
     fetchTreatments(tenantId).then(
-      (t) => current && setTreatments(t.filter((x) => x.is_active)),
-      () => undefined,
+      (t) => {
+        if (!current) return
+        const list = t.filter((x) => x.is_active)
+        setTreatments(list)
+        fromPlan(list)
+      },
+      () => current && fromPlan([]),
     )
     return () => {
       current = false
     }
-  }, [tenantId])
+  }, [tenantId, plan])
 
   const presetPatient = q ? null : params.get('paciente')
   useEffect(() => {
@@ -202,6 +228,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   const total = Math.round((subtotal - off) * 100) / 100
   const doctorName = doctors.find((d) => d.id === doctorId)?.name ?? ''
   const setItem = (i: number, patch: Partial<ItemDraft>) => setItems((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const fromOdontogram = items.some((x) => x.planEntries?.length)
   const addTreatment = (tid: string) => {
     const t = treatments.find((x) => x.id === tid)
     if (t) setItems((l) => [...l, { treatmentId: t.id, concept: t.name, note: '', quantity: 1, unitPrice: Number(t.price_mxn) }])
@@ -214,6 +241,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     if (!patient) return setError('Elige al paciente.')
     if (items.length === 0) return setError('Agrega al menos un tratamiento.')
     if (items.some((x) => !x.concept.trim())) return setError('Cada partida necesita un concepto.')
+    if (items.some((x) => x.planEntries?.length && !x.treatmentId)) return setError('Elige el tratamiento de cada pieza del odontograma.')
     if (items.some((x) => !Number.isFinite(x.unitPrice) || x.unitPrice < 0 || !Number.isInteger(x.quantity) || x.quantity < 1)) return setError('Revisa cantidades y precios.')
     const discountProblem = discountError(subtotal, discount)
     if (discountProblem) return setError(discountProblem)
@@ -299,7 +327,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
                       {patient.name || 'Cargando…'}
                     </Link>
                   </span>
-                  {!q && (
+                  {!q && !fromOdontogram && (
                     <button type="button" onClick={() => setPatient(null)} className="min-h-11 text-ui font-semibold text-violet">
                       Cambiar
                     </button>
@@ -338,6 +366,19 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
               {items.map((it, i) => (
                 <li key={i} className="grid grid-cols-[1fr_auto] gap-2 border-b border-border pb-3 sm:grid-cols-[1fr_72px_120px_100px_auto] sm:items-end">
                   <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+                    {it.planEntries?.length ? (
+                      <Select
+                        label={`Tratamiento ${i + 1} · del odontograma`}
+                        options={treatments.map((t) => ({ value: t.id, label: `${t.name} · ${money(Number(t.price_mxn))}` }))}
+                        placeholder={treatments.length ? 'Elige el tratamiento' : 'Tu catálogo está vacío'}
+                        value={it.treatmentId ?? ''}
+                        disabled={!editable}
+                        onChange={(e) => {
+                          const t = treatments.find((x) => x.id === e.target.value)
+                          if (t) setItems((list) => list.map((x, j) => (j === i ? withTreatment(x, t) : x)))
+                        }}
+                      />
+                    ) : null}
                     <Input label={`Concepto ${i + 1}`} value={it.concept} maxLength={160} disabled={!editable} onChange={(e) => setItem(i, { concept: e.target.value })} />
                     <input
                       aria-label={`Nota del concepto ${i + 1}`}
@@ -463,7 +504,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
 }
 
 /** Descargar el PDF con la marca de la clínica y abrir el envío por WhatsApp (P20). */
-function PdfActions({ quote, items }: { quote: QuoteCard; items: QuoteItem[] }) {
+function PdfActions({ quote, items }: { quote: QuoteCard; items: QuoteItemWithPlan[] }) {
   const { build } = useQuotePdf(quote, items)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
