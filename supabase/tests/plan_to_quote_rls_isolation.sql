@@ -172,7 +172,8 @@ select pg_temp.login_as('doctor_a');
 select public.void_odontogram_entry(pg_temp.v('e21'), 'Error de captura');
 select pg_temp.logout();
 select pg_temp.bad('doctor_a', null, 'p1', '[' || pg_temp.item('Anulada', 'e21') || ']', '22023', 'una marca anulada no se presupuesta');
-select pg_temp.assert_true((select count(*) = 3 from public.quote_plan_entries), 'los intentos fallidos no dejan ligas');
+-- Solo las clínicas de prueba: en el proyecto real ya hay ligas de otras clínicas.
+select pg_temp.assert_true((select count(*) = 3 from public.quote_plan_entries where tenant_id in (pg_temp.v('a'), pg_temp.v('b'))), 'los intentos fallidos no dejan ligas');
 
 -- ------------------------------------------------------------- editar ----
 -- Editar el mismo presupuesto vuelve a ligar sus marcas (no choca consigo mismo) y suelta las quitadas.

@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0030 (periodonto e historial por fecha) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0029 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0030 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1587,6 +1586,71 @@ export type Database = {
             columns: ["tenant_id", "quote_id"]
             isOneToOne: false
             referencedRelation: "quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      perio_entries: {
+        Row: {
+          bleeding: boolean
+          id: string
+          mobility: number
+          patient_id: string
+          probing_max_mm: number
+          recorded_at: string
+          recorded_by: string | null
+          recorded_member: string | null
+          seq: number
+          tenant_id: string
+          tooth: number
+        }
+        ComputedFields: never
+        Insert: {
+          bleeding: boolean
+          id?: string
+          mobility: number
+          patient_id: string
+          probing_max_mm: number
+          recorded_at?: string
+          recorded_by?: string | null
+          recorded_member?: string | null
+          seq?: never
+          tenant_id: string
+          tooth: number
+        }
+        Update: {
+          bleeding?: boolean
+          id?: string
+          mobility?: number
+          patient_id?: string
+          probing_max_mm?: number
+          recorded_at?: string
+          recorded_by?: string | null
+          recorded_member?: string | null
+          seq?: never
+          tenant_id?: string
+          tooth?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perio_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perio_entries_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "perio_entries_tenant_id_recorded_member_fkey"
+            columns: ["tenant_id", "recorded_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
