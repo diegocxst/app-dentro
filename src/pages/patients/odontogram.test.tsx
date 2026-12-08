@@ -133,11 +133,27 @@ describe('HC-C1 · solo consulta', () => {
     expect(screen.getAllByRole('img', { name: '46 Distal' }).length).toBeGreaterThan(0)
   })
 
-  it('en el celular es solo de consulta aunque sea doctor', async () => {
+  it('en el celular se marca en el panel: tocar la pieza la elige y no marca', async () => {
     seed()
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('min-width: 768px'), media: q, addEventListener: () => {}, removeEventListener: () => {} }))
-    await openOdontogram('doctor')
-    expect(screen.getByText(/En el celular el odontograma es solo de consulta/)).toBeInTheDocument()
+    const user = await openOdontogram('doctor')
+    expect(screen.getByText(/toca la pieza y marca en el círculo grande/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Condición a marcar' })).toBeInTheDocument()
+    // En las arcadas las superficies no son botones: desplazarlas no marca nada.
+    expect(screen.queryByRole('button', { name: '46 Distal' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ver la pieza 46' }))
+    const panel = screen.getByRole('region', { name: 'Pieza seleccionada' })
+    expect(within(panel).getByText('Herramienta: Caries · Hallazgos')).toBeInTheDocument()
+    expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'record_odontogram_entries')).toBe(false)
+    await user.click(within(panel).getByRole('button', { name: '46 Distal' }))
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('record_odontogram_entries', { p_patient: 'p-1', p_entries: [{ tooth: 46, condition: 'caries', layer: 'finding', surface: 'D' }] })
+  })
+
+  it('recepción en el celular solo consulta', async () => {
+    seed()
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('min-width: 768px'), media: q, addEventListener: () => {}, removeEventListener: () => {} }))
+    await openOdontogram('reception')
+    expect(screen.queryByText(/toca la pieza y marca/)).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Condición a marcar' })).not.toBeInTheDocument()
   })
 })

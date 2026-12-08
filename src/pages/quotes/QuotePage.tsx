@@ -22,7 +22,7 @@ import { useDoctors } from '@/hooks/useDoctors'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useQuotePdf } from '@/hooks/useQuotePdf'
-import { planItems, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
+import { asCustom, planItems, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
 import { downloadBlob } from '@/lib/quoteShare'
 import { rpcErrorMessage } from '@/lib/errors'
 import { isManager } from '@/lib/roles'
@@ -62,8 +62,10 @@ const toDraft = (i: QuoteItemWithPlan): ItemDraft => ({
   note: i.note,
   quantity: i.quantity,
   unitPrice: Number(i.unit_price),
-  ...(i.planEntries.length ? { planEntries: i.planEntries } : {}),
+  ...(i.planEntries.length ? { planEntries: i.planEntries, ...(i.treatment_id ? {} : { custom: true }) } : {}),
 })
+/** Valor del selector para un tratamiento fuera del catálogo (no es un id). */
+const OTHER_TREATMENT = 'otro'
 /** «Crear presupuesto con este plan» (HC-C2a) llega con el plan en el estado de la navegación. */
 type PlanState = { plan?: PlanGroup[] } | null
 
@@ -241,7 +243,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     if (!patient) return setError('Elige al paciente.')
     if (items.length === 0) return setError('Agrega al menos un tratamiento.')
     if (items.some((x) => !x.concept.trim())) return setError('Cada partida necesita un concepto.')
-    if (items.some((x) => x.planEntries?.length && !x.treatmentId)) return setError('Elige el tratamiento de cada pieza del odontograma.')
+    if (items.some((x) => x.planEntries?.length && !x.treatmentId && !x.custom)) return setError('Elige el tratamiento de cada pieza del odontograma.')
     if (items.some((x) => !Number.isFinite(x.unitPrice) || x.unitPrice < 0 || !Number.isInteger(x.quantity) || x.quantity < 1)) return setError('Revisa cantidades y precios.')
     const discountProblem = discountError(subtotal, discount)
     if (discountProblem) return setError(discountProblem)
@@ -369,16 +371,21 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
                     {it.planEntries?.length ? (
                       <Select
                         label={`Tratamiento ${i + 1} · del odontograma`}
-                        options={treatments.map((t) => ({ value: t.id, label: `${t.name} · ${money(Number(t.price_mxn))}` }))}
-                        placeholder={treatments.length ? 'Elige el tratamiento' : 'Tu catálogo está vacío'}
-                        value={it.treatmentId ?? ''}
+                        options={[
+                          ...treatments.map((t) => ({ value: t.id, label: `${t.name} · ${money(Number(t.price_mxn))}` })),
+                          { value: OTHER_TREATMENT, label: 'Otro, no está en el catálogo' },
+                        ]}
+                        placeholder="Elige el tratamiento"
+                        value={it.custom ? OTHER_TREATMENT : (it.treatmentId ?? '')}
                         disabled={!editable}
                         onChange={(e) => {
+                          if (e.target.value === OTHER_TREATMENT) return setItems((list) => list.map((x, j) => (j === i ? asCustom(x) : x)))
                           const t = treatments.find((x) => x.id === e.target.value)
                           if (t) setItems((list) => list.map((x, j) => (j === i ? withTreatment(x, t) : x)))
                         }}
                       />
                     ) : null}
+                    {it.custom && editable && <span className="text-caption text-ink-muted">Escribe el nombre del tratamiento y su precio. No se agrega a tu catálogo.</span>}
                     <Input label={`Concepto ${i + 1}`} value={it.concept} maxLength={160} disabled={!editable} onChange={(e) => setItem(i, { concept: e.target.value })} />
                     <input
                       aria-label={`Nota del concepto ${i + 1}`}

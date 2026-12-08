@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { OdontogramMark } from '@/lib/odontogram'
-import { planGroups, planItems, suggestTreatment, withTreatment } from '@/lib/odontogramPlan'
+import { asCustom, planGroups, planItems, suggestTreatment, withTreatment } from '@/lib/odontogramPlan'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -62,6 +62,12 @@ describe('HC-C2a · reglas del plan', () => {
     expect(a).toEqual({ treatmentId: 't', concept: 'Resina compuesta · 16 OM', note: '', quantity: 1, unitPrice: 1200, planEntries: ['x', 'y'] })
     expect(b).toMatchObject({ treatmentId: null, concept: 'Corona · 46', unitPrice: 0, planEntries: ['z'] })
     expect(withTreatment(b!, { id: 'c', name: 'Corona de zirconia', price_mxn: 6000 })).toMatchObject({ treatmentId: 'c', concept: 'Corona de zirconia · 46', unitPrice: 6000, planEntries: ['z'] })
+  })
+
+  it('fuera del catálogo: sin tratamiento, «Tratamiento · pieza» en $0 y conserva las marcas', () => {
+    expect(asCustom({ treatmentId: 't', concept: 'Resina compuesta · 16 OM', note: '', quantity: 1, unitPrice: 1200, planEntries: ['x'] })).toEqual({
+      treatmentId: null, concept: 'Tratamiento · 16 OM', note: '', quantity: 1, unitPrice: 0, planEntries: ['x'], custom: true,
+    })
   })
 })
 
@@ -126,6 +132,48 @@ describe('HC-C2a · plan → presupuesto', () => {
     await waitFor(() => expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_quote')).toBe(true))
     const args = fakeSupabase.rpc.mock.calls.find(([fn]) => fn === 'save_quote')![1] as { p_items: { plan_entries?: string[] }[] }
     expect(args.p_items[0]!.plan_entries).toEqual(['od-1', 'od-2'])
+  })
+
+  it('un tratamiento que no está en el catálogo se escribe a mano y se guarda ligado al plan', async () => {
+    seed()
+    const user = await openOdontogram('doctor')
+    await user.click(within(screen.getByRole('region', { name: 'Plan' })).getByRole('button', { name: 'Crear presupuesto con este plan' }))
+    await screen.findByDisplayValue('Ausente · 21')
+    await user.selectOptions(screen.getByLabelText('Tratamiento 2 · del odontograma'), 'otro')
+    expect(screen.getByText(/Escribe el nombre del tratamiento y su precio/)).toBeInTheDocument()
+    const concept = screen.getByDisplayValue('Tratamiento · 21')
+    await user.clear(concept)
+    await user.type(concept, 'Puente Maryland · 21')
+    const price = screen.getAllByLabelText('Precio')[1]!
+    await user.clear(price)
+    await user.type(price, '3500')
+    await user.click(screen.getByRole('button', { name: 'Guardar presupuesto' }))
+    await waitFor(() => expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_quote')).toBe(true))
+    const args = fakeSupabase.rpc.mock.calls.find(([fn]) => fn === 'save_quote')![1] as { p_items: unknown[] }
+    expect(args.p_items[1]).toEqual({ concept: 'Puente Maryland · 21', note: '', quantity: 1, unit_price: 3500, plan_entries: ['od-5'] })
+  })
+
+  it('al editar, la partida fuera del catálogo sigue como «Otro» y se puede guardar', async () => {
+    seed()
+    fakeDb.quotes.push({ id: 'q-2', tenant_id: TENANT_ID, folio: 13, patient_id: 'p-1', doctor_id: ME, attended_by: ME, status: 'borrador', title: 'Plan', total: 3500, down_payment: 0, installments: 0,
+      valid_until: '2026-12-31', notes: null, lost_reason: null, sent_at: null, last_followup_at: null, status_changed_at: '2026-12-07T12:00:00Z', created_by: 'u-1', created_at: '2026-12-07T12:00:00Z', updated_at: '2026-12-07T12:00:00Z' })
+    fakeDb.quote_items.push({ id: 'q-2-0', tenant_id: TENANT_ID, quote_id: 'q-2', position: 0, treatment_id: null, concept: 'Puente Maryland · 21', note: '', quantity: 1, unit_price: 3500 })
+    fakeDb.quote_plan_entries.push({ tenant_id: TENANT_ID, quote_id: 'q-2', quote_item_id: 'q-2-0', entry_id: 'od-5' })
+    const user = userEvent.setup()
+    await renderApp('/presupuestos/q-2', { role: 'doctor' })
+    expect(await screen.findByLabelText('Tratamiento 1 · del odontograma')).toHaveValue('otro')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_quote')).toBe(true))
+  })
+
+  it('en el panel, el plan sin presupuesto se distingue del que ya está en uno', async () => {
+    seed()
+    const user = await openOdontogram('doctor')
+    await user.click(screen.getByRole('button', { name: 'Ver la pieza 16' }))
+    const panel = screen.getByRole('region', { name: 'Pieza seleccionada' })
+    const pending = within(panel).getAllByText(/Plan · Sin presupuesto/)
+    expect(pending).toHaveLength(2)
+    expect(pending[0]).toHaveClass('text-orange-text')
   })
 
   it('un presupuesto perdido libera sus marcas', async () => {

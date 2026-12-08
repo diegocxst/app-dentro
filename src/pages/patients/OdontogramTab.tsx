@@ -37,8 +37,10 @@ type Tool = Condition | 'quitar'
 
 /**
  * Odontograma (M7-B · HC-C1): hallazgos y plan por pieza y superficie (FDI). Marcan los
- * doctores, la dueña y el pasante; recepción y administración lo ven. En el celular es solo
- * de consulta (O3). Quitar una marca la anula con motivo y queda en el historial.
+ * doctores, la dueña y el pasante; recepción y administración lo ven. En el celular también se
+ * marca (cambio a O3 del 2026-12-08): se toca la pieza y se marca en el círculo grande del panel,
+ * para no marcar sin querer al desplazar las arcadas. Quitar una marca la anula con motivo y
+ * queda en el historial.
  */
 export function OdontogramTab({ patientId, canWrite }: { patientId: string; canWrite: boolean }) {
   const [data, setData] = useState<Odontogram | null>(null)
@@ -73,7 +75,7 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
 
   if (failed) return <LoadError title="No pudimos abrir el odontograma" onRetry={reload} />
   if (!data) return <Skeleton className="h-80 w-full" label="Abriendo el odontograma" />
-  const editable = data.can_mark && canWrite && wide
+  const editable = data.can_mark && canWrite
 
   const record = async (tooth: number, surface: Surface | null, condition: Condition) => {
     setBusy(true)
@@ -108,7 +110,7 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
 
   return (
     <div className="flex flex-col gap-4">
-      {!wide && <Alert tone="info">En el celular el odontograma es solo de consulta. Para marcar, ábrelo en una computadora o tableta.</Alert>}
+      {!wide && editable && <Alert tone="info">En el celular, elige la herramienta, toca la pieza y marca en el círculo grande de abajo.</Alert>}
       {data.can_mark === false && <p className="m-0 text-caption text-ink-muted">Lo marcan los doctores, la dueña o el dueño y el pasante. Tú puedes consultarlo.</p>}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -162,10 +164,11 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
                       const st = toothState(data.current, t)
                       const whole = st.whole.finding ?? st.whole.plan
                       return (
+                        // En el celular toda la pieza la selecciona (el número es el botón accesible).
                         <div key={t} className={cn('flex flex-col items-center gap-0.5 rounded-sm px-0.5 py-1', i === arch.teeth.length / 2 && 'ml-4', selected === t && 'bg-lavender ring-2 ring-violet ring-inset')}
-                          style={{ flexDirection: arch.upper ? 'column' : 'column-reverse' }}>
+                          style={{ flexDirection: arch.upper ? 'column' : 'column-reverse' }} {...(wide ? {} : { onClick: () => setSelected(t) })}>
                           <ToothSilhouette tooth={t} state={st} />
-                          <SurfaceCircle tooth={t} state={st} size={isTemporary(t) ? 32 : 38} {...(editable ? { onSurface: (s: Surface) => onSurface(t, s) } : {})} />
+                          <SurfaceCircle tooth={t} state={st} size={isTemporary(t) ? 32 : 38} {...(editable && wide ? { onSurface: (s: Surface) => onSurface(t, s) } : {})} />
                           <button type="button" onClick={() => setSelected(t)} aria-label={`Ver la pieza ${t}`} className="min-h-6 text-caption font-semibold text-ink">
                             {t}
                           </button>
@@ -202,6 +205,8 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
           tooth={selected}
           editable={editable}
           busy={busy}
+          compact={!wide}
+          toolLabel={editable ? (tool === 'quitar' ? 'Quitar' : `${CONDITIONS[tool].label} · ${layer === 'plan' ? 'Plan' : 'Hallazgos'}`) : null}
           onSurface={(s) => selected !== null && onSurface(selected, s)}
           onHealthy={() => selected !== null && void record(selected, null, 'sano')}
           onVoid={setVoiding}
@@ -287,6 +292,8 @@ function ToothPanel({
   tooth,
   editable,
   busy,
+  compact,
+  toolLabel,
   onSurface,
   onHealthy,
   onVoid,
@@ -295,10 +302,17 @@ function ToothPanel({
   tooth: number | null
   editable: boolean
   busy: boolean
+  /** Celular: al elegir una pieza, el panel (debajo de las arcadas) se lleva a la vista. */
+  compact: boolean
+  toolLabel: string | null
   onSurface: (s: Surface) => void
   onHealthy: () => void
   onVoid: (m: OdontogramMark) => void
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (compact && tooth !== null) ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [compact, tooth])
   if (tooth === null) {
     return (
       <Card as="section" aria-label="Pieza seleccionada" className="flex flex-col gap-2 self-start">
@@ -311,12 +325,14 @@ function ToothPanel({
   const marks = data.current.filter((m) => m.tooth === tooth)
   const history = data.log.filter((e) => e.tooth === tooth).slice(0, 20)
   return (
+    <div ref={ref} className="scroll-mt-24">
     <Card as="section" aria-label="Pieza seleccionada" className="flex flex-col gap-3 self-start">
       <div className="flex flex-col gap-0.5">
         <span className="text-label tracking-[0.06em] text-ink-muted uppercase">Pieza seleccionada</span>
         <h2 className="m-0 text-subtitle">
           {tooth} · {toothName(tooth)}
         </h2>
+        {compact && toolLabel && <span className="text-caption font-semibold text-violet">Herramienta: {toolLabel}</span>}
       </div>
       <div className="flex items-center justify-center gap-4">
         <ToothSilhouette tooth={tooth} state={st} width={64} />
@@ -332,10 +348,11 @@ function ToothPanel({
                 <span className="font-semibold">
                   {CONDITIONS[m.condition].label} · {m.surface ? SURFACE_NAMES[m.surface] : 'pieza completa'}
                 </span>
-                <span className={cn('text-caption', m.layer === 'plan' ? 'text-violet' : 'text-ink-muted')}>
-                  {LAYER_LABEL[m.layer]} · {dateTimeFmt.format(new Date(m.recorded_at))}
+                {/* Plan en presupuesto (violeta) y plan sin presupuesto (naranja): también lo dice el texto. */}
+                <span className={cn('text-caption', m.layer !== 'plan' ? 'text-ink-muted' : m.quote ? 'text-violet' : 'text-orange-text')}>
+                  {LAYER_LABEL[m.layer]}
+                  {m.layer === 'plan' ? (m.quote ? ` · En presupuesto ${folioLabel(m.quote.folio)}` : ' · Sin presupuesto') : ''} · {dateTimeFmt.format(new Date(m.recorded_at))}
                   {m.recorded_by ? ` · ${m.recorded_by}` : ''}
-                  {m.quote ? ` · En presupuesto ${folioLabel(m.quote.folio)}` : ''}
                 </span>
               </span>
               {editable && (
@@ -370,6 +387,7 @@ function ToothPanel({
         ))}
       </div>
     </Card>
+    </div>
   )
 }
 

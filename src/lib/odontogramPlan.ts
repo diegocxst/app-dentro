@@ -82,5 +82,15 @@ export function planItems(groups: readonly PlanGroup[], treatments: readonly { i
 export function withTreatment(item: ItemDraft, t: { id: string; name: string; price_mxn: number | string }): ItemDraft {
   const at = item.concept.indexOf(' · ')
   const place = at >= 0 ? item.concept.slice(at) : ''
-  return { ...item, treatmentId: t.id, concept: `${t.name}${place}`.slice(0, 160), unitPrice: Number(t.price_mxn) }
+  return { ...item, treatmentId: t.id, concept: `${t.name}${place}`.slice(0, 160), unitPrice: Number(t.price_mxn), custom: false }
+}
+
+/**
+ * Tratamiento que no está en el catálogo: la partida queda sin tratamiento, con «Tratamiento · 16 OM»
+ * para que escriban el nombre y el precio en $0. Se guarda igual (concepto libre ligado al plan).
+ */
+export function asCustom(item: ItemDraft): ItemDraft {
+  const at = item.concept.indexOf(' · ')
+  const place = at >= 0 ? item.concept.slice(at) : ''
+  return { ...item, treatmentId: null, concept: `Tratamiento${place}`.slice(0, 160), unitPrice: 0, custom: true }
 }

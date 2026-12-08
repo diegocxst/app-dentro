@@ -33,7 +33,7 @@ Maqueta: `docs/diseno/pantallas/Odontograma.dc.html` (también en el lienzo de d
 
 ### Dispositivos
 - **Escritorio y tablet:** edición completa (es donde el doctor trabaja en el sillón).
-- **Móvil:** solo consulta (arcadas con desplazamiento horizontal + panel de pieza). Propuesta O3.
+- **Móvil:** se marca en el panel de la pieza (tocar la pieza en las arcadas solo la elige). O3 cambió el 2026-12-08; antes era solo consulta.
 
 ## 3. Modelo de datos (ajusta §6 de `historia-clinica.md`)
 **Registro de eventos, no estado mutable.** Nunca se sobrescribe una marca: se agrega una nueva o se anula con motivo.
@@ -82,7 +82,7 @@ Maqueta: `docs/diseno/pantallas/Odontograma.dc.html` (también en el lienzo de d
 |---|---|---|
 | O1 | Catálogo de condiciones | **Fijo en el MVP** (12 condiciones de §2); personalizable en Fase 2 |
 | O2 | Precio del plan | **Ligado al catálogo de tratamientos (M10)**; editable en el presupuesto |
-| O3 | Móvil | **Solo consulta**; edición en escritorio y tablet |
+| O3 | Móvil | ~~Solo consulta~~ → **se marca en el panel de la pieza** (cambio del 2026-12-08, ver `docs/decisiones.md`) |
 | O4 | Orden | **HC-A → HC-C → HC-B → HC-D**: el odontograma con «Crear presupuesto» da valor comercial antes que las firmas y el PDF |
 
 ## 7. Revisión contra `CLAUDE.md` (2026-11-30)
