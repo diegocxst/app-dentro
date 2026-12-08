@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0029 (plan → presupuesto) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0028 · 2026-11-30. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0029 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -25,6 +24,7 @@ export type Database = {
           source: Database["public"]["Enums"]["consent_source"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           id?: never
@@ -69,6 +69,7 @@ export type Database = {
           treatment_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           cancel_reason?: string | null
@@ -176,6 +177,7 @@ export type Database = {
           status: Database["public"]["Enums"]["arco_status"]
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           created_at?: string
@@ -223,17 +225,18 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           entity: string
           entity_id: string | null
           id: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity: string
           entity_id?: string | null
           id?: never
@@ -243,7 +246,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity?: string
           entity_id?: string | null
           id?: never
@@ -266,18 +269,19 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           tenant_id: string
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           created_at?: string
           id?: string
           is_active?: boolean
           name: string
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           tenant_id: string
           timezone?: string
           updated_at?: string
@@ -288,7 +292,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           tenant_id?: string
           timezone?: string
           updated_at?: string
@@ -313,6 +317,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -352,7 +357,7 @@ export type Database = {
         Row: {
           captured_by: string | null
           captured_member: string | null
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           patient_id: string
@@ -362,10 +367,11 @@ export type Database = {
           validated_member: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           captured_by?: string | null
           captured_member?: string | null
-          content: Json
+          content: NonNullable<Json>
           created_at?: string
           id?: string
           patient_id: string
@@ -378,7 +384,7 @@ export type Database = {
         Update: {
           captured_by?: string | null
           captured_member?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           patient_id?: string
@@ -438,6 +444,7 @@ export type Database = {
           treatment_id: string | null
           voided_at: string | null
         }
+        ComputedFields: never
         Insert: {
           allocation_id: string
           amount: number
@@ -540,6 +547,7 @@ export type Database = {
           tenant_id: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           commissions: number
           doctor_id: string
@@ -595,6 +603,7 @@ export type Database = {
           started_at: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           ended_at?: string | null
@@ -646,6 +655,7 @@ export type Database = {
           treatment_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -703,6 +713,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           calendar_color?: string | null
           created_at?: string
@@ -749,6 +760,7 @@ export type Database = {
           id: number
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -791,6 +803,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -850,6 +863,7 @@ export type Database = {
           tenant_id: string
           to_status: Database["public"]["Enums"]["lead_status"] | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           body?: string | null
@@ -902,6 +916,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           converted_patient_id?: string | null
@@ -971,6 +986,7 @@ export type Database = {
           membership_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1011,6 +1027,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -1061,6 +1078,7 @@ export type Database = {
           voided_at: string | null
           voided_member: string | null
         }
+        ComputedFields: never
         Insert: {
           condition: string
           evolution_note_id?: string | null
@@ -1146,6 +1164,7 @@ export type Database = {
           patient_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -1189,6 +1208,7 @@ export type Database = {
           recorded_by: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           method: Database["public"]["Enums"]["consent_method"]
@@ -1232,6 +1252,7 @@ export type Database = {
           tenant_id: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -1279,6 +1300,7 @@ export type Database = {
           patient_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body: string
@@ -1332,6 +1354,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           archived_at?: string | null
@@ -1415,6 +1438,7 @@ export type Database = {
           tenant_id: string
           voided_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           applied_at?: string
@@ -1498,6 +1522,7 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1576,6 +1601,7 @@ export type Database = {
           url_path: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1608,6 +1634,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -1640,6 +1667,7 @@ export type Database = {
           treatment_id: string | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           concept: string
           id?: string
@@ -1687,6 +1715,7 @@ export type Database = {
           quote_item_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_id: string
@@ -1701,7 +1730,36 @@ export type Database = {
           quote_item_id?: string
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quote_plan_entries_tenant_id_entry_id_fkey"
+            columns: ["tenant_id", "entry_id"]
+            isOneToOne: false
+            referencedRelation: "odontogram_entries"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "quote_plan_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_plan_entries_tenant_id_quote_id_fkey"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "quote_plan_entries_tenant_id_quote_item_id_fkey"
+            columns: ["tenant_id", "quote_item_id"]
+            isOneToOne: false
+            referencedRelation: "quote_items"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
       }
       quotes: {
         Row: {
@@ -1726,6 +1784,7 @@ export type Database = {
           updated_at: string
           valid_until: string
         }
+        ComputedFields: never
         Insert: {
           attended_by?: string | null
           created_at?: string
@@ -1812,7 +1871,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
-          onboarding_state: Json
+          onboarding_state: NonNullable<Json>
           owner_display_name: string
           owner_title: string
           patient_notice_version: string
@@ -1824,6 +1883,7 @@ export type Database = {
           updated_at: string
           whatsapp_e164: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_color?: string
           city?: string
@@ -1834,7 +1894,7 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path?: string | null
-          onboarding_state?: Json
+          onboarding_state?: NonNullable<Json>
           owner_display_name?: string
           owner_title?: string
           patient_notice_version?: string
@@ -1856,7 +1916,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["tenant_kind"]
           logo_path?: string | null
-          onboarding_state?: Json
+          onboarding_state?: NonNullable<Json>
           owner_display_name?: string
           owner_title?: string
           patient_notice_version?: string
@@ -1882,6 +1942,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1919,7 +1980,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      accept_my_invitations: { Args: never; Returns: number }
+      accept_my_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       accept_privacy_notice: {
         Args: {
           p_source?: Database["public"]["Enums"]["consent_source"]
@@ -1976,7 +2040,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
-          onboarding_state: Json
+          onboarding_state: NonNullable<Json>
           owner_display_name: string
           owner_title: string
           patient_notice_version: string
@@ -1995,7 +2059,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      am_i_platform_admin: { Args: never; Returns: boolean }
+      am_i_platform_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       appointment_alert_flags: {
         Args: { p_patients: string[] }
         Returns: {
@@ -2137,7 +2204,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           tenant_id: string
           timezone: string
           updated_at: string
@@ -2363,7 +2430,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
-          onboarding_state: Json
+          onboarding_state: NonNullable<Json>
           owner_display_name: string
           owner_title: string
           patient_notice_version: string
@@ -2727,7 +2794,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           tenant_id: string
           timezone: string
           updated_at: string
@@ -2747,7 +2814,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           tenant_id: string
           timezone: string
           updated_at: string
@@ -2771,7 +2838,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
-          onboarding_state: Json
+          onboarding_state: NonNullable<Json>
           owner_display_name: string
           owner_title: string
           patient_notice_version: string
@@ -3119,7 +3186,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           tenant_id: string
           timezone: string
           updated_at: string
@@ -3315,7 +3382,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
-          onboarding_state: Json
+          onboarding_state: NonNullable<Json>
           owner_display_name: string
           owner_title: string
           patient_notice_version: string
