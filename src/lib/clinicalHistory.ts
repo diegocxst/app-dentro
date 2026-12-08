@@ -130,18 +130,29 @@ export function allSystemsClear(content: HistoryContent): HistoryContent {
 // ── Validación (igual que private.require_history_complete) ───────────────────
 export type IdentityForCheck = { birth_date: string | null; sex: PatientSex | null; phone_e164: string | null; guardian_name: string | null; guardian_relationship: string | null; guardian_phone: string | null }
 
-/** Lo que falta para validar (vacío = se puede validar). */
-export function missingForValidation(content: HistoryContent, p: IdentityForCheck, today = new Date()): string[] {
-  const missing: string[] = []
-  if (!String(getIn(content, ['motivo', 'texto']) ?? '').trim()) missing.push('Motivo de consulta')
-  if (tri(getIn(content, ['farmacos', 'anticoagulantes'])) === undefined) missing.push('¿Toma anticoagulantes o bifosfonatos?')
-  if (tri(getIn(content, ['farmacos', 'anestesia', 'si'])) === undefined) missing.push('¿Reacciones a anestésicos locales?')
-  if (!p.birth_date) missing.push('Fecha de nacimiento')
-  if (!p.sex) missing.push('Sexo')
-  if (!p.phone_e164) missing.push('Teléfono')
-  if (isMinor(p.birth_date, today) && (!p.guardian_name || !p.guardian_relationship || !p.guardian_phone)) missing.push('Datos del tutor')
+/** Campo que falta para validar: se marca en la pantalla. */
+export type MissingKey = 'motivo' | 'anticoagulantes' | 'anestesia' | 'nacimiento' | 'sexo' | 'telefono' | 'tutor'
+
+/** Lo que falta para validar, con el campo de cada cosa (vacío = se puede validar). */
+export function missingFields(content: HistoryContent, p: IdentityForCheck, today = new Date()): { key: MissingKey; label: string }[] {
+  const missing: { key: MissingKey; label: string }[] = []
+  if (!String(getIn(content, ['motivo', 'texto']) ?? '').trim()) missing.push({ key: 'motivo', label: 'Motivo de consulta' })
+  if (tri(getIn(content, ['farmacos', 'anticoagulantes'])) === undefined) missing.push({ key: 'anticoagulantes', label: '¿Toma anticoagulantes o bifosfonatos?' })
+  if (tri(getIn(content, ['farmacos', 'anestesia', 'si'])) === undefined) missing.push({ key: 'anestesia', label: '¿Reacciones a anestésicos locales?' })
+  if (!p.birth_date) missing.push({ key: 'nacimiento', label: 'Fecha de nacimiento' })
+  if (!p.sex) missing.push({ key: 'sexo', label: 'Sexo' })
+  if (!p.phone_e164) missing.push({ key: 'telefono', label: 'Teléfono' })
+  if (isMinor(p.birth_date, today) && (!p.guardian_name || !p.guardian_relationship || !p.guardian_phone)) missing.push({ key: 'tutor', label: 'Datos del tutor' })
   return missing
 }
+
+/** Lo que falta para validar (vacío = se puede validar). */
+export function missingForValidation(content: HistoryContent, p: IdentityForCheck, today = new Date()): string[] {
+  return missingFields(content, p, today).map((m) => m.label)
+}
+
+/** «Para validar falta: Motivo de consulta, Sexo.» */
+export const missingMessage = (labels: readonly string[]) => `Para validar falta: ${labels.join(', ')}.`
 
 // ── Alertas (igual que private.history_alerts) ─────────────────────────────────
 export type MedicalAlert = { kind: string; label: string }

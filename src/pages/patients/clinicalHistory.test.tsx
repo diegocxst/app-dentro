@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { alertsFrom, getIn, isMinor, missingForValidation, recordLabel, setIn, showsGineco } from '@/lib/clinicalHistory'
+import { alertsFrom, getIn, isMinor, missingFields, missingForValidation, recordLabel, setIn, showsGineco } from '@/lib/clinicalHistory'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -117,6 +117,48 @@ describe('HC-A1 · precaptura y validación', () => {
     expect(await screen.findByText('Validada')).toBeInTheDocument()
   })
 
+  it('lo que falta trae el campo que se marca', () => {
+    expect(missingFields({}, { birth_date: null, sex: null, phone_e164: null, guardian_name: null, guardian_relationship: null, guardian_phone: null }, TODAY).map((m) => m.key)).toEqual([
+      'motivo', 'anticoagulantes', 'anestesia', 'nacimiento', 'sexo', 'telefono',
+    ])
+  })
+
+  it('al intentar validar con faltantes: «Para validar falta» y los campos quedan marcados hasta llenarlos', async () => {
+    seed({ sex: null, phone_e164: null })
+    const user = await openHistory('doctor')
+    const form = screen.getByRole('form', { name: 'Antecedentes' })
+    const motivo = within(form).getByLabelText('Qué le pasa al paciente (obligatorio)')
+    expect(motivo).not.toHaveAttribute('aria-invalid')
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(within(form).getByText(
+      'Para validar falta: Motivo de consulta, ¿Toma anticoagulantes o bifosfonatos?, ¿Reacciones a anestésicos locales?, Sexo, Teléfono.',
+    )).toBeInTheDocument()
+    expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_clinical_history')).toBe(false)
+    // Marcados: el motivo, los dos Sí/No obligatorios, el sexo y el aviso de la ficha (teléfono).
+    expect(motivo).toHaveAttribute('aria-invalid', 'true')
+    expect(within(form).getByRole('group', { name: /anticoagulantes.*Falta para validar/ })).toHaveAttribute('aria-invalid', 'true')
+    expect(within(form).getByRole('group', { name: /anestésicos.*Falta para validar/ })).toBeInTheDocument()
+    const identity = screen.getByRole('region', { name: 'Identificación' })
+    expect(within(identity).getByLabelText('Sexo (obligatorio)')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(identity).getByText(/Para validar falta en la ficha: teléfono/)).toBeInTheDocument()
+    // Al llenarlo se quita la marca.
+    await user.type(motivo, 'Dolor')
+    expect(motivo).not.toHaveAttribute('aria-invalid')
+    await user.click(within(within(form).getByRole('group', { name: /anticoagulantes/ })).getByRole('radio', { name: 'No' }))
+    expect(within(form).getByRole('group', { name: /anticoagulantes/ })).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('el estado avisa lo que falta y «Ver lo que falta» marca los campos', async () => {
+    seed({ sex: null })
+    fakeDb.clinical_history_versions.push({ id: 'v-1', tenant_id: TENANT_ID, patient_id: 'p-1', version: 1, captured_member: null, validated_member: null,
+      created_at: '2026-11-29T12:00:00Z', validated_at: null, content: { motivo: { texto: 'Revisión' }, farmacos: { anticoagulantes: false, anestesia: { si: false } } } })
+    const user = await openHistory('doctor')
+    const identity = screen.getByRole('region', { name: 'Identificación' })
+    expect(within(identity).getByLabelText('Sexo (obligatorio)')).not.toHaveAttribute('aria-invalid')
+    await user.click(screen.getByRole('button', { name: 'Ver lo que falta' }))
+    expect(within(identity).getByLabelText('Sexo (obligatorio)')).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('sin sexo femenino no aparecen los gineco-obstétricos', async () => {
     seed({ sex: 'masculino' })
     await openHistory('doctor')
@@ -129,12 +171,12 @@ describe('HC-A1 · identificación', () => {
     seed({ birth_date: '2016-03-01', sex: null })
     const user = await openHistory('reception')
     const card = screen.getByRole('region', { name: 'Identificación' })
-    await user.selectOptions(within(card).getByLabelText('Sexo'), 'masculino')
+    await user.selectOptions(within(card).getByLabelText('Sexo (obligatorio)'), 'masculino')
     await user.click(within(card).getByRole('button', { name: 'Guardar identificación' }))
     expect(within(card).getByText('Es menor de edad: escribe nombre, parentesco y teléfono del tutor.')).toBeInTheDocument()
     await user.type(within(card).getByLabelText('Tutor (obligatorio: es menor de edad)'), 'Madre Prueba')
-    await user.type(within(card).getByLabelText('Parentesco del tutor'), 'Madre')
-    await user.type(within(card).getByLabelText('Teléfono del tutor'), '55 1111 2222')
+    await user.type(within(card).getByLabelText('Parentesco del tutor (obligatorio)'), 'Madre')
+    await user.type(within(card).getByLabelText('Teléfono del tutor (obligatorio)'), '55 1111 2222')
     await user.click(within(card).getByRole('button', { name: 'Guardar identificación' }))
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_patient_identity', expect.objectContaining({
       p_patient: 'p-1', p_sex: 'masculino', p_guardian_name: 'Madre Prueba', p_guardian_relationship: 'Madre', p_guardian_phone: '+525511112222',

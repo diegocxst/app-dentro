@@ -19,7 +19,10 @@ import {
   HEREDO,
   isMinor,
   MARITAL_OPTIONS,
+  missingFields,
   missingForValidation,
+  missingMessage,
+  type MissingKey,
   ODONTO,
   PATOLOGICOS,
   setIn,
@@ -31,6 +34,7 @@ import {
   type HistoryContent,
   type PatientSex,
 } from '@/lib/clinicalHistory'
+import { cn } from '@/lib/cn'
 import { rpcErrorMessage } from '@/lib/errors'
 import { OdontogramTab } from './OdontogramTab'
 import { formatPhone, normalizePhone } from '@/lib/phone'
@@ -71,6 +75,17 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  // Al intentar validar con datos faltantes se marcan los campos y se lleva la vista al primero.
+  const [showMissing, setShowMissing] = useState(false)
+  const [jump, setJump] = useState(0)
+  const flagMissing = useCallback(() => {
+    setShowMissing(true)
+    setJump((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    if (jump === 0) return
+    requestAnimationFrame(() => document.querySelector('[data-missing="true"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }))
+  }, [jump])
   // Al guardar o validar cambian también las alertas de la ficha.
   const changed = useCallback(() => {
     reload()
@@ -96,15 +111,15 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
   if (!history) return <Skeleton className="h-64 w-full" label="Abriendo la historia clínica" />
   return (
     <div className="flex flex-col gap-4">
-      <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} />
-      <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} onSaved={onPatientChanged} />
-      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onSaved={changed} />
+      <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} onShowMissing={flagMissing} />
+      <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} showMissing={showMissing} onSaved={onPatientChanged} />
+      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} showMissing={showMissing} onMissing={flagMissing} onSaved={changed} />
       {(history.history?.length ?? 0) > 1 && <VersionsCard key={`v-${history.version ?? 0}`} patientId={patient.id} history={history} />}
     </div>
   )
 }
 
-function StatusCard({ patient, history, canWrite, onChanged }: { patient: Patient; history: ClinicalHistory; canWrite: boolean; onChanged: () => void }) {
+function StatusCard({ patient, history, canWrite, onChanged, onShowMissing }: { patient: Patient; history: ClinicalHistory; canWrite: boolean; onChanged: () => void; onShowMissing: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pending = history.version !== null && !history.validated_at
@@ -117,6 +132,7 @@ function StatusCard({ patient, history, canWrite, onChanged }: { patient: Patien
       onChanged()
     } catch (e) {
       setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Falta información para validar.' }))
+      if ((e as { code?: string }).code === '22023') onShowMissing()
       setBusy(false)
     }
   }
@@ -143,7 +159,12 @@ function StatusCard({ patient, history, canWrite, onChanged }: { patient: Patien
       {pending && history.can_validate && canWrite && (
         <div className="flex flex-col gap-2">
           {missing.length > 0 ? (
-            <p className="m-0 text-caption text-ink-muted">Para validar falta: {missing.join(', ')}.</p>
+            <>
+              <Alert tone="warning">{missingMessage(missing)}</Alert>
+              <Button variant="secondary" size="sm" className="self-start" onClick={onShowMissing}>
+                Ver lo que falta
+              </Button>
+            </>
           ) : (
             <Button className="self-start" loading={busy} onClick={() => void validate()}>
               Validar
@@ -158,7 +179,7 @@ function StatusCard({ patient, history, canWrite, onChanged }: { patient: Patien
 }
 
 // ── Identificación (§3.1) ──────────────────────────────────────────────────────
-function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWrite: boolean; onSaved: () => void }) {
+function IdentityCard({ patient, canWrite, showMissing, onSaved }: { patient: Patient; canWrite: boolean; showMissing: boolean; onSaved: () => void }) {
   const [f, setF] = useState({
     sex: (patient.sex ?? '') as PatientSex | '',
     curp: patient.curp ?? '',
@@ -175,6 +196,8 @@ function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWri
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const minor = isMinor(patient.birth_date)
+  const need = (missing: boolean) => (showMissing && missing ? 'Falta para validar.' : undefined)
+  const fromRecord = showMissing ? [!patient.birth_date && 'fecha de nacimiento', !patient.phone_e164 && 'teléfono'].filter(Boolean) : []
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setSaved(false)
     setF((x) => ({ ...x, [k]: e.target.value }))
@@ -206,8 +229,13 @@ function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWri
         Identificación
       </h2>
       <p className="m-0 text-caption text-ink-muted">Nombre, fecha de nacimiento, teléfono y correo se editan con «Editar» en la ficha.</p>
+      {fromRecord.length > 0 && (
+        <div data-missing="true">
+          <Alert tone="warning">Para validar falta en la ficha: {fromRecord.join(' y ')}. Agrégalo con «Editar», arriba.</Alert>
+        </div>
+      )}
       <fieldset disabled={!canWrite} className="m-0 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-2">
-        <Select label="Sexo" placeholder="Elige" options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.sex} onChange={set('sex')} />
+        <Select label="Sexo (obligatorio)" placeholder="Elige" options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.sex} error={need(!f.sex)} data-missing={need(!f.sex) ? 'true' : undefined} onChange={set('sex')} />
         <Input label="CURP (opcional)" value={f.curp} maxLength={18} autoCapitalize="characters" onChange={set('curp')} />
         <Select label="Estado civil (opcional)" placeholder="Elige" options={MARITAL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.maritalStatus} onChange={set('maritalStatus')} />
         <Input label="Ocupación (opcional)" value={f.occupation} maxLength={80} onChange={set('occupation')} />
@@ -216,9 +244,9 @@ function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWri
         <Input label="Teléfono de emergencia (opcional)" type="tel" inputMode="tel" value={f.emergencyPhone} onChange={set('emergencyPhone')} />
         {(minor || f.guardianName) && (
           <>
-            <Input label={minor ? 'Tutor (obligatorio: es menor de edad)' : 'Tutor'} value={f.guardianName} maxLength={120} onChange={set('guardianName')} />
-            <Input label="Parentesco del tutor" value={f.guardianRelationship} maxLength={40} placeholder="Ej. Madre" onChange={set('guardianRelationship')} />
-            <Input label="Teléfono del tutor" type="tel" inputMode="tel" value={f.guardianPhone} onChange={set('guardianPhone')} />
+            <Input label={minor ? 'Tutor (obligatorio: es menor de edad)' : 'Tutor'} value={f.guardianName} maxLength={120} error={need(minor && !f.guardianName.trim())} data-missing={need(minor && !f.guardianName.trim()) ? 'true' : undefined} onChange={set('guardianName')} />
+            <Input label={minor ? 'Parentesco del tutor (obligatorio)' : 'Parentesco del tutor'} value={f.guardianRelationship} maxLength={40} placeholder="Ej. Madre" error={need(minor && !f.guardianRelationship.trim())} onChange={set('guardianRelationship')} />
+            <Input label={minor ? 'Teléfono del tutor (obligatorio)' : 'Teléfono del tutor'} type="tel" inputMode="tel" value={f.guardianPhone} error={need(minor && !f.guardianPhone.trim())} onChange={set('guardianPhone')} />
           </>
         )}
       </fieldset>
@@ -234,7 +262,21 @@ function IdentityCard({ patient, canWrite, onSaved }: { patient: Patient; canWri
 }
 
 // ── Antecedentes (§3.2–3.9) ────────────────────────────────────────────────────
-function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient; history: ClinicalHistory; canWrite: boolean; onSaved: () => void }) {
+function HistoryForm({
+  patient,
+  history,
+  canWrite,
+  showMissing,
+  onMissing,
+  onSaved,
+}: {
+  patient: Patient
+  history: ClinicalHistory
+  canWrite: boolean
+  showMissing: boolean
+  onMissing: () => void
+  onSaved: () => void
+}) {
   const [c, setC] = useState<HistoryContent>(history.content ?? {})
   const [busy, setBusy] = useState<'save' | 'validate' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -246,6 +288,9 @@ function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient
   }
   const text = (path: string[]) => String(v(path) ?? '')
   const gineco = showsGineco(patient.sex, patient.birth_date)
+  // Campos marcados: se recalculan al capturar, así la marca se quita en cuanto se llena.
+  const motivoError = useId()
+  const miss = new Set<MissingKey>(showMissing ? missingFields(c, patient).map((m) => m.key) : [])
   const meds = (v(['farmacos', 'medicamentos']) as Record<string, string>[] | undefined) ?? []
   const allergies = (v(['farmacos', 'alergias']) as Record<string, string>[] | undefined) ?? []
 
@@ -253,14 +298,24 @@ function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient
     setError(null)
     if (validate) {
       const missing = missingForValidation(c, patient)
-      if (missing.length) return setError(`Para validar falta: ${missing.join(', ')}.`)
+      if (missing.length) {
+        setError(missingMessage(missing))
+        onMissing()
+        return
+      }
     }
     setBusy(validate ? 'validate' : 'save')
     try {
       await saveClinicalHistory(patient.id, c, validate)
       onSaved()
     } catch (e) {
-      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los antecedentes.' }))
+      const missing = validate ? missingForValidation(c, patient) : []
+      if (missing.length) {
+        setError(missingMessage(missing))
+        onMissing()
+      } else {
+        setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los antecedentes.' }))
+      }
       setBusy(null)
     }
   }
@@ -275,12 +330,30 @@ function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient
       }}
       className="flex flex-col gap-4"
     >
+      {canWrite && <p className="m-0 text-caption text-ink-muted">Lo marcado como «obligatorio» se necesita para validar la historia.</p>}
       <fieldset disabled={!canWrite} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         <SectionCard title="Motivo de consulta">
-          <label className="flex flex-col gap-1.5 text-ui font-medium">
-            Qué le pasa al paciente (obligatorio)
-            <textarea className={textareaClasses} rows={2} maxLength={1000} value={text(['motivo', 'texto'])} onChange={(e) => put(['motivo', 'texto'], e.target.value)} />
-          </label>
+          <div className="flex flex-col gap-1.5" data-missing={miss.has('motivo') ? 'true' : undefined}>
+            <label className="flex flex-col gap-1.5 text-ui font-medium">
+              <span>
+                Qué le pasa al paciente <Required />
+              </span>
+              <textarea
+                className={cn(textareaClasses, miss.has('motivo') && 'border-error')}
+                aria-invalid={miss.has('motivo') || undefined}
+                aria-describedby={miss.has('motivo') ? motivoError : undefined}
+                rows={2}
+                maxLength={1000}
+                value={text(['motivo', 'texto'])}
+                onChange={(e) => put(['motivo', 'texto'], e.target.value)}
+              />
+            </label>
+            {miss.has('motivo') && (
+              <span id={motivoError} className="text-caption text-error">
+                Falta para validar.
+              </span>
+            )}
+          </div>
           <TriField label="¿Presenta dolor?" value={tri(v(['motivo', 'dolor']))} onChange={(x) => put(['motivo', 'dolor'], x)} />
           {v(['motivo', 'dolor']) === true && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -334,8 +407,8 @@ function HistoryForm({ patient, history, canWrite, onSaved }: { patient: Patient
         </SectionCard>
 
         <SectionCard title="Farmacológicos y alergias">
-          <TriField label="¿Toma anticoagulantes o bifosfonatos?" required value={tri(v(['farmacos', 'anticoagulantes']))} onChange={(x) => put(['farmacos', 'anticoagulantes'], x)} />
-          <TriField label="¿Ha tenido reacciones a anestésicos locales?" required value={tri(v(['farmacos', 'anestesia', 'si']))} onChange={(x) => put(['farmacos', 'anestesia', 'si'], x)} />
+          <TriField label="¿Toma anticoagulantes o bifosfonatos?" required missing={miss.has('anticoagulantes')} value={tri(v(['farmacos', 'anticoagulantes']))} onChange={(x) => put(['farmacos', 'anticoagulantes'], x)} />
+          <TriField label="¿Ha tenido reacciones a anestésicos locales?" required missing={miss.has('anestesia')} value={tri(v(['farmacos', 'anestesia', 'si']))} onChange={(x) => put(['farmacos', 'anestesia', 'si'], x)} />
           {v(['farmacos', 'anestesia', 'si']) === true && <Input label="¿Cuál reacción?" value={text(['farmacos', 'anestesia', 'cual'])} onChange={(e) => put(['farmacos', 'anestesia', 'cual'], e.target.value)} />}
           <ListEditor
             title="Medicamentos actuales"
@@ -434,13 +507,28 @@ function SectionCard({ title, children }: { title: string; children: ReactNode }
 }
 
 /** Sí / No que empieza sin respuesta. */
-function TriField({ label, value, onChange, required }: { label: string; value: boolean | undefined; onChange: (v: boolean | undefined) => void; required?: boolean }) {
+/** «(obligatorio)»: lo que se necesita para validar la historia. */
+function Required() {
+  return <span className="font-semibold text-orange-text">(obligatorio)</span>
+}
+
+function TriField({ label, value, onChange, required, missing }: { label: string; value: boolean | undefined; onChange: (v: boolean | undefined) => void; required?: boolean; missing?: boolean }) {
   const name = useId()
   return (
-    <fieldset className="m-0 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-0 p-0">
-      <legend className="float-left p-0 text-ui">
+    <fieldset
+      aria-invalid={missing || undefined}
+      data-missing={missing ? 'true' : undefined}
+      className={cn('m-0 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-0 p-0', missing && 'rounded-md bg-error-soft px-2 ring-1 ring-error')}
+    >
+      <legend className={cn('float-left p-0 text-ui', missing && 'font-semibold text-error')}>
         {label}
-        {required && <span className="text-ink-muted"> (obligatorio)</span>}
+        {required && (
+          <>
+            {' '}
+            <Required />
+          </>
+        )}
+        {missing && <span className="font-normal"> · Falta para validar</span>}
       </legend>
       <span className="flex items-center gap-4">
         <label className="flex min-h-11 items-center gap-2 text-ui">
