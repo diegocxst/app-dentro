@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { fetchOdontogram, recordMarks, voidMark, type Odontogram } from '@/data/odontogram'
 import { listPatientQuotes, type Quote } from '@/data/quotes'
@@ -15,7 +16,11 @@ import { cn } from '@/lib/cn'
 import { rpcErrorMessage } from '@/lib/errors'
 import {
   archesFor,
+  endOfLocalDay,
   isTemporary,
+  perioFlag,
+  perioSummary,
+  perioText,
   CONDITIONS,
   LAYER_LABEL,
   SURFACE_NAMES,
@@ -32,8 +37,10 @@ import {
 import { canAddPlan, planGroups, planPlace, todayIso } from '@/lib/odontogramPlan'
 import { folioLabel } from '@/lib/quotes'
 import { useWorkspace } from '@/workspace/workspace-context'
+import { PerioTable, PerioToothSection } from './PerioParts'
 
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+const dayFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 type Tool = Condition | 'quitar'
 
 /**
@@ -56,10 +63,12 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [voiding, setVoiding] = useState<OdontogramMark | null>(null)
+  // HC-C2b: «Ver al» un día con cambios (null = hoy). Un día pasado es solo lectura.
+  const [viewDay, setViewDay] = useState<string | null>(null)
 
   useEffect(() => {
     let current = true
-    fetchOdontogram(patientId).then(
+    fetchOdontogram(patientId, viewDay ? endOfLocalDay(viewDay) : null).then(
       (d) => {
         if (!current) return
         setFailed(false)
@@ -72,11 +81,15 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
     return () => {
       current = false
     }
-  }, [patientId, attempt])
+  }, [patientId, attempt, viewDay])
 
   if (failed) return <LoadError title="No pudimos abrir el odontograma" onRetry={reload} />
   if (!data) return <Skeleton className="h-80 w-full" label="Abriendo el odontograma" />
-  const editable = data.can_mark && canWrite
+  const past = viewDay !== null
+  const editable = data.can_mark && canWrite && !past
+  const perioByTooth = new Map(data.perio.map((e) => [e.tooth, e]))
+  const summary = perioSummary(data.perio)
+  const dayLabel = (d: string) => `${dayFmt.format(new Date(`${d}T12:00:00`))}${d === data.first_day ? ' · inicial' : ''}`
 
   const record = async (tooth: number, surface: Surface | null, condition: Condition) => {
     setBusy(true)
@@ -111,6 +124,14 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
 
   return (
     <div className="flex flex-col gap-4">
+      {past && viewDay && (
+        <Alert tone="info" title={`Así estaba el ${dayLabel(viewDay).replace(' · inicial', '')}${viewDay === data.first_day ? ' (odontograma inicial)' : ' (seguimiento)'}`}>
+          <span>Solo lectura: para marcar o capturar, vuelve a hoy. </span>
+          <button type="button" className="font-semibold text-violet underline" onClick={() => setViewDay(null)}>
+            Volver a hoy
+          </button>
+        </Alert>
+      )}
       {!wide && editable && <Alert tone="info">En el celular, elige la herramienta, toca la pieza y marca en el círculo grande de abajo.</Alert>}
       {data.can_mark === false && <p className="m-0 text-caption text-ink-muted">Lo marcan los doctores, la dueña o el dueño y el pasante. Tú puedes consultarlo.</p>}
 
@@ -123,6 +144,20 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
             </button>
           ))}
         </div>
+        {data.days.length > 0 && (
+          <div className="w-56">
+            <Select
+              label="Ver al"
+              options={[{ value: '', label: 'Hoy' }, ...data.days.map((d) => ({ value: d, label: dayLabel(d) }))]}
+              value={viewDay ?? ''}
+              onChange={(e) => {
+                setSelected(null)
+                setVoiding(null)
+                setViewDay(e.target.value || null)
+              }}
+            />
+          </div>
+        )}
         {editable && (
           <div role="group" aria-label="Registrar en" className="flex items-center gap-1">
             <span className="text-caption text-ink-muted">Registrar en</span>
@@ -176,6 +211,18 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
                           <span className={cn('min-h-4 text-[10px] font-bold', whole ? (st.whole.finding ? 'text-ink-muted' : 'text-violet') : 'text-transparent')}>
                             {whole ? CONDITIONS[whole.condition].code : '·'}
                           </span>
+                          {/* Periodonto a revisar: sondaje ≥ 4 mm, sangrado o movilidad. */}
+                          {(() => {
+                            const pe = perioByTooth.get(t)
+                            return pe && perioFlag(pe) ? (
+                              <span className="flex h-2 items-center" title={`Periodonto: ${perioText(pe)}`}>
+                                <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+                                <span className="sr-only">{`Pieza ${t}, periodonto: ${perioText(pe)}`}</span>
+                              </span>
+                            ) : (
+                              <span aria-hidden="true" className="h-2" />
+                            )
+                          })()}
                         </div>
                       )
                     })}
@@ -185,6 +232,12 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
             </div>
           </div>
           <Legend />
+          {summary && (
+            <p className="m-0 flex items-center gap-1.5 text-caption font-semibold text-error">
+              <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+              Periodonto: {summary}
+            </p>
+          )}
           {error && <Alert tone="error">{error}</Alert>}
         </Card>
 
@@ -201,7 +254,9 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
             />
           )}
           <ToothPanel
-          key={selected ?? 0}
+          key={`${selected ?? 0}-${viewDay ?? 'hoy'}-${selected !== null ? (perioByTooth.get(selected)?.recorded_at ?? '') : ''}`}
+          patientId={patientId}
+          onPerioSaved={reload}
           data={data}
           tooth={selected}
           editable={editable}
@@ -215,7 +270,8 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
         </div>
       </div>
 
-      <PlanCard patientId={patientId} current={data.current} canWrite={canWrite} />
+      {editable && <PerioTable key={data.perio.map((e) => e.recorded_at).join('|')} patientId={patientId} teeth={archesFor(dentition).flatMap((a) => a.teeth)} perio={data.perio} onSaved={reload} />}
+      {!past && <PlanCard patientId={patientId} current={data.current} canWrite={canWrite} />}
     </div>
   )
 }
@@ -332,6 +388,8 @@ function Legend() {
 }
 
 function ToothPanel({
+  patientId,
+  onPerioSaved,
   data,
   tooth,
   editable,
@@ -342,6 +400,8 @@ function ToothPanel({
   onHealthy,
   onVoid,
 }: {
+  patientId: string
+  onPerioSaved: () => void
   data: Odontogram
   tooth: number | null
   editable: boolean
@@ -413,6 +473,14 @@ function ToothPanel({
           Marcar pieza como sana
         </Button>
       )}
+      <PerioToothSection
+        patientId={patientId}
+        tooth={tooth}
+        current={data.perio.find((e) => e.tooth === tooth)}
+        history={data.perio_log.filter((e) => e.tooth === tooth)}
+        editable={editable}
+        onSaved={onPerioSaved}
+      />
       <div className="flex flex-col gap-1 border-t border-border pt-2">
         <span className="text-caption font-semibold text-ink-muted">Historial de la pieza</span>
         {history.length === 0 && <span className="text-caption text-ink-muted">Sin cambios registrados.</span>}

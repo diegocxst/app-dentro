@@ -1,3 +1,4 @@
+// ⚠️ PROVISIONAL: incluye a mano la migración 0030 (periodonto e historial por fecha) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0029 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
@@ -2544,7 +2545,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      odontogram: { Args: { p_patient: string }; Returns: Json }
+      odontogram: {
+        Args: { p_at?: string; p_patient: string; p_tz?: string }
+        Returns: Json
+      }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }
       patient_alerts: { Args: { p_patient: string }; Returns: Json }
@@ -2595,6 +2599,10 @@ export type Database = {
         }[]
       }
       record_odontogram_entries: {
+        Args: { p_entries: Json; p_patient: string }
+        Returns: number
+      }
+      record_perio_entries: {
         Args: { p_entries: Json; p_patient: string }
         Returns: number
       }

@@ -155,3 +155,47 @@ export function surfaceLabel(t: number, s: Surface, st: ToothState): string {
     .filter(Boolean)
     .join(', ')
 }
+
+// ── Periodonto simplificado e historial por fecha (HC-C2b, migración 0030) ─────
+/** Última captura del periodonto de una pieza. Movilidad 0–3 (se muestra 0, I, II, III). */
+export type PerioEntry = { tooth: number; probing_max_mm: number; bleeding: boolean; mobility: number; recorded_at: string; recorded_by: string | null }
+export type PerioEvent = PerioEntry & { id: string }
+export type PerioInput = Pick<PerioEntry, 'tooth' | 'probing_max_mm' | 'bleeding' | 'mobility'>
+
+export const MOBILITY_LABELS = ['0', 'I', 'II', 'III'] as const
+export const PROBING_MAX_MM = 15
+/** Sondaje a partir del cual se señala la pieza (bolsa periodontal). */
+export const PROBING_ALERT_MM = 4
+
+/** ¿Se señala la pieza? Sondaje ≥ 4 mm, sangrado o movilidad. */
+export const perioFlag = (e: Pick<PerioEntry, 'probing_max_mm' | 'bleeding' | 'mobility'>) => e.probing_max_mm >= PROBING_ALERT_MM || e.bleeding || e.mobility > 0
+
+/** «5 mm · sangrado · movilidad II» */
+export function perioText(e: Pick<PerioEntry, 'probing_max_mm' | 'bleeding' | 'mobility'>): string {
+  return [`${e.probing_max_mm} mm`, e.bleeding ? 'sangrado' : null, e.mobility > 0 ? `movilidad ${MOBILITY_LABELS[e.mobility]}` : null].filter(Boolean).join(' · ')
+}
+
+/** Resumen: «2 piezas con sondaje ≥ 4 mm · 1 con sangrado · 1 con movilidad», o null si no hay nada que señalar. */
+export function perioSummary(perio: readonly PerioEntry[]): string | null {
+  const deep = perio.filter((e) => e.probing_max_mm >= PROBING_ALERT_MM).length
+  const bleeding = perio.filter((e) => e.bleeding).length
+  const mobile = perio.filter((e) => e.mobility > 0).length
+  const parts = [
+    deep ? `${deep} ${deep === 1 ? 'pieza' : 'piezas'} con sondaje ≥ ${PROBING_ALERT_MM} mm` : null,
+    bleeding ? `${bleeding} con sangrado` : null,
+    mobile ? `${mobile} con movilidad` : null,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** ¿Es una captura válida? Igual que la base (0–15 mm, movilidad 0–3, pieza FDI). */
+export function validPerio(e: PerioInput): boolean {
+  return isValidTooth(e.tooth) && Number.isInteger(e.probing_max_mm) && e.probing_max_mm >= 0 && e.probing_max_mm <= PROBING_MAX_MM
+    && Number.isInteger(e.mobility) && e.mobility >= 0 && e.mobility <= 3 && typeof e.bleeding === 'boolean'
+}
+
+/** Fin del día local («2026-01-10» → el instante del 11 de enero a las 00:00 locales), para «Ver al». */
+export function endOfLocalDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number]
+  return new Date(y, m - 1, d + 1).toISOString()
+}

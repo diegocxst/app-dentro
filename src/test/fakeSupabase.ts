@@ -2,7 +2,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
-import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, type Condition, type Layer, type Surface } from '@/lib/odontogram'
+import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
 
@@ -72,9 +72,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -895,7 +895,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     return Promise.resolve({ data: row, error: null })
   }
   // ── Odontograma (0028): mismas reglas que la base ──
-  if (fn === 'odontogram' || fn === 'record_odontogram_entries' || fn === 'void_odontogram_entry') {
+  if (fn === 'odontogram' || fn === 'record_odontogram_entries' || fn === 'void_odontogram_entry' || fn === 'record_perio_entries') {
     const entry = fn === 'void_odontogram_entry' ? fakeDb.odontogram_entries.find((e) => e.id === args.p_entry) : undefined
     if (fn === 'void_odontogram_entry' && !entry) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Marca no encontrada' } })
     const pt = fakeDb.patients.find((x) => x.id === (entry ? entry.patient_id : args.p_patient))
@@ -908,24 +908,65 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     }
     const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
     if (fn === 'odontogram') {
+      // 0030: con p_at, como estaba antes de ese instante (lo quitado después sí aparece); p_tz válida.
+      const tz = String(args.p_tz ?? 'America/Mexico_City')
+      try {
+        new Intl.DateTimeFormat('en-CA', { timeZone: tz })
+      } catch {
+        return bad('22023')
+      }
+      const at = args.p_at ? String(args.p_at) : null
+      const before = (t: unknown) => !at || Date.parse(String(t)) < Date.parse(at)
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
-      const events = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+      const all = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+      const events = all
+        .filter((e) => before(e.recorded_at))
+        .map((e) => (at && e.status === 'voided' && !before(e.voided_at) ? { ...e, status: 'active' } : e))
       const view = (e: Row) => ({ id: e.id, tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer, treatment_id: e.treatment_id ?? null, recorded_at: e.recorded_at, recorded_by: label(e.recorded_member) })
       // 0029: el presupuesto vigente de cada marca del plan (id y folio).
       const quoteOf = (e: Row) => {
         const q = fakeDb.quote_plan_entries.map((l) => (l.entry_id === e.id ? fakeDb.quotes.find((x) => x.id === l.quote_id && x.status !== 'perdido') : undefined)).find(Boolean)
         return q ? { id: q.id, folio: q.folio } : null
       }
+      const perioAll = fakeDb.perio_entries.filter((e) => e.patient_id === pt.id).sort((a, b) => Number(b.seq) - Number(a.seq))
+      const perioUntil = perioAll.filter((e) => before(e.recorded_at))
+      const perioView = (e: Row) => ({ tooth: e.tooth, probing_max_mm: e.probing_max_mm, bleeding: e.bleeding, mobility: e.mobility, recorded_at: e.recorded_at, recorded_by: label(e.recorded_member) })
+      const latest = new Map<number, Row>()
+      for (const e of perioUntil) if (!latest.has(Number(e.tooth))) latest.set(Number(e.tooth), e)
+      const dayOf = (t: unknown) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(String(t)))
+      const days = [...new Set([...all.map((e) => e.recorded_at), ...all.filter((e) => e.voided_at).map((e) => e.voided_at), ...perioAll.map((e) => e.recorded_at)].map(dayOf))].sort().reverse()
       return Promise.resolve({
         data: structuredClone({
           can_mark: canMark,
-          current: currentFrom(events).map((e) => ({ ...view(e), quote: quoteOf(e) })),
-          log: [...events].sort((a, b) => b.seq - a.seq).slice(0, 500).map((e) => ({ ...view(e), status: e.status, voided_at: e.voided_at ?? null, voided_by: label(e.voided_member), void_reason: e.void_reason ?? null })),
+          as_of: at,
+          current: currentFrom(events).map((e) => ({ ...view(e), quote: at ? null : quoteOf(e) })),
+          log: [...events].sort((a, b) => b.seq - a.seq).slice(0, 500).map((e) => {
+            const orig = all.find((x) => x.id === e.id)!
+            return { ...view(e), status: orig.status, voided_at: orig.voided_at ?? null, voided_by: label(orig.voided_member), void_reason: orig.void_reason ?? null }
+          }),
+          perio: [...latest.values()].sort((a, b) => Number(a.tooth) - Number(b.tooth)).map(perioView),
+          perio_log: perioUntil.slice(0, 500).map((e) => ({ id: e.id, ...perioView(e) })),
+          days: days.slice(0, 366),
+          first_day: days.at(-1) ?? null,
         }),
         error: null,
       })
     }
     if (!canMark) return bad('42501')
+    if (fn === 'record_perio_entries') {
+      const rows = args.p_entries as Row[]
+      if (!Array.isArray(rows) || rows.length < 1 || rows.length > 52) return bad('22023')
+      const teeth = rows.map((r) => Number(r.tooth))
+      if (new Set(teeth).size !== teeth.length) return bad('22023')
+      if (!rows.every((r) => validPerio({ tooth: Number(r.tooth), probing_max_mm: r.probing_max_mm as number, bleeding: r.bleeding as boolean, mobility: r.mobility as number }))) return bad('22023')
+      for (const r of rows) {
+        const seq = fakeDb.perio_entries.length + 1
+        fakeDb.perio_entries.push({ id: `pe-${seq}`, seq, tenant_id: pt.tenant_id, patient_id: pt.id, tooth: Number(r.tooth), probing_max_mm: r.probing_max_mm, bleeding: r.bleeding, mobility: r.mobility,
+          recorded_member: me?.id ?? null, recorded_at: `2026-12-08T15:${String(seq % 60).padStart(2, '0')}:00Z` })
+      }
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: rows.length, error: null })
+    }
     if (fn === 'void_odontogram_entry') {
       if (!String(args.p_reason ?? '').trim()) return bad('22023')
       if (entry!.status !== 'active') return bad('22023')
