@@ -241,7 +241,7 @@ function ExamForm({ patientId, exam, docs, editable, onSaved }: { patientId: str
           <p className="m-0 text-caption text-ink-muted">Los rangos son de referencia para adulto; dentro no da indicaciones clínicas.</p>
         </Section>
 
-        <Section title="Exploración extraoral" action={editable ? <Button size="sm" variant="secondary" onClick={() => allNormal('extraoral')}>Todo normal</Button> : null}>
+        <Section title="Exploración extraoral" action={editable ? <Button size="sm" variant="success" onClick={() => allNormal('extraoral')}>Todo normal</Button> : null}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {EXTRA_ITEMS.map(([k, label]) => (
               <FindingField key={k} label={label} value={c.extraoral?.[k] ?? {}} onChange={(f) => setFinding('extraoral', k, f)} />
@@ -260,7 +260,7 @@ function ExamForm({ patientId, exam, docs, editable, onSaved }: { patientId: str
           </div>
         </Section>
 
-        <Section title="Exploración intraoral" action={editable ? <Button size="sm" variant="secondary" onClick={() => allNormal('intraoral')}>Todo normal</Button> : null}>
+        <Section title="Exploración intraoral" action={editable ? <Button size="sm" variant="success" onClick={() => allNormal('intraoral')}>Todo normal</Button> : null}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {INTRA_ITEMS.map(([k, label]) => (
               <FindingField key={k} label={label} value={c.intraoral?.[k] ?? {}} onChange={(f) => setFinding('intraoral', k, f)} />

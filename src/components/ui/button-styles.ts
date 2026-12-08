@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -8,6 +8,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'bg-surface-raised text-ink border border-border hover:bg-lavender',
   ghost: 'bg-transparent text-ink hover:bg-lavender',
   danger: 'bg-error text-white hover:brightness-110',
+  /** Acción de «todo bien» (p. ej. «Todo normal»): verde suave, distinta de guardar. */
+  success: 'bg-success-soft text-success border border-success hover:brightness-95',
 }
 
 const SIZES: Record<ButtonSize, string> = {
