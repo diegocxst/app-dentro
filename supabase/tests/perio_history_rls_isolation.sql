@@ -231,7 +231,8 @@ select pg_temp.assert_true(
    from public.patient_access_log where patient_id = pg_temp.v('p1')),
   'abrir y capturar el periodonto queda en la bitácora');
 select pg_temp.assert_true(
-  (select count(*) = 5 and bool_and(details - 'teeth' = '{}'::jsonb) from public.audit_logs where action = 'perio.updated'),
+  (select count(*) = 5 and bool_and(details - 'teeth' = '{}'::jsonb) from public.audit_logs
+   where action = 'perio.updated' and tenant_id in (pg_temp.v('a'), pg_temp.v('b'))),
   'auditoría sin pieza ni valores');
 
 select 'periodonto e historial: todas las pruebas pasaron' as resultado;
