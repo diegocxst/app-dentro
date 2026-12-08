@@ -70,7 +70,7 @@ select pg_temp.assert_true(
   not has_table_privilege('authenticated', 'public.odontogram_entries', 'SELECT')
   and not has_table_privilege('authenticated', 'public.odontogram_entries', 'INSERT')
   and not has_table_privilege('anon', 'public.odontogram_entries', 'SELECT')
-  and not has_function_privilege('anon', 'public.odontogram(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.odontogram(uuid,timestamptz,text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.record_odontogram_entries(uuid,jsonb)', 'EXECUTE')
   and has_function_privilege('authenticated', 'public.void_odontogram_entry(uuid,text)', 'EXECUTE'),
   'el odontograma solo se lee y se escribe por RPC');
