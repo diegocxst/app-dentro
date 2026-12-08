@@ -1,6 +1,5 @@
-// ⚠️ PROVISIONAL: incluye a mano la migración 0031 (exploración y diagnóstico) hasta aplicarla en dev y regenerar.
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0030 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0031 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -351,6 +350,65 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      clinical_exam_versions: {
+        Row: {
+          captured_by: string | null
+          captured_member: string | null
+          content: NonNullable<Json>
+          created_at: string
+          id: string
+          patient_id: string
+          schema_version: number
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          captured_by?: string | null
+          captured_member?: string | null
+          content: NonNullable<Json>
+          created_at?: string
+          id?: string
+          patient_id: string
+          schema_version?: number
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          captured_by?: string | null
+          captured_member?: string | null
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          patient_id?: string
+          schema_version?: number
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinical_exam_versions_tenant_id_captured_member_fkey"
+            columns: ["tenant_id", "captured_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_exam_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinical_exam_versions_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -2140,12 +2198,12 @@ export type Database = {
         Args: { p_action: string; p_document: string }
         Returns: Json
       }
-      clinical_history: { Args: { p_patient: string }; Returns: Json }
       clinical_exam: { Args: { p_patient: string }; Returns: Json }
       clinical_exam_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
       }
+      clinical_history: { Args: { p_patient: string }; Returns: Json }
       clinical_history_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
