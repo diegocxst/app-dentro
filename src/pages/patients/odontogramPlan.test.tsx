@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { OdontogramMark } from '@/lib/odontogram'
-import { asCustom, planGroups, planItems, suggestTreatment, withTreatment } from '@/lib/odontogramPlan'
+import { asCustom, canAddPlan, planGroups, planItems, suggestTreatment, withTreatment } from '@/lib/odontogramPlan'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -62,6 +62,14 @@ describe('HC-C2a · reglas del plan', () => {
     expect(a).toEqual({ treatmentId: 't', concept: 'Resina compuesta · 16 OM', note: '', quantity: 1, unitPrice: 1200, planEntries: ['x', 'y'] })
     expect(b).toMatchObject({ treatmentId: null, concept: 'Corona · 46', unitPrice: 0, planEntries: ['z'] })
     expect(withTreatment(b!, { id: 'c', name: 'Corona de zirconia', price_mxn: 6000 })).toMatchObject({ treatmentId: 'c', concept: 'Corona de zirconia · 46', unitPrice: 6000, planEntries: ['z'] })
+  })
+
+  it('se agrega a un presupuesto sin aceptar y vigente; caducado o aceptado, no', () => {
+    expect(canAddPlan({ status: 'presentado', valid_until: '2026-12-08' }, '2026-12-08')).toBe(true)
+    expect(canAddPlan({ status: 'en_duda', valid_until: null }, '2026-12-08')).toBe(true)
+    expect(canAddPlan({ status: 'borrador', valid_until: '2026-12-07' }, '2026-12-08')).toBe(false)
+    expect(canAddPlan({ status: 'aceptado', valid_until: '2099-12-31' }, '2026-12-08')).toBe(false)
+    expect(canAddPlan({ status: 'perdido', valid_until: '2099-12-31' }, '2026-12-08')).toBe(false)
   })
 
   it('fuera del catálogo: sin tratamiento, «Tratamiento · pieza» en $0 y conserva las marcas', () => {
@@ -174,6 +182,49 @@ describe('HC-C2a · plan → presupuesto', () => {
     const pending = within(panel).getAllByText(/Plan · Sin presupuesto/)
     expect(pending).toHaveLength(2)
     expect(pending[0]).toHaveClass('text-orange-text')
+  })
+
+  const quote = (id: string, folio: number, status: string, validUntil: string) =>
+    fakeDb.quotes.push({ id, tenant_id: TENANT_ID, folio, patient_id: 'p-1', doctor_id: ME, attended_by: ME, status, title: 'Plan', total: 2400, down_payment: 0, installments: 0,
+      valid_until: validUntil, notes: null, lost_reason: null, sent_at: null, last_followup_at: null, status_changed_at: '2026-12-07T12:00:00Z', created_by: 'u-1', created_at: '2026-12-07T12:00:00Z', updated_at: '2026-12-07T12:00:00Z' })
+
+  it('con un presupuesto abierto pregunta dónde va lo pendiente y lo agrega al final del que ya existe', async () => {
+    seed()
+    quote('q-1', 12, 'presentado', '2099-12-31')
+    fakeDb.quote_items.push({ id: 'q-1-0', tenant_id: TENANT_ID, quote_id: 'q-1', position: 0, treatment_id: 't-res', concept: 'Resina compuesta · 16 OM', note: '', quantity: 1, unit_price: 2400 })
+    fakeDb.quote_plan_entries.push({ tenant_id: TENANT_ID, quote_id: 'q-1', quote_item_id: 'q-1-0', entry_id: 'od-1' }, { tenant_id: TENANT_ID, quote_id: 'q-1', quote_item_id: 'q-1-0', entry_id: 'od-2' })
+    const user = await openOdontogram('doctor')
+    const plan = screen.getByRole('region', { name: 'Plan' })
+    await user.click(await within(plan).findByRole('button', { name: 'Pasar a presupuesto' }))
+    const choice = within(plan).getByRole('group', { name: '¿Dónde agregas lo pendiente del plan?' })
+    expect(within(choice).getByRole('button', { name: 'Presupuesto nuevo' })).toBeInTheDocument()
+    await user.click(within(choice).getByRole('button', { name: 'Agregar a P-0012' }))
+
+    expect(await screen.findByText(/Agregamos al final lo pendiente del plan/)).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('Ausente · 21')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Resina compuesta · 16 OM')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Endodoncia molar · 46')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Tratamiento 2 · del odontograma'), 't-cor')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_quote')).toBe(true))
+    const args = fakeSupabase.rpc.mock.calls.find(([fn]) => fn === 'save_quote')![1] as { p_quote: string; p_items: { concept: string; plan_entries?: string[] }[] }
+    expect(args.p_quote).toBe('q-1')
+    expect(args.p_items.map((i) => [i.concept, i.plan_entries])).toEqual([
+      ['Resina compuesta · 16 OM', ['od-1', 'od-2']],
+      ['Corona de zirconia · 21', ['od-5']],
+      ['Endodoncia molar · 46', ['od-3']],
+    ])
+    expect(fakeDb.quote_plan_entries).toHaveLength(4)
+  })
+
+  it('aceptado o caducado no se ofrece: solo presupuesto nuevo', async () => {
+    seed()
+    quote('q-1', 12, 'aceptado', '2099-12-31')
+    quote('q-2', 13, 'presentado', '2026-01-01')
+    await openOdontogram('doctor')
+    const plan = screen.getByRole('region', { name: 'Plan' })
+    expect(await within(plan).findByRole('button', { name: 'Crear presupuesto con este plan' })).toBeInTheDocument()
+    expect(within(plan).queryByRole('button', { name: 'Pasar a presupuesto' })).not.toBeInTheDocument()
   })
 
   it('un presupuesto perdido libera sus marcas', async () => {

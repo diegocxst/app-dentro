@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { fetchOdontogram, recordMarks, voidMark, type Odontogram } from '@/data/odontogram'
+import { listPatientQuotes, type Quote } from '@/data/quotes'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { seesMoney } from '@/lib/access'
 import { cn } from '@/lib/cn'
@@ -28,7 +29,7 @@ import {
   type OdontogramMark,
   type Surface,
 } from '@/lib/odontogram'
-import { planGroups, planPlace } from '@/lib/odontogramPlan'
+import { canAddPlan, planGroups, planPlace, todayIso } from '@/lib/odontogramPlan'
 import { folioLabel } from '@/lib/quotes'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -222,15 +223,37 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
 /**
  * Plan (HC-C2a): lo planeado por pieza y «Crear presupuesto con este plan», que abre un
  * presupuesto nuevo ya lleno y sin guardar. Lo que ya está en un presupuesto vigente lo dice.
+ * Si el paciente tiene un presupuesto abierto (no aceptado y vigente), pregunta si lo pendiente
+ * va a ese o a uno nuevo (decisión 2026-12-08).
  */
 function PlanCard({ patientId, current, canWrite }: { patientId: string; current: OdontogramMark[]; canWrite: boolean }) {
   const { active } = useWorkspace()
   const navigate = useNavigate()
-  const planned = current.filter((m) => m.layer === 'plan')
-  if (planned.length === 0) return null
-  const pending = planGroups(current)
   // Quien hace presupuestos (el pasante no ve montos ni presupuestos).
   const canQuote = canWrite && seesMoney(active?.role)
+  const pending = planGroups(current)
+  const wantsOpen = canQuote && pending.length > 0
+  const [open, setOpen] = useState<Quote[]>([])
+  const [choosing, setChoosing] = useState(false)
+  useEffect(() => {
+    if (!wantsOpen) return
+    let live = true
+    listPatientQuotes(patientId).then(
+      (list) => {
+        if (!live) return
+        const today = todayIso()
+        setOpen(list.filter((q) => canAddPlan(q, today)))
+      },
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [patientId, wantsOpen])
+  const planned = current.filter((m) => m.layer === 'plan')
+  if (planned.length === 0) return null
+  const toQuote = (quoteId: string | null) =>
+    void navigate(quoteId ? `/presupuestos/${quoteId}` : `/presupuestos/nuevo?paciente=${patientId}`, { state: { plan: pending, patientId } })
   const quoted = new Map<string, { folio: number; id: string; marks: OdontogramMark[] }>()
   for (const m of planned) if (m.quote) quoted.set(m.quote.id, { ...m.quote, marks: [...(quoted.get(m.quote.id)?.marks ?? []), m] })
   return (
@@ -239,12 +262,33 @@ function PlanCard({ patientId, current, canWrite }: { patientId: string; current
         <h2 id="plan-odontograma" className="m-0 text-subtitle">
           Plan
         </h2>
-        {canQuote && pending.length > 0 && (
-          <Button size="sm" onClick={() => void navigate(`/presupuestos/nuevo?paciente=${patientId}`, { state: { plan: pending } })}>
-            Crear presupuesto con este plan
-          </Button>
-        )}
+        {wantsOpen &&
+          (open.length === 0 ? (
+            <Button size="sm" onClick={() => toQuote(null)}>
+              Crear presupuesto con este plan
+            </Button>
+          ) : (
+            <Button size="sm" aria-expanded={choosing} onClick={() => setChoosing((x) => !x)}>
+              Pasar a presupuesto
+            </Button>
+          ))}
       </div>
+      {wantsOpen && choosing && open.length > 0 && (
+        <div role="group" aria-label="¿Dónde agregas lo pendiente del plan?" className="flex flex-col gap-2 rounded-md border-2 border-violet bg-lavender/40 p-3">
+          <span className="text-ui font-semibold">¿Dónde agregas lo pendiente del plan?</span>
+          <div className="flex flex-wrap gap-2">
+            {open.slice(0, 3).map((q) => (
+              <Button key={q.id} size="sm" variant="secondary" onClick={() => toQuote(q.id)}>
+                Agregar a {folioLabel(q.folio)}
+              </Button>
+            ))}
+            <Button size="sm" variant="ghost" onClick={() => toQuote(null)}>
+              Presupuesto nuevo
+            </Button>
+          </div>
+          <span className="text-caption text-ink-muted">Solo aparecen los presupuestos sin aceptar y vigentes.</span>
+        </div>
+      )}
       {pending.length > 0 ? (
         <ul aria-label="Plan sin presupuesto" className="m-0 flex list-none flex-col gap-1 p-0">
           {pending.map((g) => (

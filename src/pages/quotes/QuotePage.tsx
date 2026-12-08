@@ -22,7 +22,7 @@ import { useDoctors } from '@/hooks/useDoctors'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useQuotePdf } from '@/hooks/useQuotePdf'
-import { asCustom, planItems, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
+import { asCustom, canAddPlan, planItems, todayIso, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
 import { downloadBlob } from '@/lib/quoteShare'
 import { rpcErrorMessage } from '@/lib/errors'
 import { isManager } from '@/lib/roles'
@@ -67,7 +67,7 @@ const toDraft = (i: QuoteItemWithPlan): ItemDraft => ({
 /** Valor del selector para un tratamiento fuera del catálogo (no es un id). */
 const OTHER_TREATMENT = 'otro'
 /** «Crear presupuesto con este plan» (HC-C2a) llega con el plan en el estado de la navegación. */
-type PlanState = { plan?: PlanGroup[] } | null
+type PlanState = { plan?: PlanGroup[]; patientId?: string } | null
 
 /** P19 · Crear y editar presupuesto (/presupuestos/nuevo y /presupuestos/:id). */
 export function QuotePage() {
@@ -133,8 +133,22 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   const [initial] = useState(() => splitDiscount(existing ? existing.items.map(toDraft) : []))
   const [items, setItems] = useState<ItemDraft[]>(initial.items)
   // HC-C2a: plan del odontograma; las partidas se arman cuando llega el catálogo (una sola vez).
-  const [plan] = useState(() => (existing ? null : ((location.state as PlanState)?.plan ?? null)))
+  // Con un presupuesto abierto (no aceptado y vigente), lo pendiente del plan se agrega al final.
+  const [plan] = useState(() => {
+    const st = location.state as PlanState
+    if (!st?.plan?.length) return null
+    if (!existing) return st.plan
+    return editable && st.patientId === existing.quote.patient_id && canAddPlan(existing.quote, todayIso()) ? st.plan : null
+  })
   const planApplied = useRef(false)
+  // Que recargar o volver a esta página no agregue otra vez el plan (se usa una sola vez).
+  const here = `${location.pathname}${location.search}`
+  const planCleared = useRef(false)
+  useEffect(() => {
+    if (!plan || planCleared.current) return
+    planCleared.current = true
+    void navigate(here, { replace: true, state: null })
+  }, [plan, navigate, here])
   const [discount, setDiscount] = useState<Discount | null>(initial.discount)
   const [installments, setInstallments] = useState(q?.installments ?? 0)
   const [downPayment, setDownPayment] = useState(q ? Number(q.down_payment) : 0)
@@ -143,7 +157,12 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   const [error, setError] = useState<string | null>(null)
   const flash = useFlashNotice()
   const [notice, setNotice] = useState<string | null>(
-    flash ?? (plan?.length ? 'Armamos el presupuesto con el plan del odontograma. Revisa los tratamientos y precios antes de guardar.' : null),
+    flash ??
+      (plan?.length
+        ? existing
+          ? 'Agregamos al final lo pendiente del plan del odontograma. Revisa los tratamientos y precios, y guarda.'
+          : 'Armamos el presupuesto con el plan del odontograma. Revisa los tratamientos y precios antes de guardar.'
+        : null),
   )
   const [busy, setBusy] = useState(false)
   // M4-C: alta del paciente sin salir del presupuesto (lo capturado se conserva).
@@ -161,7 +180,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
     const fromPlan = (list: Treatment[]) => {
       if (!plan?.length || planApplied.current) return
       planApplied.current = true
-      setItems(planItems(plan, list))
+      setItems((l) => [...l, ...planItems(plan, list)])
     }
     fetchTreatments(tenantId).then(
       (t) => {

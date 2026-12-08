@@ -5,7 +5,7 @@
  * por la condición y se puede cambiar en el presupuesto.
  */
 import { CONDITIONS, type Condition, type OdontogramMark, type Surface } from '@/lib/odontogram'
-import type { ItemDraft } from '@/lib/quotes'
+import { EDITABLE, type ItemDraft, type QuoteStatus } from '@/lib/quotes'
 
 /** Un grupo del plan: lo que se vuelve una partida del presupuesto. */
 export type PlanGroup = { tooth: number; condition: Condition; surfaces: Surface[]; entryIds: string[] }
@@ -93,4 +93,17 @@ export function asCustom(item: ItemDraft): ItemDraft {
   const at = item.concept.indexOf(' · ')
   const place = at >= 0 ? item.concept.slice(at) : ''
   return { ...item, treatmentId: null, concept: `Tratamiento${place}`.slice(0, 160), unitPrice: 0, custom: true }
+}
+
+/** Fecha local de hoy, «2026-12-08». */
+export function todayIso(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Presupuesto al que se puede agregar lo pendiente del plan (decisión 2026-12-08): no aceptado
+ * (borrador, presentado o en duda) y vigente hoy. Si caducó, solo se ofrece uno nuevo.
+ */
+export function canAddPlan(q: { status: QuoteStatus; valid_until: string | null }, today: string): boolean {
+  return EDITABLE.includes(q.status) && (!q.valid_until || q.valid_until.slice(0, 10) >= today)
 }
