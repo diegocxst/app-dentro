@@ -94,7 +94,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 1. En Resend: agregar el dominio `dentro.mx` y copiar los registros DNS (SPF, DKIM y el de retorno) a la zona DNS de Hostinger. Agregar también un registro **DMARC** básico.
 2. Esperar a que Resend marque el dominio como verificado.
 3. En Supabase → Authentication → SMTP: activar SMTP propio con el servidor de Resend, remitente `no-reply@dentro.mx` y nombre «dentro». **La contraseña (API key de Resend) la pega Diego en el panel.**
-4. Cargar las plantillas de `supabase/templates/` (invitación) en Authentication → Email Templates.
+4. Cargar las plantillas de `supabase/templates/` (`invite_user.html` e `reset_password.html`; el asunto está en el comentario de cada una) en Authentication → Emails. Dejar apagado el tracking de clics y aperturas de Resend.
 - **Comprobar:** invitar a un correo de fuera del equipo; llega desde `no-reply@dentro.mx`, no cae en spam y el enlace abre la plantilla de dentro.
 
 ### Paso 6 · Revisión final
