@@ -88,7 +88,8 @@ select pg_temp.expect_error(format($$select public.create_patient(%L, 'Recepció
 select set_config('pat.p1', (public.create_patient(pg_temp.v('a'), 'Paciente Uno Prueba', 'papel',
   p_birth_date => '1990-05-01', p_phone_e164 => '+525511111111', p_email => ' Uno@Example.TEST ',
   p_source => 'referido', p_primary_doctor => pg_temp.v('m_doctor'), p_tags => array['ortodoncia', ' ortodoncia ', ''])).id::text, true);
-select set_config('pat.p2', (public.create_patient(pg_temp.v('a'), 'Paciente Dos Prueba', 'digital', p_primary_doctor => pg_temp.v('m_collab'))).id::text, true);
+select set_config('pat.p2', (public.create_patient(pg_temp.v('a'), 'Paciente Dos Prueba', 'digital', p_primary_doctor => pg_temp.v('m_collab'),
+  p_consent_signature => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')).id::text, true);
 select set_config('pat.p3', (public.create_patient(pg_temp.v('a'), 'Paciente Tres Prueba', 'papel')).id::text, true);
 
 select pg_temp.logout();

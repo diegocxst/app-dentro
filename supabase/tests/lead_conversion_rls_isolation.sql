@@ -125,14 +125,16 @@ select pg_temp.expect_error(format($$update public.appointments set kind = 'trat
 -- ------------------------------------------------------------- convertir -----
 select pg_temp.login_as('reception_a');
 select pg_temp.expect_error(format($$select public.convert_lead(%L)$$, pg_temp.v('l1')), '22023', 'convertir exige el consentimiento');
-select set_config('lc.p1', (public.convert_lead(pg_temp.v('l1'), 'digital', p_primary_doctor => pg_temp.v('d1'))).id::text, true);
+select pg_temp.expect_error(format($$select public.convert_lead(%L, 'digital')$$, pg_temp.v('l1')), '22023', 'el consentimiento digital exige la firma');
+select set_config('lc.p1', (public.convert_lead(pg_temp.v('l1'), 'digital', p_primary_doctor => pg_temp.v('d1'),
+  p_consent_signature => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')).id::text, true);
 select pg_temp.assert_true(
   (select full_name = 'Lead Conversión Uno' and phone_e164 = '+525512340001' and source = 'meta' and primary_doctor_id = pg_temp.v('d1')
    from public.patients where id = pg_temp.v('p1')),
   'crea el paciente con los datos y el origen del lead');
 select pg_temp.logout(); -- los consentimientos no se leen directo (solo con open_patient)
 select pg_temp.assert_true(
-  (select count(*) = 1 from public.patient_consents where patient_id = pg_temp.v('p1') and method = 'digital' and notice_version = 'clinica-borrador-2026-11'),
+  (select count(*) = 1 from public.patient_consents where patient_id = pg_temp.v('p1') and method = 'digital' and notice_version = 'clinica-borrador-2026-11' and signature_id is not null),
   'con su consentimiento y la versión del aviso');
 select pg_temp.login_as('reception_a');
 select pg_temp.assert_true(
@@ -159,7 +161,7 @@ select pg_temp.assert_true(
 
 select pg_temp.login_as('owner_a');
 select pg_temp.assert_true(
-  (select bool_and(details - 'kind' - 'source' - 'status' - 'linked_existing' = '{}'::jsonb) from public.audit_logs where entity in ('lead', 'appointment', 'patient')),
+  (select bool_and(details - 'kind' - 'source' - 'status' - 'linked_existing' - 'consent_signed' = '{}'::jsonb) from public.audit_logs where entity in ('lead', 'appointment', 'patient')),
   'auditoría sin datos personales');
 
 select pg_temp.logout();

@@ -54,8 +54,8 @@ select pg_temp.assert_true(
    where n.nspname = 'public' and p.proname = 'update_my_profile'),
   'update_my_profile tiene una sola firma');
 select pg_temp.assert_true(
-  not has_function_privilege('anon', 'public.update_my_profile(text,text,text)', 'EXECUTE')
-  and has_function_privilege('authenticated', 'public.update_my_profile(text,text,text)', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.update_my_profile(text,text,text,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.update_my_profile(text,text,text,text)', 'EXECUTE'),
   'anon no ejecuta update_my_profile; authenticated sí');
 select pg_temp.assert_true(
   not has_table_privilege('authenticated', 'public.profiles', 'UPDATE'),
