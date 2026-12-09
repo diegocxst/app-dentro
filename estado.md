@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-08 · Por: Diego (con Claude)
+Última actualización: 2026-12-09 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -15,7 +15,8 @@
 - Rama local **`feature/e3-hc-b2b-pdf`** (sin subir a GitHub). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
 - Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
 - Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
-- **Falta:** pruebas guiadas de Diego → «Sí, integra y sube» → «Sí, publica».
+- Pruebas guiadas de Diego **aprobadas** (2026-12-09), con los pasos 6 y 7 de los ajustes.
+- **Falta:** «Sí, publica».
 - **Pruebas guiadas** (en `localhost:5173`, solo fichas ficticias):
   1. Como doctor, en una ficha ficticia con antecedentes validados: Historia clínica → «Declaración y firmas» → «Descargar PDF». Baja `historia-clinica-<nombre>-<fecha>.pdf` con la franja de la clínica, identificación, antecedentes con alertas en rojo, exploración, tablas del odontograma y periodonto, y la declaración con espacios en blanco.
   2. Firmar la historia y volver a descargar: el PDF lleva las dos firmas con nombre, cédula y huella.
