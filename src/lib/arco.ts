@@ -40,8 +40,8 @@ export function localToday(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** Nombre de archivo seguro: «datos-ana-lopez-2026-11-16.pdf». */
-export function exportFileName(fullName: string, ext: 'pdf' | 'json', today: string = localToday()): string {
+/** Nombre de archivo seguro: «datos-ana-lopez-2026-11-16.pdf» (o «historia-clinica-…» con otro prefijo). */
+export function exportFileName(fullName: string, ext: 'pdf' | 'json', today: string = localToday(), prefix = 'datos'): string {
   const slug = fullName
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -49,7 +49,7 @@ export function exportFileName(fullName: string, ext: 'pdf' | 'json', today: str
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 60)
-  return `datos-${slug || 'paciente'}-${today}.${ext}`
+  return `${prefix}-${slug || 'paciente'}-${today}.${ext}`
 }
 
 export type PatientExport = {
@@ -83,7 +83,47 @@ export type PatientExport = {
   }
   /** HC-A2: todas las versiones de los antecedentes. */
   clinical_history?: { version: number; created_at: string; captured_by: string | null; validated_by: string | null; validated_at: string | null; content: Record<string, unknown>; alerts: string[] }[]
-  consents: { method: string; notice_version: string; recorded_at: string }[]
+  /** HC-B1: todas las versiones de la exploración. */
+  clinical_exam?: { version: number; created_at: string; captured_by: string | null; content: Record<string, unknown> }[]
+  /** HC-B2b: el odontograma completo (con lo anulado y su motivo). */
+  odontogram?: {
+    tooth: number
+    surface: string | null
+    condition: string
+    layer: string
+    status: string
+    recorded_at: string
+    recorded_by: string | null
+    voided_at: string | null
+    voided_by: string | null
+    void_reason: string | null
+  }[]
+  /** HC-B2b: todas las capturas del periodonto. */
+  perio?: { tooth: number; probing_max_mm: number; bleeding: boolean; mobility: number; recorded_at: string; recorded_by: string | null }[]
+  /** HC-B2b: firmas en pantalla con su imagen (PNG en base64). */
+  signatures?: {
+    id: string
+    purpose: 'consent' | 'history'
+    signer_kind: string
+    signer_name: string
+    signer_license: string | null
+    signed_at: string
+    device: string | null
+    ip: string | null
+    sha256: string
+    png: string
+  }[]
+  /** HC-B2b: qué selló cada firma de la historia. */
+  history_signatures?: {
+    signed_at: string
+    statement_version: string
+    statement: string
+    history_version: number
+    exam_version: number | null
+    patient_signature_id: string
+    doctor_signature_id: string
+  }[]
+  consents: { method: string; notice_version: string; recorded_at: string; signature_id?: string | null }[]
   notes: { body: string; created_at: string; author: string }[]
   documents: { name: string; kind: string; mime: string; size_bytes: number; created_at: string; archived_at: string | null }[]
   access_log: { at: string; action: string; target: string; by: string }[]

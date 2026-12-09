@@ -878,7 +878,16 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       data: {
         format: 'dentro.patient-export.v1', generated_at: '2026-11-16T12:00:00Z',
         clinic: { name: 'Clínica Prueba', city: 'CDMX', notice_version: 'clinica-borrador-2026-11' },
-        patient: { ...p, primary_doctor: null, updated_at: p.created_at }, consents: [], notes: [], documents: [], access_log: [],
+        patient: { ...p, primary_doctor: null, updated_at: p.created_at }, notes: [], documents: [], access_log: [],
+        consents: p.consent ? [{ ...(p.consent as Row), signature_id: (p.consent as Row).signature_id ?? null }] : [],
+        // 0033: odontograma, periodonto y firmas (con imagen).
+        odontogram: fakeDb.odontogram_entries.filter((e) => e.patient_id === p.id).map((e) => ({ tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer,
+          status: e.status, recorded_at: e.recorded_at ?? '2026-12-01T10:00:00Z', recorded_by: null, voided_at: e.voided_at ?? null, voided_by: null, void_reason: e.void_reason ?? null })),
+        perio: fakeDb.perio_entries.filter((e) => e.patient_id === p.id).map((e) => ({ tooth: e.tooth, probing_max_mm: e.probing_max_mm, bleeding: e.bleeding, mobility: e.mobility, recorded_at: e.recorded_at, recorded_by: null })),
+        signatures: fakeDb.signatures.filter((g) => g.patient_id === p.id).map((g) => ({ id: g.id, purpose: g.purpose, signer_kind: g.signer_kind, signer_name: g.signer_name,
+          signer_license: g.signer_license ?? null, signed_at: g.signed_at ?? '2026-12-02T12:00:00Z', device: g.device ?? null, ip: g.ip ?? null, sha256: g.sha256, png: g.png })),
+        history_signatures: fakeDb.clinical_history_signatures.filter((h) => h.patient_id === p.id).map((h) => ({ signed_at: h.signed_at, statement_version: h.statement_version,
+          statement: 'Declaro que…', history_version: h.history_version, exam_version: h.exam_version, patient_signature_id: h.patient_signature_id, doctor_signature_id: h.doctor_signature_id })),
         arco_requests: fakeDb.arco_requests.filter((r) => r.patient_id === p.id),
       },
       error: null,
@@ -1103,6 +1112,49 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
             patient_signature_id: ps.id, doctor_signature_id: ds.id, signer_kind: ps.signer_kind, signer_name: ps.signer_name, patient_sha256: ps.sha256,
             doctor_name: ds.signer_name, doctor_license: ds.signer_license, doctor_sha256: ds.sha256, device: ps.device }
         }),
+      }),
+      error: null,
+    })
+  }
+  // ── PDF de la historia (0033): lo vigente; las firmas solo si no hubo cambios ──
+  if (fn === 'clinical_history_print') {
+    const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+    const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
+    if (!pt) return bad('P0002')
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    if (!me) return bad('P0002')
+    if (!['owner', 'admin', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))) return bad('42501')
+    const label = (id: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.id === id)
+      return m ? memberLabel(m) || 'Sin nombre' : null
+    }
+    const hist = fakeDb.clinical_history_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))[0]
+    const exam = fakeDb.clinical_exam_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))[0]
+    const mark = chartMark(pt.id)
+    const last = fakeDb.clinical_history_signatures.filter((x) => x.patient_id === pt.id).at(-1)
+    const changes = last ? last.history_version !== hist?.version || last.exam_version !== (exam?.version ?? null) || last.chart_mark !== mark : false
+    const printSig = (id: unknown) => {
+      const g = fakeDb.signatures.find((x) => x.id === id)
+      return g ? { signer_kind: g.signer_kind, signer_name: g.signer_name, signer_license: g.signer_license ?? null, signed_at: g.signed_at, sha256: g.sha256, png: g.png } : null
+    }
+    const entries = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+    const latest = new Map<number, Row>()
+    for (const e of fakeDb.perio_entries.filter((x) => x.patient_id === pt.id).sort((a, b) => Number(b.seq) - Number(a.seq))) if (!latest.has(Number(e.tooth))) latest.set(Number(e.tooth), e)
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_print' })
+    return Promise.resolve({
+      data: structuredClone({
+        generated_at: '2026-12-08T19:00:00Z',
+        patient: { ...pt, primary_doctor: label(pt.primary_doctor_id) },
+        is_minor: isMinor((pt.birth_date as string | null) ?? null),
+        history: hist ? { version: hist.version, created_at: hist.created_at, captured_by: label(hist.captured_member), validated_by: label(hist.validated_member),
+          validated_at: hist.validated_at ?? null, content: hist.content, alerts: [] } : null,
+        exam: exam ? { version: exam.version, created_at: exam.created_at, captured_by: label(exam.captured_member), content: exam.content, documents: [] } : null,
+        chart: currentFrom(entries).filter((e) => e.condition !== 'sano').map((e) => ({ tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer,
+          treatment: fakeDb.treatments.find((t) => t.id === e.treatment_id)?.name ?? null, recorded_at: e.recorded_at })),
+        perio: [...latest.values()].sort((a, b) => Number(a.tooth) - Number(b.tooth)).map((e) => ({ tooth: e.tooth, probing_max_mm: e.probing_max_mm, bleeding: e.bleeding, mobility: e.mobility, recorded_at: e.recorded_at })),
+        statement: { version: 'declaracion-2026-12', text: 'Declaro que la información que proporcioné para esta historia clínica es verdadera y completa hasta donde sé.' },
+        signature: last ? { signed_at: last.signed_at, has_changes: changes, history_version: last.history_version, exam_version: last.exam_version,
+          patient: changes ? null : printSig(last.patient_signature_id), doctor: changes ? null : printSig(last.doctor_signature_id) } : null,
       }),
       error: null,
     })

@@ -1,12 +1,16 @@
 /* eslint-disable react-refresh/only-export-components -- módulo de PDF (no es UI de la app; no usa recarga en caliente) */
 // PDF legible de la exportación ARCO. Se carga solo al exportar (import dinámico).
-import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
+import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
 import { ARCO_STATUS, channelLabel, rightLabel, type PatientExport } from '@/lib/arco'
 import { MARITAL_OPTIONS, recordLabel, SEX_OPTIONS, summarizeHistory, type HistoryContent } from '@/lib/clinicalHistory'
+import { summarizeExam, type ExamContent } from '@/lib/clinicalExam'
 import { kindLabel } from '@/lib/documents'
+import { CONDITIONS, LAYER_LABEL, MOBILITY_LABELS, SURFACE_NAMES, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 import type { DocumentKind, PatientSource } from '@/lib/db'
 import { sourceLabel } from '@/lib/patients'
 import { formatPhone } from '@/lib/phone'
+import { shortHash } from '@/lib/signatures'
+import { pdfText } from './historyPdf'
 
 // Sin división silábica: no partir versiones de aviso, correos ni nombres.
 Font.registerHyphenationCallback((word) => [word])
@@ -25,9 +29,14 @@ const s = StyleSheet.create({
   key: { width: 130, color: C.muted },
   val: { flex: 1 },
   item: { paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: C.soft },
+  sign: { flexDirection: 'row', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.soft },
+  signImage: { width: 140, height: 50, objectFit: 'contain', borderWidth: 1, borderColor: C.border, borderRadius: 4 },
   // Desde arriba: con `bottom` react-pdf lo dibuja fuera de la hoja (carta = 792 pt de alto).
   footer: { position: 'absolute', top: 756, left: 40, right: 40, fontSize: 8, lineHeight: 1, color: C.muted },
 })
+
+const STATUS: Record<string, string> = { active: 'vigente', done: 'realizado', voided: 'anulado' }
+const SIGNER: Record<string, string> = { paciente: 'Paciente', tutor: 'Madre, padre o tutor', odontologo: 'Odontólogo' }
 
 const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 const dateTime = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -47,6 +56,7 @@ const ACTIONS: Record<string, string> = {
   history_view: 'Consulta de la historia clínica',
   history_update: 'Captura de la historia clínica',
   alerts_view: 'Consulta de alertas médicas',
+  history_print: 'PDF de la historia clínica',
 }
 
 function Field({ k, v }: { k: string; v: string }) {
@@ -112,12 +122,92 @@ function ExportDocument({ data }: { data: PatientExport }) {
           </View>
         )}
 
+        {data.clinical_exam && (
+          <View style={s.section}>
+            <Text style={s.h2}>Exploración y diagnóstico ({data.clinical_exam.length} {data.clinical_exam.length === 1 ? 'versión' : 'versiones'})</Text>
+            {data.clinical_exam.length === 0 && <Text style={s.muted}>Sin exploración capturada.</Text>}
+            {data.clinical_exam.map((e) => (
+              <View key={e.version} style={s.item} wrap>
+                <Text style={{ fontFamily: 'Helvetica-Bold' }}>
+                  Versión {e.version} · {dt(e.created_at)} · capturó {e.captured_by ?? 'el equipo'}
+                </Text>
+                {summarizeExam(e.content as ExamContent).map((sec) => (
+                  <Text key={sec.title}>
+                    <Text style={s.muted}>{sec.title}: </Text>
+                    {pdfText(sec.lines.join(' · '))}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {data.odontogram && (
+          <View style={s.section}>
+            <Text style={s.h2}>Odontograma ({data.odontogram.length} {data.odontogram.length === 1 ? 'marca' : 'marcas'})</Text>
+            {data.odontogram.length === 0 && <Text style={s.muted}>Sin marcas.</Text>}
+            {data.odontogram.map((o, i) => (
+              <Text key={i} style={s.item}>
+                Pieza {o.tooth} · {LAYER_LABEL[o.layer as Layer] ?? o.layer} · {CONDITIONS[o.condition as Condition]?.label ?? o.condition}
+                {o.surface ? ` · ${SURFACE_NAMES[o.surface as Surface] ?? o.surface}` : ''} · {STATUS[o.status] ?? o.status} · {dt(o.recorded_at)} · {o.recorded_by ?? 'Equipo'}
+                {o.voided_at ? ` · anuló ${o.voided_by ?? 'el equipo'} el ${d(o.voided_at)}: ${o.void_reason ?? ''}` : ''}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        {data.perio && (
+          <View style={s.section}>
+            <Text style={s.h2}>Periodonto ({data.perio.length} {data.perio.length === 1 ? 'captura' : 'capturas'})</Text>
+            {data.perio.length === 0 && <Text style={s.muted}>Sin capturas.</Text>}
+            {data.perio.map((x, i) => (
+              <Text key={i} style={s.item}>
+                Pieza {x.tooth} · sondaje máximo {x.probing_max_mm} mm · sangrado {x.bleeding ? 'sí' : 'no'} · movilidad {MOBILITY_LABELS[x.mobility] ?? x.mobility} · {dt(x.recorded_at)} ·{' '}
+                {x.recorded_by ?? 'Equipo'}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        {data.signatures && (
+          <View style={s.section}>
+            <Text style={s.h2}>Firmas en pantalla ({data.signatures.length})</Text>
+            {data.signatures.length === 0 && <Text style={s.muted}>Sin firmas en pantalla.</Text>}
+            {data.signatures.map((g) => {
+              const sealed = data.history_signatures?.find((h) => h.patient_signature_id === g.id || h.doctor_signature_id === g.id)
+              return (
+                <View key={g.id} style={s.sign} wrap={false}>
+                  <Image src={`data:image/png;base64,${g.png}`} style={s.signImage} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>
+                      {g.purpose === 'consent' ? 'Consentimiento de datos' : 'Historia clínica'} · {SIGNER[g.signer_kind] ?? g.signer_kind}: {g.signer_name}
+                      {g.signer_license ? ` · cédula ${g.signer_license}` : ''}
+                    </Text>
+                    <Text>{dt(g.signed_at)}</Text>
+                    {sealed && (
+                      <Text style={s.muted}>
+                        Firmó la declaración {sealed.statement_version} sobre los antecedentes versión {sealed.history_version}
+                        {sealed.exam_version ? ` y la exploración versión ${sealed.exam_version}` : ''}
+                      </Text>
+                    )}
+                    <Text style={s.muted}>
+                      Huella SHA-256 {shortHash(g.sha256)}
+                      {g.device ? ` · ${pdfText(g.device)}` : ''}
+                      {g.ip ? ` · IP ${g.ip}` : ''}
+                    </Text>
+                  </View>
+                </View>
+              )
+            })}
+          </View>
+        )}
+
         <View style={s.section}>
           <Text style={s.h2}>Consentimientos</Text>
           {data.consents.length === 0 && <Text style={s.muted}>Sin consentimientos registrados.</Text>}
           {data.consents.map((c, i) => (
             <Text key={i} style={s.item}>
-              {c.method === 'papel' ? 'Firmado en papel' : 'Aceptado en digital'} el {d(c.recorded_at)} · aviso {c.notice_version}
+              {c.method === 'papel' ? 'Firmado en papel' : c.signature_id ? 'Firmado en pantalla' : 'Aceptado en digital'} el {d(c.recorded_at)} · aviso {c.notice_version}
             </Text>
           ))}
         </View>

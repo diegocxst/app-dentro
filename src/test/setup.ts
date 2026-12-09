@@ -13,13 +13,17 @@ URL.createObjectURL = () => `blob:prueba/${++blobs}`
 URL.revokeObjectURL = () => undefined
 
 // jsdom no implementa canvas: el recuadro de firma usa un contexto que no dibuja y un PNG fijo.
-const noopContext = new Proxy({}, { get: () => () => undefined, set: () => true })
-HTMLCanvasElement.prototype.getContext = (() => noopContext) as unknown as HTMLCanvasElement['getContext']
-HTMLCanvasElement.prototype.toDataURL = () => TEST_PNG
+// (Las pruebas que generan PDF de verdad corren en Node, sin DOM.)
+if (typeof HTMLCanvasElement !== 'undefined') {
+  const noopContext = new Proxy({}, { get: () => () => undefined, set: () => true })
+  HTMLCanvasElement.prototype.getContext = (() => noopContext) as unknown as HTMLCanvasElement['getContext']
+  HTMLCanvasElement.prototype.toDataURL = () => TEST_PNG
+}
 
 afterEach(() => {
-  cleanup()
   resetFakeSupabase()
+  if (typeof window === 'undefined') return
+  cleanup()
   window.history.replaceState(null, '', '/')
   window.localStorage.clear()
 })

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useHistoryPdf } from '@/hooks/useHistoryPdf'
 import { fetchSignatureState, signClinicalHistory, type HistorySignature, type SignatureState } from '@/data/signatures'
 import { rpcErrorMessage } from '@/lib/errors'
 import { dataUrlBytes, MAX_SIGNATURE_BYTES, shortHash, signerText, type SignerKind } from '@/lib/signatures'
@@ -37,6 +38,7 @@ export function SignaturesTab({ patientId, canWrite, onGoToHistory }: { patientI
   const [signing, setSigning] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  const historyPdf = useHistoryPdf(patientId)
 
   useEffect(() => {
     let current = true
@@ -84,8 +86,9 @@ export function SignaturesTab({ patientId, canWrite, onGoToHistory }: { patientI
           </Alert>
         )}
         {!state.can_sign && <p className="m-0 text-caption text-ink-muted">Solo lectura: firman los doctores, la dueña o el dueño y el pasante.</p>}
-        {canSign && state.current.history_validated && !signing && (
-          <div>
+        {historyPdf.error && <Alert tone="error">{historyPdf.error}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          {canSign && state.current.history_validated && !signing && (
             <Button
               type="button"
               onClick={() => {
@@ -95,8 +98,14 @@ export function SignaturesTab({ patientId, canWrite, onGoToHistory }: { patientI
             >
               {last ? 'Volver a firmar' : 'Firmar la historia'}
             </Button>
-          </div>
-        )}
+          )}
+          <Button type="button" variant="secondary" loading={historyPdf.busy} onClick={() => void historyPdf.download()}>
+            Descargar PDF
+          </Button>
+        </div>
+        <p className="m-0 text-caption text-ink-muted">
+          El PDF lleva la historia vigente con la identidad de la clínica. {last && !state.has_changes ? 'Incluye las firmas.' : 'Deja los espacios para firmar a mano.'} Queda en la bitácora.
+        </p>
       </Card>
 
       {signing && (

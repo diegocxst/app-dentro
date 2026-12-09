@@ -1,0 +1,67 @@
+import type { HistoryContent } from '@/lib/clinicalHistory'
+import type { ExamContent } from '@/lib/clinicalExam'
+import type { Condition, Layer, PerioEntry, Surface } from '@/lib/odontogram'
+import type { SignerKind } from '@/lib/signatures'
+import { supabase } from '@/lib/supabase'
+
+/** Una firma tal como va en el PDF (PNG en base64, sin la IP). */
+export type PrintSignature = {
+  signer_kind: SignerKind | 'odontologo'
+  signer_name: string
+  signer_license: string | null
+  signed_at: string
+  sha256: string
+  png: string
+}
+
+/** Todo lo que lleva el PDF de la historia clínica (lo vigente). Sacarlo queda en la bitácora. */
+export type HistoryPrint = {
+  generated_at: string
+  patient: {
+    full_name: string
+    record_number: number | null
+    birth_date: string | null
+    sex: string | null
+    curp: string | null
+    phone_e164: string | null
+    email: string | null
+    address: string | null
+    occupation: string | null
+    marital_status: string | null
+    emergency_name: string | null
+    emergency_phone: string | null
+    guardian_name: string | null
+    guardian_relationship: string | null
+    guardian_phone: string | null
+    primary_doctor: string | null
+  }
+  is_minor: boolean
+  history: {
+    version: number
+    created_at: string
+    captured_by: string | null
+    validated_by: string | null
+    validated_at: string | null
+    content: HistoryContent
+    alerts: string[]
+  } | null
+  exam: { version: number; created_at: string; captured_by: string | null; content: ExamContent; documents: { id: string; name: string }[] } | null
+  chart: { tooth: number; surface: Surface | null; condition: Condition; layer: Layer; treatment: string | null; recorded_at: string }[]
+  perio: Omit<PerioEntry, 'recorded_by'>[]
+  statement: { version: string; text: string }
+  /** Última firma. Sin cambios desde entonces trae las dos firmas; con cambios, solo la fecha. */
+  signature: {
+    signed_at: string
+    has_changes: boolean
+    history_version: number
+    exam_version: number | null
+    patient: PrintSignature | null
+    doctor: PrintSignature | null
+  } | null
+}
+
+export async function fetchHistoryPrint(patientId: string): Promise<HistoryPrint> {
+  const { data, error } = await supabase.rpc('clinical_history_print', { p_patient: patientId })
+  if (error) throw error
+  return data as unknown as HistoryPrint
+}
