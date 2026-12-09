@@ -6,13 +6,13 @@
 
 ## Dónde estamos (2026-12-08)
 - **Fase E3 · Módulos esenciales.** En curso M7-B · Historia clínica (`docs/historia-clinica.md`).
-- **GitHub** (`diegocxst/app-dentro`, `main` = `75c8910`): todo hasta **HC-B2a · Firmas**.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-B2b · PDF y ARCO**.
 - **En línea** (`app.dentro.mx`): publicado **`75c8910`**, igual a `main`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0033 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 33 migraciones, 477 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — HC-B2b · PDF de la historia y ARCO completa
-- Rama local **`feature/e3-hc-b2b-pdf`** (sin subir a GitHub). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
+- Integrada en `main` y subida (2026-12-09). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
 - Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
 - Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
 - Pruebas guiadas de Diego **aprobadas** (2026-12-09), con los pasos 6 y 7 de los ajustes.
@@ -52,4 +52,5 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-09: E3 · M7-B · **HC-B2b PDF de la historia y ARCO completa** (0033) integrada en `main` y subida. Incluye los ajustes de Diego (cédula opcional en el PDF, avisos al guardar, sin versión nueva si no hay cambios) y el arreglo de una prueba de ARCO con fecha fija.
 - 2026-12-08: E3 · M7-B · **HC-B2a Firmas en pantalla y cédula** (0032) integrada en `main` y subida (`75c8910`).
