@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0033 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: las RPC de 0034 (notas de evolución) están escritas a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0034 · 2026-12-09. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -939,6 +938,159 @@ export type Database = {
             columns: ["tenant_id", "document_id"]
             isOneToOne: false
             referencedRelation: "patient_documents"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      evolution_note_addenda: {
+        Row: {
+          author_member: string
+          author_user: string | null
+          body: string
+          created_at: string
+          id: string
+          note_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_member: string
+          author_user?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          note_id: string
+          tenant_id: string
+        }
+        Update: {
+          author_member?: string
+          author_user?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          note_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolution_note_addenda_tenant_id_author_member_fkey"
+            columns: ["tenant_id", "author_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "evolution_note_addenda_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolution_note_addenda_tenant_id_note_id_fkey"
+            columns: ["tenant_id", "note_id"]
+            isOneToOne: false
+            referencedRelation: "evolution_notes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      evolution_notes: {
+        Row: {
+          appointment_id: string | null
+          attended_at: string
+          author_member: string
+          author_user: string | null
+          content: NonNullable<Json>
+          content_sha256: string | null
+          id: string
+          patient_id: string
+          seq: number
+          signed_at: string | null
+          signer_license: string | null
+          signer_name: string | null
+          status: string
+          tenant_id: string
+          treatment_id: string | null
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          attended_at?: string
+          author_member: string
+          author_user?: string | null
+          content?: NonNullable<Json>
+          content_sha256?: string | null
+          id?: string
+          patient_id: string
+          seq?: never
+          signed_at?: string | null
+          signer_license?: string | null
+          signer_name?: string | null
+          status?: string
+          tenant_id: string
+          treatment_id?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          attended_at?: string
+          author_member?: string
+          author_user?: string | null
+          content?: NonNullable<Json>
+          content_sha256?: string | null
+          id?: string
+          patient_id?: string
+          seq?: never
+          signed_at?: string | null
+          signer_license?: string | null
+          signer_name?: string | null
+          status?: string
+          tenant_id?: string
+          treatment_id?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evolution_notes_tenant_id_appointment_id_fkey"
+            columns: ["tenant_id", "appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "evolution_notes_tenant_id_author_member_fkey"
+            columns: ["tenant_id", "author_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "evolution_notes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evolution_notes_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "evolution_notes_tenant_id_treatment_id_fkey"
+            columns: ["tenant_id", "treatment_id"]
+            isOneToOne: false
+            referencedRelation: "treatments"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -2311,7 +2463,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      // ⚠️ PROVISIONAL (0034, HC-D1): escrito a mano hasta aplicar la migración y regenerar.
       add_evolution_addendum: {
         Args: { p_body: string; p_note: string }
         Returns: Json
@@ -2778,6 +2929,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      discard_evolution_note: {
+        Args: { p_note: string; p_reason: string }
+        Returns: undefined
+      }
       doctor_history: {
         Args: { p_doctor: string; p_from: string; p_to: string }
         Returns: Json
@@ -2800,12 +2955,6 @@ export type Database = {
           waiting_amount: number
         }[]
       }
-      // ⚠️ PROVISIONAL (0034, HC-D1).
-      discard_evolution_note: {
-        Args: { p_note: string; p_reason: string }
-        Returns: undefined
-      }
-      // ⚠️ PROVISIONAL (0034, HC-D1).
       evolution_notes: {
         Args: { p_before?: number; p_limit?: number; p_patient: string }
         Returns: Json
@@ -3058,7 +3207,6 @@ export type Database = {
         Args: { p_content: Json; p_patient: string; p_validate?: boolean }
         Returns: Json
       }
-      // ⚠️ PROVISIONAL (0034, HC-D1).
       save_evolution_note: {
         Args: {
           p_appointment?: string
@@ -3480,7 +3628,6 @@ export type Database = {
         }
         Returns: Json
       }
-      // ⚠️ PROVISIONAL (0034, HC-D1).
       sign_evolution_note: { Args: { p_note: string }; Returns: Json }
       signature_image: { Args: { p_signature: string }; Returns: Json }
       update_appointment: {

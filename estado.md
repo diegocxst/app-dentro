@@ -8,15 +8,16 @@
 - **Fase E3 · Módulos esenciales.** En curso M7-B · Historia clínica, **HC-D1 · Notas de evolución** (`docs/historia-clinica.md` §3.17). HC-B2b cerrada (detalle en `docs/historial.md`).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-B2b · PDF y ARCO**.
 - **En línea** (`app.dentro.mx`): publicado **`fb918e5`** (HC-B2b).
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0033 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 33 migraciones, 477 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0034 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 34 migraciones, 489 pruebas de la app (en la rama de HC-D1), Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — HC-D1 · Notas de evolución (rama `feature/e3-hc-d1-notas`)
 - Decisiones de Diego (2026-12-09, `docs/decisiones.md`): HC-D se parte en **D1 notas** y **D2 seguimiento** (plan del odontograma «realizado» desde la nota, notas en el PDF y en ARCO). Firma con **«Firmar nota»** (sesión, nombre, cédula, fecha, hora y huella); cita **sugerida, no obligatoria**; escriben como en el odontograma; recepción y administración **no ven** las notas.
-- **Migración 0034** `20261209000100_evolution_notes` (solo local, **sin aplicar en dev**): `evolution_notes` (borrador → firmada inmutable, o descartada con motivo) y `evolution_note_addenda` (inmutables). RPC `save_evolution_note`, `sign_evolution_note`, `discard_evolution_note`, `add_evolution_addendum`, `evolution_notes` (paginada). Suite `evolution_notes` y 3 mutaciones detectadas (firma de otro, editar firmada, administración ve).
-- **Interfaz:** sub-pestaña «Notas de evolución» en Historia clínica: nueva nota (cita de hoy sugerida, tratamiento del catálogo, procedimiento, piezas, evolución, signos vitales opcionales, cambios de diagnóstico y pronóstico, indicaciones, medicamentos), «Guardar borrador», «Guardar y firmar», «Firmar nota», «Editar», «Descartar» con motivo, adendas, «Ver notas anteriores» y «Agendar la próxima cita» al firmar. Tipos **⚠️ PROVISIONALES** hasta aplicar la 0034.
+- **Migración 0034** `20261209000100_evolution_notes` **aplicada en dev** (2026-12-09); suites `evolution_notes`, `odontogram`, `clinical_exam` y `signatures` pasan en el proyecto real; tipos reales; advisors sin avisos nuevos: `evolution_notes` (borrador → firmada inmutable, o descartada con motivo) y `evolution_note_addenda` (inmutables). RPC `save_evolution_note`, `sign_evolution_note`, `discard_evolution_note`, `add_evolution_addendum`, `evolution_notes` (paginada). Suite `evolution_notes` y 3 mutaciones detectadas (firma de otro, editar firmada, administración ve).
+- **Interfaz:** sub-pestaña «Notas de evolución» en Historia clínica: nueva nota (cita de hoy sugerida, tratamiento del catálogo, procedimiento, piezas, evolución, signos vitales opcionales, cambios de diagnóstico y pronóstico, indicaciones, medicamentos), «Guardar borrador», «Guardar y firmar», «Firmar nota», «Editar», «Descartar» con motivo, adendas, «Ver notas anteriores» y «Agendar la próxima cita» al firmar.
 - Verificación local: tsc, eslint, vitest ×3 (489), `test:db` y build OK.
-- **Falta:** aprobación de Diego para aplicar la 0034 en dev («Sí, apruébalo y aplica»), tipos reales, revisión visual y pruebas guiadas.
+- Revisión visual en `localhost:5173` (ficha ficticia, sin guardar): carga citas y catálogo reales, sin errores en consola.
+- **Falta:** pruebas guiadas de Diego.
 
 ## Lo próximo, en orden
 1. Cerrar **HC-D1** (arriba).
