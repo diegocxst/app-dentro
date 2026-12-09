@@ -152,7 +152,9 @@ export function missingForValidation(content: HistoryContent, p: IdentityForChec
 }
 
 /** «Para validar falta: Motivo de consulta, Sexo.» */
-export const missingMessage = (labels: readonly string[]) => `Para validar falta: ${labels.join(', ')}.`
+/** Si falta el sexo se dice además cómo resolverlo: se elige en Identificación y se guarda ahí. */
+export const SEX_HINT = 'Elige el sexo en Identificación y pulsa «Guardar identificación».'
+export const missingMessage = (labels: readonly string[]) => `Para validar falta: ${labels.join(', ')}.${labels.includes('Sexo') ? ` ${SEX_HINT}` : ''}`
 
 // ── Alertas (igual que private.history_alerts) ─────────────────────────────────
 export type MedicalAlert = { kind: string; label: string }

@@ -22,6 +22,7 @@ import {
   missingFields,
   missingForValidation,
   missingMessage,
+  SEX_HINT,
   type MissingKey,
   ODONTO,
   PATOLOGICOS,
@@ -292,7 +293,7 @@ function IdentityCard({
         </div>
       )}
       <fieldset disabled={!canWrite} className="m-0 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-2">
-        <Select label="Sexo (obligatorio)" placeholder="Elige" options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.sex} error={need(!f.sex)} data-missing={need(!f.sex) ? 'true' : undefined} onChange={set('sex')} />
+        <Select label="Sexo (obligatorio)" placeholder="Elige" options={SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.sex} error={showMissing && !f.sex ? SEX_HINT : undefined} data-missing={need(!f.sex) ? 'true' : undefined} onChange={set('sex')} />
         <Input label="CURP (opcional)" value={f.curp} maxLength={18} autoCapitalize="characters" onChange={set('curp')} />
         <Select label="Estado civil (opcional)" placeholder="Elige" options={MARITAL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value={f.maritalStatus} onChange={set('maritalStatus')} />
         <Input label="Ocupación (opcional)" value={f.occupation} maxLength={80} onChange={set('occupation')} />
@@ -310,7 +311,7 @@ function IdentityCard({
       {error && <Alert tone="error">{error}</Alert>}
       {saved && <Alert tone="success">Guardamos la identificación.</Alert>}
       {canWrite && (
-        <Button variant="secondary" className="self-start" loading={busy} onClick={() => void save()}>
+        <Button variant="soft" className="self-start" loading={busy} onClick={() => void save()}>
           Guardar identificación
         </Button>
       )}

@@ -87,7 +87,7 @@ describe('HC-A1 · precaptura y validación', () => {
     fakeDb.clinical_history_versions.push({ id: 'v-1', tenant_id: TENANT_ID, patient_id: 'p-1', version: 1, captured_member: null, validated_member: null,
       created_at: '2026-11-29T12:00:00Z', validated_at: null, content: { motivo: { texto: 'Revisión' }, farmacos: { anticoagulantes: false, anestesia: { si: false } } } })
     await openHistory('doctor')
-    expect(screen.getByText('Para validar falta: Sexo.')).toBeInTheDocument()
+    expect(screen.getByText('Para validar falta: Sexo. Elige el sexo en Identificación y pulsa «Guardar identificación».')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Validar' })).not.toBeInTheDocument()
   })
 
@@ -161,7 +161,7 @@ describe('HC-A1 · precaptura y validación', () => {
     expect(motivo).not.toHaveAttribute('aria-invalid')
     await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
     expect(within(form).getByText(
-      'Para validar falta: Motivo de consulta, ¿Toma anticoagulantes o bifosfonatos?, ¿Reacciones a anestésicos locales?, Sexo, Teléfono.',
+      'Para validar falta: Motivo de consulta, ¿Toma anticoagulantes o bifosfonatos?, ¿Reacciones a anestésicos locales?, Sexo, Teléfono. Elige el sexo en Identificación y pulsa «Guardar identificación».',
     )).toBeInTheDocument()
     expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_clinical_history')).toBe(false)
     // Marcados: el motivo, los dos Sí/No obligatorios, el sexo y el aviso de la ficha (teléfono).
@@ -170,6 +170,8 @@ describe('HC-A1 · precaptura y validación', () => {
     expect(within(form).getByRole('group', { name: /anestésicos.*Falta para validar/ })).toBeInTheDocument()
     const identity = screen.getByRole('region', { name: 'Identificación' })
     expect(within(identity).getByLabelText('Sexo (obligatorio)')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(identity).getByText('Elige el sexo en Identificación y pulsa «Guardar identificación».')).toBeInTheDocument()
+    expect(within(identity).getByRole('button', { name: 'Guardar identificación' })).toHaveClass('bg-lavender')
     expect(within(identity).getByText(/Para validar falta en la ficha: teléfono/)).toBeInTheDocument()
     // Al llenarlo se quita la marca.
     await user.type(motivo, 'Dolor')

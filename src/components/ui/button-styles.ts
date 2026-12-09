@@ -1,11 +1,13 @@
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success'
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'success'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-violet text-on-violet hover:brightness-110 active:brightness-95',
   secondary: 'bg-surface-raised text-ink border border-border hover:bg-lavender',
+  /** Acción secundaria que debe notarse (p. ej. «Guardar identificación»): morado claro. */
+  soft: 'bg-lavender text-violet border border-violet hover:brightness-95',
   ghost: 'bg-transparent text-ink hover:bg-lavender',
   danger: 'bg-error text-white hover:brightness-110',
   /** Acción de «todo bien» (p. ej. «Todo normal»): verde suave, distinta de guardar. */
