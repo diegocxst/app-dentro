@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0032 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: se agregó a mano clinical_history_print de la 0033 (sin aplicar en dev). Regenerar al aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0033 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2388,10 +2387,7 @@ export type Database = {
         Returns: Json
       }
       clinical_history: { Args: { p_patient: string }; Returns: Json }
-      clinical_history_print: {
-        Args: { p_patient: string }
-        Returns: Json
-      }
+      clinical_history_print: { Args: { p_patient: string }; Returns: Json }
       clinical_history_signatures: {
         Args: { p_patient: string }
         Returns: Json
