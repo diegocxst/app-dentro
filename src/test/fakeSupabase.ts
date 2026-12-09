@@ -2,6 +2,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
+import { noteProblem, signProblem, type NoteContent } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
@@ -73,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -1158,6 +1159,83 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       }),
       error: null,
     })
+  }
+  // ── Notas de evolución (0034): mismas reglas que la base ──
+  if (fn === 'evolution_notes' || fn === 'save_evolution_note' || fn === 'sign_evolution_note' || fn === 'discard_evolution_note' || fn === 'add_evolution_addendum') {
+    const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+    const note = args.p_note ? fakeDb.evolution_notes.find((n) => n.id === args.p_note) : undefined
+    if (fn !== 'evolution_notes' && fn !== 'save_evolution_note' && !note) return bad('P0002')
+    const pt = fakeDb.patients.find((x) => x.id === (fn === 'evolution_notes' || fn === 'save_evolution_note' ? args.p_patient : note?.patient_id))
+    if (!pt) return bad('P0002')
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    if (!me) return bad('P0002')
+    const canWrite = ['owner', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))
+    if (!canWrite) return bad('42501')
+    const label = (id: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.id === id)
+      return m ? memberLabel(m) || 'Sin nombre' : null
+    }
+    const now = () => `2026-12-09T17:${String((fakeDb.evolution_notes.length + fakeDb.evolution_note_addenda.length) % 60).padStart(2, '0')}:00Z`
+    if (fn === 'evolution_notes') {
+      const limit = Math.min(Math.max(Number(args.p_limit ?? 20), 1), 50)
+      const rows = fakeDb.evolution_notes
+        .filter((n) => n.patient_id === pt.id && n.status !== 'voided' && (args.p_before == null || Number(n.seq) < Number(args.p_before)))
+        .sort((a, b) => Number(b.seq) - Number(a.seq))
+      const pageRows = rows.slice(0, limit)
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+      return Promise.resolve({
+        data: structuredClone({
+          can_write: true, me: me.id, next_before: rows.length > limit ? pageRows[limit - 1]?.seq : null,
+          notes: pageRows.map((n) => ({
+            ...n, author: label(n.author_member),
+            appointment_starts_at: fakeDb.appointments.find((a) => a.id === n.appointment_id)?.starts_at ?? null,
+            treatment_name: fakeDb.treatments.find((t) => t.id === n.treatment_id)?.name ?? null,
+            addenda: fakeDb.evolution_note_addenda.filter((d) => d.note_id === n.id).map((d) => ({ id: d.id, body: d.body, author: label(d.author_member), created_at: d.created_at })),
+          })),
+        }),
+        error: null,
+      })
+    }
+    if (fn === 'save_evolution_note') {
+      const content = args.p_content as Row
+      if (!content || typeof content !== 'object' || Array.isArray(content)) return bad('22023')
+      const allowed = ['procedimiento', 'piezas', 'evolucion', 'vitales', 'diagnostico', 'pronostico', 'indicaciones', 'medicamentos']
+      if (Object.keys(content).some((k) => !allowed.includes(k)) || noteProblem(content as NoteContent)) return bad('22023')
+      if (args.p_appointment && !fakeDb.appointments.some((a) => a.id === args.p_appointment && a.patient_id === pt.id)) return bad('P0002')
+      if (args.p_treatment && !fakeDb.treatments.some((t) => t.id === args.p_treatment && t.tenant_id === pt.tenant_id)) return bad('P0002')
+      if (note) {
+        if (note.patient_id !== pt.id) return bad('P0002')
+        if (note.author_member !== me.id || note.status !== 'draft') return bad('42501')
+        Object.assign(note, { content: structuredClone(content), appointment_id: args.p_appointment ?? null, treatment_id: args.p_treatment ?? null, updated_at: now() })
+      } else if (args.p_note) {
+        return bad('P0002')
+      }
+      const row = note ?? {
+        id: `ev-${fakeDb.evolution_notes.length + 1}`, seq: fakeDb.evolution_notes.length + 1, tenant_id: pt.tenant_id, patient_id: pt.id, status: 'draft',
+        content: structuredClone(content), appointment_id: args.p_appointment ?? null, treatment_id: args.p_treatment ?? null, author_member: me.id,
+        attended_at: now(), updated_at: now(), signed_at: null, signer_name: null, signer_license: null, content_sha256: null,
+      }
+      if (!note) fakeDb.evolution_notes.push(row)
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: { id: row.id, attended_at: row.attended_at, updated_at: row.updated_at }, error: null })
+    }
+    if (!note) return bad('P0002')
+    if (fn === 'sign_evolution_note') {
+      if (note.author_member !== me.id) return bad('42501')
+      if (note.status !== 'draft' || signProblem(note.content as NoteContent, (note.treatment_id as string | null) ?? null)) return bad('22023')
+      const profile = fakeDb.profiles.find((x) => x.id === me.user_id)
+      Object.assign(note, { status: 'signed', signed_at: now(), signer_name: label(me.id), signer_license: profile?.professional_license ?? null, content_sha256: 'ab'.repeat(32) })
+    } else if (fn === 'discard_evolution_note') {
+      if (note.author_member !== me.id || note.status !== 'draft') return bad('42501')
+      if (!String(args.p_reason ?? '').trim()) return bad('22023')
+      Object.assign(note, { status: 'voided', void_reason: String(args.p_reason).trim() })
+    } else {
+      const body = String(args.p_body ?? '').trim()
+      if (note.status !== 'signed' || !body || body.length > 2000) return bad('22023')
+      fakeDb.evolution_note_addenda.push({ id: `ad-${fakeDb.evolution_note_addenda.length + 1}`, note_id: note.id, body, author_member: me.id, created_at: now() })
+    }
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+    return Promise.resolve({ data: fn === 'discard_evolution_note' ? null : { id: note.id }, error: null })
   }
   // ── Exploración y diagnóstico (0031): mismas reglas que la base ──
   if (fn === 'clinical_exam' || fn === 'clinical_exam_version' || fn === 'save_clinical_exam') {

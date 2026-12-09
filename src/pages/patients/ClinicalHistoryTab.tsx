@@ -41,6 +41,8 @@ import { rpcErrorMessage } from '@/lib/errors'
 import { OdontogramTab } from './OdontogramTab'
 import { ExamTab } from './ExamTab'
 import { SignaturesTab } from './SignaturesTab'
+import { EvolutionNotesTab } from './EvolutionNotesTab'
+import { NOTE_VIEW_ROLES } from '@/lib/evolutionNotes'
 import { EXAM_VIEW_ROLES } from '@/lib/clinicalExam'
 import { formatPhone, normalizePhone } from '@/lib/phone'
 
@@ -53,7 +55,7 @@ const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raise
  * queda sin validar hasta que lo valide un doctor o la dueña.
  */
 export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void; role?: string | undefined }) {
-  type View = 'antecedentes' | 'odontograma' | 'exploracion' | 'firmas'
+  type View = 'antecedentes' | 'odontograma' | 'exploracion' | 'notas' | 'firmas'
   const [view, setView] = useState<View>('antecedentes')
   const views: [View, string][] = [
     ['antecedentes', 'Antecedentes'],
@@ -61,9 +63,10 @@ export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean;
     ...(EXAM_VIEW_ROLES.includes(props.role ?? '')
       ? ([
           ['exploracion', 'Exploración y diagnóstico'],
-          ['firmas', 'Declaración y firmas'],
         ] as [View, string][])
       : []),
+    ...(NOTE_VIEW_ROLES.includes(props.role ?? '') ? ([['notas', 'Notas de evolución']] as [View, string][]) : []),
+    ...(EXAM_VIEW_ROLES.includes(props.role ?? '') ? ([['firmas', 'Declaración y firmas']] as [View, string][]) : []),
   ]
   return (
     <div className="flex flex-col gap-4">
@@ -84,6 +87,7 @@ export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean;
       {view === 'antecedentes' && <HistoryPanel {...props} />}
       {view === 'odontograma' && <OdontogramTab patientId={props.patient.id} canWrite={props.canWrite} />}
       {view === 'exploracion' && <ExamTab patientId={props.patient.id} canWrite={props.canWrite} onGoToOdontogram={() => setView('odontograma')} />}
+      {view === 'notas' && <EvolutionNotesTab patientId={props.patient.id} canWrite={props.canWrite} />}
       {view === 'firmas' && <SignaturesTab patientId={props.patient.id} canWrite={props.canWrite} onGoToHistory={() => setView('antecedentes')} />}
     </div>
   )

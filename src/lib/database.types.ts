@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0033 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: las RPC de 0034 (notas de evolución) están escritas a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -2310,6 +2311,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      // ⚠️ PROVISIONAL (0034, HC-D1): escrito a mano hasta aplicar la migración y regenerar.
+      add_evolution_addendum: {
+        Args: { p_body: string; p_note: string }
+        Returns: Json
+      }
       add_lead_note: {
         Args: { p_body: string; p_lead: string }
         Returns: undefined
@@ -2794,6 +2800,16 @@ export type Database = {
           waiting_amount: number
         }[]
       }
+      // ⚠️ PROVISIONAL (0034, HC-D1).
+      discard_evolution_note: {
+        Args: { p_note: string; p_reason: string }
+        Returns: undefined
+      }
+      // ⚠️ PROVISIONAL (0034, HC-D1).
+      evolution_notes: {
+        Args: { p_before?: number; p_limit?: number; p_patient: string }
+        Returns: Json
+      }
       export_patient_data: { Args: { p_patient: string }; Returns: Json }
       lead_patient_matches: {
         Args: { p_lead: string }
@@ -3040,6 +3056,17 @@ export type Database = {
       }
       save_clinical_history: {
         Args: { p_content: Json; p_patient: string; p_validate?: boolean }
+        Returns: Json
+      }
+      // ⚠️ PROVISIONAL (0034, HC-D1).
+      save_evolution_note: {
+        Args: {
+          p_appointment?: string
+          p_content: Json
+          p_note?: string
+          p_patient: string
+          p_treatment?: string
+        }
         Returns: Json
       }
       save_quote: {
@@ -3453,6 +3480,8 @@ export type Database = {
         }
         Returns: Json
       }
+      // ⚠️ PROVISIONAL (0034, HC-D1).
+      sign_evolution_note: { Args: { p_note: string }; Returns: Json }
       signature_image: { Args: { p_signature: string }; Returns: Json }
       update_appointment: {
         Args: {

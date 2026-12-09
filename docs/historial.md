@@ -141,6 +141,21 @@ E2 se divide en **E2-A** inicio de primer uso (guía, recorrido, indicadores vac
 ## E3 — Módulos esenciales
 Uno por uno, según el roadmap: 1) M10 Configuración · 2) M2 Pacientes + M7 Documentos · 3) M3 Agenda · 4) M1 Leads · 5) M4 Presupuestos + PDF · 6) M5 Pagos · 7) M6 Doctores y comisiones · 8) M8 Tareas.
 
+## E3 · M7-B · HC-B2b — PDF de la historia y ARCO completa (CERRADA 2026-12-09)
+- Integrada en `main` y subida (2026-12-09). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
+- Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
+- Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
+- Pruebas guiadas de Diego **aprobadas** (2026-12-09), con los pasos 6 y 7 de los ajustes.
+- **Publicada** en `app.dentro.mx` (2026-12-09). HC-B2b cerrada.
+- **Pruebas guiadas** (en `localhost:5173`, solo fichas ficticias):
+  1. Como doctor, en una ficha ficticia con antecedentes validados: Historia clínica → «Declaración y firmas» → «Descargar PDF». Baja `historia-clinica-<nombre>-<fecha>.pdf` con la franja de la clínica, identificación, antecedentes con alertas en rojo, exploración, tablas del odontograma y periodonto, y la declaración con espacios en blanco.
+  2. Firmar la historia y volver a descargar: el PDF lleva las dos firmas con nombre, cédula y huella.
+  3. Marcar algo en el odontograma y descargar: aviso «Hay cambios desde la firma…» y espacios en blanco.
+  4. Como dueño, Privacidad → «Exportar datos»: el PDF de ARCO trae exploración, odontograma (con lo anulado), periodonto, firmas con su imagen y «PDF de la historia clínica» en la bitácora.
+  5. Recepción no ve la pestaña.
+  6. Con un doctor **sin cédula** en su perfil, firmar y descargar: la firma del odontólogo sale sin la línea «Cédula profesional».
+  7. En Antecedentes, cambiar algo y «Guardar y validar»: aviso verde «Guardamos y validamos la historia clínica.». Pulsarlo otra vez sin cambiar nada: aviso «La historia ya estaba guardada y validada. No hay cambios nuevos.» y «Versiones anteriores» no suma otra.
+
 ## E3 · M5-A — Pagos: registro, cobros y saldos (EN_PRUEBAS)
 - **Migración 0016** `20261119000100_payments`: `payments` (folio por clínica R-0001…, paciente, presupuesto opcional, doctor al que se atribuye —el del presupuesto o el tratante, base de comisiones de M6—, monto, forma de pago, fecha, referencia, nota, anulación con motivo). RPC `register_payment`, `void_payment`, `patient_account`, `payment_stats`, `receivables`; `quote_stats` ahora incluye lo cobrado.
 - **Reglas en la base:** registran **gerencia y recepción**; el doctor **ve los pagos de sus pacientes** pero no registra ni ve totales o saldos de la clínica; superadmin y otras clínicas, nada. **No se borran: la gerencia los anula con motivo** (dejan de contar). Un pago **no supera el saldo** del presupuesto; un borrador o perdido no se cobra; sin fechas futuras ni de hace más de un año. **El primer pago de un presupuesto presentado o en duda lo pasa a «Aceptado».** Abonos sueltos sin presupuesto permitidos. Auditoría sin montos ni datos del paciente.

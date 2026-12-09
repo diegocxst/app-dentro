@@ -1,0 +1,68 @@
+import type { Json } from '@/lib/db'
+import type { NoteContent } from '@/lib/evolutionNotes'
+import { supabase } from '@/lib/supabase'
+
+export type NoteAddendum = { id: string; body: string; author: string | null; created_at: string }
+export type EvolutionNote = {
+  id: string
+  seq: number
+  status: 'draft' | 'signed'
+  content: NoteContent
+  appointment_id: string | null
+  appointment_starts_at: string | null
+  treatment_id: string | null
+  treatment_name: string | null
+  author_member: string
+  author: string | null
+  attended_at: string
+  updated_at: string
+  signed_at: string | null
+  signer_name: string | null
+  signer_license: string | null
+  content_sha256: string | null
+  addenda: NoteAddendum[]
+}
+export type NotesPage = { can_write: boolean; me: string | null; next_before: number | null; notes: EvolutionNote[] }
+
+/** Notas del paciente, de la más reciente a la más vieja, paginadas en el servidor (queda en la bitácora). */
+export async function fetchEvolutionNotes(patientId: string, before?: number | null, limit = 20): Promise<NotesPage> {
+  const { data, error } = await supabase.rpc('evolution_notes', { p_patient: patientId, p_limit: limit, ...(before ? { p_before: before } : {}) })
+  if (error) throw error
+  const r = data as unknown as NotesPage
+  return { ...r, notes: (r.notes ?? []).map((n) => ({ ...n, content: n.content ?? {}, addenda: n.addenda ?? [] })) }
+}
+
+/** Guarda el borrador: sin id lo crea. Cita y tratamiento son opcionales. */
+export async function saveEvolutionNote(
+  patientId: string,
+  content: NoteContent,
+  opts: { noteId?: string | null; appointmentId?: string | null; treatmentId?: string | null } = {},
+): Promise<string> {
+  const { data, error } = await supabase.rpc('save_evolution_note', {
+    p_patient: patientId,
+    p_content: content as unknown as Json,
+    ...(opts.noteId ? { p_note: opts.noteId } : {}),
+    ...(opts.appointmentId ? { p_appointment: opts.appointmentId } : {}),
+    ...(opts.treatmentId ? { p_treatment: opts.treatmentId } : {}),
+  })
+  if (error) throw error
+  return String((data as { id: string }).id)
+}
+
+/** Firma la nota (solo su autor). Desde ese momento no se modifica. */
+export async function signEvolutionNote(noteId: string): Promise<void> {
+  const { error } = await supabase.rpc('sign_evolution_note', { p_note: noteId })
+  if (error) throw error
+}
+
+/** Descarta un borrador con motivo (solo su autor). */
+export async function discardEvolutionNote(noteId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('discard_evolution_note', { p_note: noteId, p_reason: reason })
+  if (error) throw error
+}
+
+/** Adenda sobre una nota firmada. */
+export async function addEvolutionAddendum(noteId: string, body: string): Promise<void> {
+  const { error } = await supabase.rpc('add_evolution_addendum', { p_note: noteId, p_body: body })
+  if (error) throw error
+}

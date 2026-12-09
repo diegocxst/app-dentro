@@ -4,31 +4,23 @@
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
-## Dónde estamos (2026-12-08)
-- **Fase E3 · Módulos esenciales.** En curso M7-B · Historia clínica (`docs/historia-clinica.md`).
+## Dónde estamos (2026-12-09)
+- **Fase E3 · Módulos esenciales.** En curso M7-B · Historia clínica, **HC-D1 · Notas de evolución** (`docs/historia-clinica.md` §3.17). HC-B2b cerrada (detalle en `docs/historial.md`).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-B2b · PDF y ARCO**.
 - **En línea** (`app.dentro.mx`): publicado **`fb918e5`** (HC-B2b).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0033 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 33 migraciones, 477 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
 
-## EN CURSO — HC-B2b · PDF de la historia y ARCO completa
-- Integrada en `main` y subida (2026-12-09). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
-- Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
-- Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
-- Pruebas guiadas de Diego **aprobadas** (2026-12-09), con los pasos 6 y 7 de los ajustes.
-- **Publicada** en `app.dentro.mx` (2026-12-09). HC-B2b cerrada.
-- **Pruebas guiadas** (en `localhost:5173`, solo fichas ficticias):
-  1. Como doctor, en una ficha ficticia con antecedentes validados: Historia clínica → «Declaración y firmas» → «Descargar PDF». Baja `historia-clinica-<nombre>-<fecha>.pdf` con la franja de la clínica, identificación, antecedentes con alertas en rojo, exploración, tablas del odontograma y periodonto, y la declaración con espacios en blanco.
-  2. Firmar la historia y volver a descargar: el PDF lleva las dos firmas con nombre, cédula y huella.
-  3. Marcar algo en el odontograma y descargar: aviso «Hay cambios desde la firma…» y espacios en blanco.
-  4. Como dueño, Privacidad → «Exportar datos»: el PDF de ARCO trae exploración, odontograma (con lo anulado), periodonto, firmas con su imagen y «PDF de la historia clínica» en la bitácora.
-  5. Recepción no ve la pestaña.
-  6. Con un doctor **sin cédula** en su perfil, firmar y descargar: la firma del odontólogo sale sin la línea «Cédula profesional».
-  7. En Antecedentes, cambiar algo y «Guardar y validar»: aviso verde «Guardamos y validamos la historia clínica.». Pulsarlo otra vez sin cambiar nada: aviso «La historia ya estaba guardada y validada. No hay cambios nuevos.» y «Versiones anteriores» no suma otra.
+## EN CURSO — HC-D1 · Notas de evolución (rama `feature/e3-hc-d1-notas`)
+- Decisiones de Diego (2026-12-09, `docs/decisiones.md`): HC-D se parte en **D1 notas** y **D2 seguimiento** (plan del odontograma «realizado» desde la nota, notas en el PDF y en ARCO). Firma con **«Firmar nota»** (sesión, nombre, cédula, fecha, hora y huella); cita **sugerida, no obligatoria**; escriben como en el odontograma; recepción y administración **no ven** las notas.
+- **Migración 0034** `20261209000100_evolution_notes` (solo local, **sin aplicar en dev**): `evolution_notes` (borrador → firmada inmutable, o descartada con motivo) y `evolution_note_addenda` (inmutables). RPC `save_evolution_note`, `sign_evolution_note`, `discard_evolution_note`, `add_evolution_addendum`, `evolution_notes` (paginada). Suite `evolution_notes` y 3 mutaciones detectadas (firma de otro, editar firmada, administración ve).
+- **Interfaz:** sub-pestaña «Notas de evolución» en Historia clínica: nueva nota (cita de hoy sugerida, tratamiento del catálogo, procedimiento, piezas, evolución, signos vitales opcionales, cambios de diagnóstico y pronóstico, indicaciones, medicamentos), «Guardar borrador», «Guardar y firmar», «Firmar nota», «Editar», «Descartar» con motivo, adendas, «Ver notas anteriores» y «Agendar la próxima cita» al firmar. Tipos **⚠️ PROVISIONALES** hasta aplicar la 0034.
+- Verificación local: tsc, eslint, vitest ×3 (489), `test:db` y build OK.
+- **Falta:** aprobación de Diego para aplicar la 0034 en dev («Sí, apruébalo y aplica»), tipos reales, revisión visual y pruebas guiadas.
 
 ## Lo próximo, en orden
-1. Cerrar **HC-B2b** (arriba).
-2. **HC-D · Notas de evolución:** ligadas a la cita, inmutables con adenda, odontograma de seguimiento (`docs/historia-clinica.md` §7).
+1. Cerrar **HC-D1** (arriba).
+2. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.
 3. **M8 · Tareas:** incluye «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día.
 4. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 5. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
