@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0031 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: se agregó a mano lo de la 0032 (firmas y cédula) hasta aplicarla en dev y regenerar.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0032 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -409,6 +408,102 @@ export type Database = {
             columns: ["tenant_id", "patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      clinical_history_signatures: {
+        Row: {
+          chart_mark: string
+          doctor_signature_id: string
+          exam_version: number | null
+          history_version: number
+          id: string
+          patient_id: string
+          patient_signature_id: string
+          signed_at: string
+          signed_member: string
+          statement: string
+          statement_version: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chart_mark: string
+          doctor_signature_id: string
+          exam_version?: number | null
+          history_version: number
+          id?: string
+          patient_id: string
+          patient_signature_id: string
+          signed_at?: string
+          signed_member: string
+          statement: string
+          statement_version: string
+          tenant_id: string
+        }
+        Update: {
+          chart_mark?: string
+          doctor_signature_id?: string
+          exam_version?: number | null
+          history_version?: number
+          id?: string
+          patient_id?: string
+          patient_signature_id?: string
+          signed_at?: string
+          signed_member?: string
+          statement?: string
+          statement_version?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinical_history_signatures_patient_id_exam_version_fkey"
+            columns: ["patient_id", "exam_version"]
+            isOneToOne: false
+            referencedRelation: "clinical_exam_versions"
+            referencedColumns: ["patient_id", "version"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_patient_id_history_version_fkey"
+            columns: ["patient_id", "history_version"]
+            isOneToOne: false
+            referencedRelation: "clinical_history_versions"
+            referencedColumns: ["patient_id", "version"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_tenant_id_doctor_signature_id_fkey"
+            columns: ["tenant_id", "doctor_signature_id"]
+            isOneToOne: false
+            referencedRelation: "signatures"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_tenant_id_patient_signature_id_fkey"
+            columns: ["tenant_id", "patient_signature_id"]
+            isOneToOne: false
+            referencedRelation: "signatures"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "clinical_history_signatures_tenant_id_signed_member_fkey"
+            columns: ["tenant_id", "signed_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -1273,11 +1368,11 @@ export type Database = {
         Insert: {
           id?: string
           method: Database["public"]["Enums"]["consent_method"]
-          signature_id?: string | null
           notice_version: string
           patient_id: string
           recorded_at?: string
           recorded_by?: string | null
+          signature_id?: string | null
           tenant_id: string
         }
         Update: {
@@ -1287,9 +1382,17 @@ export type Database = {
           patient_id?: string
           recorded_at?: string
           recorded_by?: string | null
+          signature_id?: string | null
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "patient_consents_signature_fkey"
+            columns: ["tenant_id", "signature_id"]
+            isOneToOne: false
+            referencedRelation: "signatures"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "patient_consents_tenant_id_patient_id_fkey"
             columns: ["tenant_id", "patient_id"]
@@ -1990,6 +2093,80 @@ export type Database = {
           },
         ]
       }
+      signatures: {
+        Row: {
+          device: string | null
+          id: string
+          image: string
+          ip: string | null
+          patient_id: string
+          purpose: string
+          recorded_by: string | null
+          sha256: string
+          signed_at: string
+          signer_kind: string
+          signer_license: string | null
+          signer_member: string | null
+          signer_name: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device?: string | null
+          id?: string
+          image: string
+          ip?: string | null
+          patient_id: string
+          purpose: string
+          recorded_by?: string | null
+          sha256: string
+          signed_at?: string
+          signer_kind: string
+          signer_license?: string | null
+          signer_member?: string | null
+          signer_name: string
+          tenant_id: string
+        }
+        Update: {
+          device?: string | null
+          id?: string
+          image?: string
+          ip?: string | null
+          patient_id?: string
+          purpose?: string
+          recorded_by?: string | null
+          sha256?: string
+          signed_at?: string
+          signer_kind?: string
+          signer_license?: string | null
+          signer_member?: string | null
+          signer_name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signatures_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signatures_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "signatures_tenant_id_signer_member_fkey"
+            columns: ["tenant_id", "signer_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           brand_color: string
@@ -2205,26 +2382,15 @@ export type Database = {
         Returns: Json
       }
       clinical_exam: { Args: { p_patient: string }; Returns: Json }
-      clinical_history_signatures: { Args: { p_patient: string }; Returns: Json }
-      sign_clinical_history: {
-        Args: {
-          p_chart_mark: string
-          p_doctor_signature: string
-          p_exam_version?: number
-          p_history_version: number
-          p_patient: string
-          p_patient_signature: string
-          p_signer: string
-          p_signer_name?: string
-        }
-        Returns: Json
-      }
-      signature_image: { Args: { p_signature: string }; Returns: Json }
       clinical_exam_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
       }
       clinical_history: { Args: { p_patient: string }; Returns: Json }
+      clinical_history_signatures: {
+        Args: { p_patient: string }
+        Returns: Json
+      }
       clinical_history_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
@@ -3273,6 +3439,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      sign_clinical_history: {
+        Args: {
+          p_chart_mark: string
+          p_doctor_signature: string
+          p_exam_version?: number
+          p_history_version: number
+          p_patient: string
+          p_patient_signature: string
+          p_signer: string
+          p_signer_name?: string
+        }
+        Returns: Json
+      }
+      signature_image: { Args: { p_signature: string }; Returns: Json }
       update_appointment: {
         Args: {
           p_appointment: string
@@ -3467,7 +3647,12 @@ export type Database = {
         }
       }
       update_my_profile: {
-        Args: { p_full_name?: string; p_license?: string; p_phone_e164?: string; p_title?: string }
+        Args: {
+          p_full_name?: string
+          p_license?: string
+          p_phone_e164?: string
+          p_title?: string
+        }
         Returns: {
           avatar_path: string | null
           created_at: string
