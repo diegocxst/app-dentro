@@ -7,7 +7,7 @@
 ## Dónde estamos (2026-12-08)
 - **Fase E3 · Módulos esenciales.** En curso M7-B · Historia clínica (`docs/historia-clinica.md`).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-B2b · PDF y ARCO**.
-- **En línea** (`app.dentro.mx`): publicado **`75c8910`**, igual a `main`.
+- **En línea** (`app.dentro.mx`): publicado **`fb918e5`** (HC-B2b).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0033 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 33 migraciones, 477 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
 
@@ -16,7 +16,7 @@
 - Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
 - Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
 - Pruebas guiadas de Diego **aprobadas** (2026-12-09), con los pasos 6 y 7 de los ajustes.
-- **Falta:** «Sí, publica».
+- **Publicada** en `app.dentro.mx` (2026-12-09). HC-B2b cerrada.
 - **Pruebas guiadas** (en `localhost:5173`, solo fichas ficticias):
   1. Como doctor, en una ficha ficticia con antecedentes validados: Historia clínica → «Declaración y firmas» → «Descargar PDF». Baja `historia-clinica-<nombre>-<fecha>.pdf` con la franja de la clínica, identificación, antecedentes con alertas en rojo, exploración, tablas del odontograma y periodonto, y la declaración con espacios en blanco.
   2. Firmar la historia y volver a descargar: el PDF lleva las dos firmas con nombre, cédula y huella.
@@ -48,6 +48,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-09: **publicado `fb918e5`** en `app.dentro.mx` (HC-B2b PDF de la historia y ARCO completa). Paquete `publicaciones/dentro-fb918e5.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` desde el Administrador de archivos (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido y la app carga `index-DUf6Dube.js` con sesión. Los `assets` viejos siguen en el servidor (no estorban).
 - 2026-12-08: **publicado `75c8910`** en `app.dentro.mx` (HC-B2a firmas en pantalla y cédula). Paquete `publicaciones/dentro-75c8910.zip`; se subieron los 7 archivos nuevos de `assets` y luego `index.html`. Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde y la app carga `index-eDdZ6lH-.js` con sesión.
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
