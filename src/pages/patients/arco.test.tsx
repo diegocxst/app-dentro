@@ -73,7 +73,7 @@ describe('M2-B · privacidad y ARCO en la ficha', () => {
     }))
     const list = await screen.findByRole('list', { name: 'Solicitudes ARCO' })
     expect(within(list).getByText(/Cancelación del/)).toBeInTheDocument()
-    expect(within(list).getByText('Vence el 14 dic 2026')).toBeInTheDocument()
+    expect(within(list).getByText(/^Vence el \d{1,2} \S+ \d{4}$/)).toBeInTheDocument()
   })
 
   it('responder exige texto y cierra la solicitud', async () => {

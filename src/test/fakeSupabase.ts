@@ -858,7 +858,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const id = `arco-${fakeDb.arco_requests.length + 1}`
     fakeDb.arco_requests.push({
       id, tenant_id: p?.tenant_id, patient_id: args.p_patient, right: args.p_right, channel: args.p_channel,
-      received_on: args.p_received_on, due_on: '2026-12-14', details: args.p_details ?? null, status: 'recibida',
+      received_on: args.p_received_on, due_on: new Date(Date.now() + 28 * 86400000).toISOString().slice(0, 10), // lejos de hoy: la prueba no caduca con el calendario details: args.p_details ?? null, status: 'recibida',
       response: null, created_by: 'u-1', created_at: '2026-11-16T12:00:00Z', resolved_by: null, resolved_at: null,
     })
     return Promise.resolve({ data: id, error: null })
