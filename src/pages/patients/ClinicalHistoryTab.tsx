@@ -26,6 +26,7 @@ import {
   type MissingKey,
   ODONTO,
   PATOLOGICOS,
+  sameContent,
   setIn,
   SEX_OPTIONS,
   showsGineco,
@@ -115,6 +116,13 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
     reload()
     onPatientChanged()
   }, [reload, onPatientChanged])
+  // Aviso de «Guardamos…» o «Sin cambios»: vive aquí para seguir visible tras recargar la historia.
+  const [notice, setNotice] = useState<Notice | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(t)
+  }, [notice])
 
   useEffect(() => {
     let current = true
@@ -137,7 +145,7 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
     <div className="flex flex-col gap-4">
       <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} onShowMissing={flagMissing} />
       <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} showMissing={showMissing} onSaved={onPatientChanged} onRegister={registerIdentity} />
-      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} showMissing={showMissing} onMissing={flagMissing} onSaved={changed} getIdentity={getIdentity} />
+      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} showMissing={showMissing} onMissing={flagMissing} onSaved={changed} getIdentity={getIdentity} notice={notice} onNotice={setNotice} />
       {(history.history?.length ?? 0) > 1 && <VersionsCard key={`v-${history.version ?? 0}`} patientId={patient.id} history={history} />}
     </div>
   )
@@ -320,6 +328,9 @@ function IdentityCard({
 }
 
 // ── Antecedentes (§3.2–3.9) ────────────────────────────────────────────────────
+/** Aviso tras pulsar guardar: verde si se guardó, informativo si no había cambios. */
+type Notice = { tone: 'success' | 'info'; text: string }
+
 function HistoryForm({
   patient,
   history,
@@ -328,6 +339,8 @@ function HistoryForm({
   onMissing,
   onSaved,
   getIdentity,
+  notice = null,
+  onNotice,
 }: {
   patient: Patient
   history: ClinicalHistory
@@ -336,6 +349,8 @@ function HistoryForm({
   onMissing: () => void
   onSaved: () => void
   getIdentity?: () => IdentityApi | null
+  notice?: Notice | null
+  onNotice?: (n: Notice | null) => void
 }) {
   const [c, setC] = useState<HistoryContent>(history.content ?? {})
   const [busy, setBusy] = useState<'save' | 'validate' | null>(null)
@@ -344,6 +359,7 @@ function HistoryForm({
   const v = (path: string[]) => getIn(c, path)
   const put = (path: string[], value: unknown) => {
     setDirty(true)
+    onNotice?.(null)
     setC((x) => setIn(x, path, value))
   }
   const text = (path: string[]) => String(v(path) ?? '')
@@ -356,9 +372,11 @@ function HistoryForm({
 
   const save = async (validate: boolean) => {
     setError(null)
+    onNotice?.(null)
     // Si la identificación (sexo, tutor…) tiene cambios sin guardar, se guardan primero.
     let pt = patient
     const identity = getIdentity?.()
+    const identityChanged = Boolean(identity?.dirty)
     if (identity?.dirty) {
       setBusy(validate ? 'validate' : 'save')
       const ok = await identity.save()
@@ -377,9 +395,23 @@ function HistoryForm({
         return
       }
     }
+    // Sin cambios en los antecedentes no se crea otra versión.
+    const unchanged = history.version !== null && sameContent(c, history.content)
+    if (unchanged && (!validate || history.validated_at)) {
+      setDirty(false)
+      onNotice?.(
+        identityChanged
+          ? { tone: 'success', text: 'Guardamos la identificación. Los antecedentes no tenían cambios.' }
+          : { tone: 'info', text: validate ? 'La historia ya estaba guardada y validada. No hay cambios nuevos.' : 'La historia ya estaba guardada. No hay cambios nuevos.' },
+      )
+      return
+    }
     setBusy(validate ? 'validate' : 'save')
     try {
-      await saveClinicalHistory(patient.id, c, validate)
+      // Sin cambios pero sin validar: solo se valida lo que ya estaba.
+      if (unchanged) await validateClinicalHistory(patient.id)
+      else await saveClinicalHistory(patient.id, c, validate)
+      onNotice?.({ tone: 'success', text: validate ? 'Guardamos y validamos la historia clínica.' : 'Guardamos la historia clínica.' })
       onSaved()
     } catch (e) {
       const missing = validate ? missingForValidation(c, pt) : []
@@ -556,6 +588,11 @@ function HistoryForm({
           {error && (
             <div data-testid="history-floating-error" className="rounded-lg shadow-md">
               <Alert tone="error">{error}</Alert>
+            </div>
+          )}
+          {notice && !error && (
+            <div data-testid="history-floating-notice" className="rounded-lg shadow-md">
+              <Alert tone={notice.tone}>{notice.text}</Alert>
             </div>
           )}
           <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm">

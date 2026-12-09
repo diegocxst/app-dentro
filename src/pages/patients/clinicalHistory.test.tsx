@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { alertsFrom, getIn, isMinor, missingFields, missingForValidation, recordLabel, setIn, showsGineco } from '@/lib/clinicalHistory'
+import { alertsFrom, getIn, isMinor, missingFields, missingForValidation, recordLabel, sameContent, setIn, showsGineco } from '@/lib/clinicalHistory'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -43,6 +43,13 @@ describe('HC-A1 · reglas', () => {
     expect(missingForValidation({}, { ...minor, birth_date: '1990-01-01', sex: null }, TODAY)).toEqual([
       'Motivo de consulta', '¿Toma anticoagulantes o bifosfonatos?', '¿Reacciones a anestésicos locales?', 'Sexo',
     ])
+  })
+
+  it('sin cambios: ignora el orden, los textos vacíos y los grupos vacíos', () => {
+    const saved = { motivo: { texto: 'Dolor' }, farmacos: { anticoagulantes: false } }
+    expect(sameContent(saved, { farmacos: { anticoagulantes: false }, motivo: { texto: 'Dolor', inicio: '' }, gineco: {} })).toBe(true)
+    expect(sameContent(saved, { ...saved, motivo: { texto: 'Dolor fuerte' } })).toBe(false)
+    expect(sameContent(saved, { ...saved, farmacos: { anticoagulantes: true } })).toBe(false)
   })
 
   it('alertas como la base', () => {
@@ -115,6 +122,47 @@ describe('HC-A1 · precaptura y validación', () => {
     await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_clinical_history', expect.objectContaining({ p_validate: true }))
     expect(await screen.findByText('Validada')).toBeInTheDocument()
+  })
+
+  it('guardar y validar avisa en verde; sin cambios no crea otra versión y lo dice', async () => {
+    seed()
+    const user = await openHistory('doctor')
+    let form = screen.getByRole('form', { name: 'Antecedentes' })
+    await user.type(within(form).getByLabelText('Qué le pasa al paciente (obligatorio)'), 'Limpieza')
+    await user.click(within(within(form).getByRole('group', { name: /anticoagulantes/ })).getByRole('radio', { name: 'No' }))
+    await user.click(within(within(form).getByRole('group', { name: /anestésicos/ })).getByRole('radio', { name: 'No' }))
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(await screen.findByText('Validada')).toBeInTheDocument()
+    const ok = await screen.findByText('Guardamos y validamos la historia clínica.')
+    expect(ok.closest('[role="status"]')).toHaveClass('bg-success-soft')
+    expect(fakeDb.clinical_history_versions).toHaveLength(1)
+    // Otra vez sin cambios: no se guarda y avisa.
+    form = screen.getByRole('form', { name: 'Antecedentes' })
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(await screen.findByText('La historia ya estaba guardada y validada. No hay cambios nuevos.')).toBeInTheDocument()
+    expect(fakeDb.clinical_history_versions).toHaveLength(1)
+    expect(fakeSupabase.rpc.mock.calls.filter(([fn]) => fn === 'save_clinical_history')).toHaveLength(1)
+    // Escribir y borrar lo mismo tampoco cuenta como cambio.
+    const motivo = within(form).getByLabelText('Qué le pasa al paciente (obligatorio)')
+    await user.type(motivo, 'x')
+    expect(screen.queryByText(/No hay cambios nuevos/)).not.toBeInTheDocument()
+    await user.type(motivo, '{Backspace}')
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(await screen.findByText('La historia ya estaba guardada y validada. No hay cambios nuevos.')).toBeInTheDocument()
+    expect(fakeDb.clinical_history_versions).toHaveLength(1)
+  })
+
+  it('sin cambios pero sin validar: «Guardar y validar» solo valida', async () => {
+    seed()
+    fakeDb.clinical_history_versions.push({ id: 'v-1', tenant_id: TENANT_ID, patient_id: 'p-1', version: 1, captured_member: null, validated_member: null,
+      created_at: '2026-11-29T12:00:00Z', validated_at: null, content: { motivo: { texto: 'Revisión' }, farmacos: { anticoagulantes: false, anestesia: { si: false } } } })
+    const user = await openHistory('doctor')
+    const form = screen.getByRole('form', { name: 'Antecedentes' })
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(await screen.findByText('Validada')).toBeInTheDocument()
+    expect(await screen.findByText('Guardamos y validamos la historia clínica.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('validate_clinical_history', { p_patient: 'p-1' })
+    expect(fakeSupabase.rpc.mock.calls.some(([fn]) => fn === 'save_clinical_history')).toBe(false)
   })
 
   it('el sexo elegido sin «Guardar identificación» cuenta al validar: se guarda primero', async () => {

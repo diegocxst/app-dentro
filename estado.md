@@ -9,11 +9,12 @@
 - **GitHub** (`diegocxst/app-dentro`, `main` = `75c8910`): todo hasta **HC-B2a · Firmas**.
 - **En línea** (`app.dentro.mx`): publicado **`75c8910`**, igual a `main`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0033 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 33 migraciones, 473 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 33 migraciones, 477 pruebas de la app (en la rama de HC-B2b), Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — HC-B2b · PDF de la historia y ARCO completa
 - Rama local **`feature/e3-hc-b2b-pdf`** (sin subir a GitHub). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
 - Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
+- Ajustes de Diego (2026-12-08): sin cédula, el PDF ya no muestra esa línea; «Guardar y validar» avisa en verde «Guardamos y validamos la historia clínica.»; sin cambios no crea otra versión y avisa «La historia ya estaba guardada y validada. No hay cambios nuevos.» (si estaba sin validar, solo la valida). Es una regla de la interfaz; la base sigue aceptando un guardado igual.
 - **Falta:** pruebas guiadas de Diego → «Sí, integra y sube» → «Sí, publica».
 - **Pruebas guiadas** (en `localhost:5173`, solo fichas ficticias):
   1. Como doctor, en una ficha ficticia con antecedentes validados: Historia clínica → «Declaración y firmas» → «Descargar PDF». Baja `historia-clinica-<nombre>-<fecha>.pdf` con la franja de la clínica, identificación, antecedentes con alertas en rojo, exploración, tablas del odontograma y periodonto, y la declaración con espacios en blanco.
@@ -21,6 +22,8 @@
   3. Marcar algo en el odontograma y descargar: aviso «Hay cambios desde la firma…» y espacios en blanco.
   4. Como dueño, Privacidad → «Exportar datos»: el PDF de ARCO trae exploración, odontograma (con lo anulado), periodonto, firmas con su imagen y «PDF de la historia clínica» en la bitácora.
   5. Recepción no ve la pestaña.
+  6. Con un doctor **sin cédula** en su perfil, firmar y descargar: la firma del odontólogo sale sin la línea «Cédula profesional».
+  7. En Antecedentes, cambiar algo y «Guardar y validar»: aviso verde «Guardamos y validamos la historia clínica.». Pulsarlo otra vez sin cambiar nada: aviso «La historia ya estaba guardada y validada. No hay cambios nuevos.» y «Versiones anteriores» no suma otra.
 
 ## Lo próximo, en orden
 1. Cerrar **HC-B2b** (arriba).

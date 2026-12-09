@@ -47,3 +47,8 @@ export const shortHash = (sha256: string) => `${sha256.slice(0, 8)}…${sha256.s
 export function signerText(kind: string, name: string) {
   return kind === 'tutor' ? `${name} (madre, padre o tutor)` : name
 }
+
+/** Línea de la cédula en el PDF: solo para el odontólogo y solo si tiene cédula. */
+export function licenseLine(kind: string, license: string | null | undefined): string | null {
+  return kind === 'odontologo' && license?.trim() ? `Cédula profesional: ${license.trim()}` : null
+}

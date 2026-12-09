@@ -6,7 +6,7 @@ import { summarizeExam } from '@/lib/clinicalExam'
 import { MARITAL_OPTIONS, recordLabel, SEX_OPTIONS, summarizeHistory } from '@/lib/clinicalHistory'
 import { CONDITIONS, LAYER_LABEL, MOBILITY_LABELS, SURFACE_NAMES } from '@/lib/odontogram'
 import { formatPhone } from '@/lib/phone'
-import { shortHash } from '@/lib/signatures'
+import { licenseLine, shortHash } from '@/lib/signatures'
 import { base, C, ClinicBand, day, type ClinicPdf } from '@/pages/pdf/pdfBase'
 
 export type HistoryPdfData = { clinic: ClinicPdf; data: HistoryPrint }
@@ -71,7 +71,7 @@ function SignBox({ label, sig, name }: { label: string; sig: PrintSignature | nu
         <Text>{pdfText(sig ? sig.signer_name : name)}</Text>
         {sig ? (
           <>
-            {sig.signer_kind === 'odontologo' && <Text>Cédula profesional: {sig.signer_license ?? '________________'}</Text>}
+            {licenseLine(sig.signer_kind, sig.signer_license) && <Text>{licenseLine(sig.signer_kind, sig.signer_license)}</Text>}
             <Text style={s.muted}>
               {dt(sig.signed_at)} · huella {shortHash(sig.sha256)}
             </Text>

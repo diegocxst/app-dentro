@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPdfData } from './historyPdf'
 import { exportFileName } from '@/lib/arco'
+import { licenseLine } from '@/lib/signatures'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 import { TEST_PNG } from '@/test/signing'
@@ -58,6 +59,13 @@ describe('HC-B2b · PDF de la historia', () => {
     })
   })
   afterEach(() => vi.restoreAllMocks())
+
+  it('la cédula solo aparece si el odontólogo la tiene', () => {
+    expect(licenseLine('odontologo', '7654321')).toBe('Cédula profesional: 7654321')
+    expect(licenseLine('odontologo', null)).toBeNull()
+    expect(licenseLine('odontologo', '  ')).toBeNull()
+    expect(licenseLine('paciente', '7654321')).toBeNull()
+  })
 
   it('el nombre del archivo es seguro', () => {
     expect(exportFileName('Laura Méndez / Prueba', 'pdf', '2026-12-08', 'historia-clinica')).toBe('historia-clinica-laura-mendez-prueba-2026-12-08.pdf')

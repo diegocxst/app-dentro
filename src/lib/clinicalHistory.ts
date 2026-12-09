@@ -231,3 +231,23 @@ export function summarizeHistory(c: HistoryContent): HistorySummary {
   add('Odontológicos', [pair('Última visita', o.ultima_visita), pair('Tratamientos previos', o.tratamientos), pair('Experiencias negativas', o.experiencias), ...ODONTO.map(([k, l]) => pair(l, o[k]))])
   return out
 }
+
+/** Quita lo que no cuenta como respuesta: undefined, textos vacíos y grupos vacíos. */
+function compact(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(compact)
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const k of Object.keys(v).sort()) {
+      const x = compact((v as Record<string, unknown>)[k])
+      if (x !== undefined) out[k] = x
+    }
+    return Object.keys(out).length ? out : undefined
+  }
+  if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) return undefined
+  return v
+}
+
+/** ¿Dice lo mismo que lo guardado? Sin cambios no se crea otra versión. */
+export function sameContent(a: HistoryContent | null | undefined, b: HistoryContent | null | undefined): boolean {
+  return JSON.stringify(compact(a ?? {}) ?? {}) === JSON.stringify(compact(b ?? {}) ?? {})
+}
