@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { BRANCH_ID, fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
+import { signOn, TEST_PNG } from '@/test/signing'
 
 const DAY = '2030-01-07' // lunes lejano; CDMX = UTC-6
 const DOCTOR = `m-${TENANT_ID}`
@@ -89,10 +90,13 @@ describe('M1-B · convertir en paciente', () => {
     await user.click(screen.getByRole('button', { name: 'Convertir en paciente' }))
     expect(screen.getByText('Sin el consentimiento del paciente no podemos guardar sus datos de salud.')).toBeInTheDocument()
     expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('convert_lead', expect.anything())
-    await user.click(screen.getByLabelText('Aceptó en digital'))
+    await user.click(screen.getByLabelText('Firma en pantalla'))
     await user.click(screen.getByLabelText(/Confirmo que el paciente dio su consentimiento/))
     await user.click(screen.getByRole('button', { name: 'Convertir en paciente' }))
-    expect(fakeSupabase.rpc).toHaveBeenCalledWith('convert_lead', { p_lead: 'lead-1', p_consent_method: 'digital' })
+    expect(screen.getByText('Falta la firma en el recuadro.')).toBeInTheDocument()
+    signOn(screen.getByRole('img', { name: 'Firma del paciente' }))
+    await user.click(screen.getByRole('button', { name: 'Convertir en paciente' }))
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('convert_lead', { p_lead: 'lead-1', p_consent_method: 'digital', p_consent_signature: TEST_PNG, p_consent_signer: 'paciente' })
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/pacientes\/p-conv-/))
     expect(fakeDb.appointments[0]).toMatchObject({ lead_id: null, patient_id: expect.stringMatching(/^p-conv-/) })
     expect(await screen.findByRole('heading', { level: 1, name: 'Andrés Lara Prueba' })).toBeInTheDocument()

@@ -126,7 +126,7 @@ describe('M10 · identidad de la clínica', () => {
 })
 
 describe('M10 · mi perfil', () => {
-  it('guarda título, nombre y teléfono', async () => {
+  it('guarda título, nombre, teléfono y cédula', async () => {
     const user = userEvent.setup()
     await renderApp('/configuracion/perfil')
     const name = await screen.findByLabelText('Nombre completo')
@@ -136,11 +136,21 @@ describe('M10 · mi perfil', () => {
     await user.type(name, 'Ana Ruiz')
     await user.type(screen.getByLabelText('Teléfono'), '5512345678')
     await user.selectOptions(screen.getByLabelText('Título'), 'Dra.')
+    await user.type(screen.getByLabelText('Cédula profesional'), '12345678')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(fakeSupabase.rpc).toHaveBeenCalledWith('update_my_profile', { p_full_name: 'Ana Ruiz', p_phone_e164: '+525512345678', p_title: 'Dra.' })
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('update_my_profile', { p_full_name: 'Ana Ruiz', p_phone_e164: '+525512345678', p_title: 'Dra.', p_license: '12345678' })
     expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
     // El menú ya muestra el título antes del nombre.
     expect(await within(screen.getByRole('navigation', { name: 'Menú principal' })).findByText('Dra. Ana Ruiz · Propietaria')).toBeInTheDocument()
+  })
+
+  it('rechaza una cédula con letras', async () => {
+    const user = userEvent.setup()
+    await renderApp('/configuracion/perfil')
+    await user.type(await screen.findByLabelText('Cédula profesional'), 'AB12')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText(/La cédula profesional son de 4 a 10 dígitos/)).toBeInTheDocument()
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('update_my_profile', expect.anything())
   })
 
   it('rechaza un teléfono que no se puede interpretar', async () => {

@@ -1,3 +1,5 @@
+import { consentSignatureArgs } from '@/data/patients'
+import type { ConsentSignature } from '@/lib/signatures'
 import type { LeadStats, LeadStatus } from '@/lib/leads'
 import type { ConsentMethod, PatientSource, Tables } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
@@ -96,7 +98,7 @@ export async function leadPatientMatches(leadId: string): Promise<PatientMatch[]
  */
 export async function convertLead(
   leadId: string,
-  opts: { consentMethod: ConsentMethod; birthDate: string; primaryDoctorId: string } | { existingPatientId: string },
+  opts: { consentMethod: ConsentMethod; birthDate: string; primaryDoctorId: string; consentSignature?: ConsentSignature | null } | { existingPatientId: string },
 ): Promise<{ id: string }> {
   const args =
     'existingPatientId' in opts
@@ -106,6 +108,7 @@ export async function convertLead(
           p_consent_method: opts.consentMethod,
           ...(opts.birthDate ? { p_birth_date: opts.birthDate } : {}),
           ...(opts.primaryDoctorId ? { p_primary_doctor: opts.primaryDoctorId } : {}),
+          ...(opts.consentMethod === 'digital' ? consentSignatureArgs(opts.consentSignature) : {}),
         }
   const { data, error } = await supabase.rpc('convert_lead', args)
   if (error) throw error

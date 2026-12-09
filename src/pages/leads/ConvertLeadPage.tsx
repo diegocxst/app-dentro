@@ -6,16 +6,19 @@ import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/button-styles'
 import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { ConsentSignatureFields } from '@/components/signatures/ConsentSignatureFields'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { convertLead, getLead, leadPatientMatches, type Lead, type PatientMatch } from '@/data/leads'
 import { useDoctors } from '@/hooks/useDoctors'
+import { isMinor } from '@/lib/clinicalHistory'
 import type { ConsentMethod } from '@/lib/db'
 import { rpcErrorMessage } from '@/lib/errors'
 import { leadSource } from '@/lib/leads'
 import { formatPhone } from '@/lib/phone'
+import { consentSignatureProblem, effectiveConsent, emptyConsentSignature, type ConsentSignature } from '@/lib/signatures'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -36,6 +39,8 @@ export function ConvertLeadPage() {
   const [error, setError] = useState<string | null>(null)
   const [consentError, setConsentError] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
+  const [signature, setSignature] = useState<ConsentSignature>(emptyConsentSignature)
+  const [signatureError, setSignatureError] = useState<string | null>(null)
 
   useEffect(() => {
     let current = true
@@ -107,7 +112,12 @@ export function ConvertLeadPage() {
       return
     }
     setConsentError(undefined)
-    void run(() => convertLead(lead.id, { consentMethod: method, birthDate, primaryDoctorId: doctorId }))
+    const minor = isMinor(birthDate || null)
+    const sig = effectiveConsent(signature, minor)
+    const problem = method === 'digital' ? consentSignatureProblem(sig, minor) : null
+    setSignatureError(problem)
+    if (problem) return
+    void run(() => convertLead(lead.id, { consentMethod: method, birthDate, primaryDoctorId: doctorId, consentSignature: method === 'digital' ? sig : null }))
   }
 
   return (
@@ -175,10 +185,22 @@ export function ConvertLeadPage() {
               {(['papel', 'digital'] as const).map((m) => (
                 <label key={m} className="flex min-h-11 items-center gap-2 text-ui">
                   <input type="radio" name="consentimiento" value={m} checked={method === m} onChange={() => setMethod(m)} className="size-5 accent-violet" />
-                  {m === 'papel' ? 'Firmó en papel' : 'Aceptó en digital'}
+                  {m === 'papel' ? 'Firmó en papel' : 'Firma en pantalla'}
                 </label>
               ))}
             </fieldset>
+            {method === 'digital' && (
+              <ConsentSignatureFields
+                value={signature}
+                onChange={(s) => {
+                  setSignature(s)
+                  setSignatureError(null)
+                }}
+                minor={isMinor(birthDate || null)}
+                noticeVersion={active.tenant.patient_notice_version}
+                error={signatureError}
+              />
+            )}
             <Checkbox
               label="Confirmo que el paciente dio su consentimiento expreso para tratar sus datos personales y de salud."
               checked={given}

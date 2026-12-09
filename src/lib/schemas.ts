@@ -98,6 +98,10 @@ export const profileSchema = z.object({
     .string()
     .trim()
     .refine((v) => v === '' || normalizePhone(v) !== null, 'Escribe 10 dígitos (México) o el número con +lada internacional.'),
+  license: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^\d{4,10}$/.test(v), 'La cédula profesional son de 4 a 10 dígitos, sin letras ni espacios.'),
 })
 export type ProfileValues = z.infer<typeof profileSchema>
 

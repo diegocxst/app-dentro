@@ -8,6 +8,7 @@ import { buttonClasses } from '@/components/ui/button-styles'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { SignatureViewer } from '@/components/signatures/SignatureViewer'
 import { addPatientNote, openPatient, setPatientArchived, type PatientRecord } from '@/data/patients'
 import { useDoctors } from '@/hooks/useDoctors'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
@@ -245,10 +246,16 @@ function Summary({ record, onNotes, next, money, children }: { record: PatientRe
       <Card className="flex flex-col gap-1">
         <span className="text-label tracking-[0.06em] text-ink-muted uppercase">Consentimiento</span>
         {record.consent ? (
-          <span className="text-ui">
-            {record.consent.method === 'papel' ? 'Firmado en papel' : 'Aceptado en digital'} el {dateFmt.format(new Date(record.consent.recorded_at))}
+          <div className="text-ui">
+            {record.consent.signature_id ? 'Firmado en pantalla' : record.consent.method === 'papel' ? 'Firmado en papel' : 'Aceptado en digital'} el{' '}
+            {dateFmt.format(new Date(record.consent.recorded_at))}
             <span className="block text-caption text-ink-muted">Aviso {record.consent.notice_version}</span>
-          </span>
+            {record.consent.signature_id && (
+              <div className="mt-2">
+                <SignatureViewer signatureId={record.consent.signature_id} label="Firma" />
+              </div>
+            )}
+          </div>
         ) : (
           <span className="text-ui text-warning">Sin consentimiento registrado</span>
         )}

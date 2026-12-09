@@ -17,7 +17,7 @@ import { profileSchema, type ProfileValues } from '@/lib/schemas'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
-/** Mi perfil: título, nombre y teléfono de la persona (cuenta global, no de la clínica). */
+/** Mi perfil: título, nombre, teléfono y cédula profesional de la persona (cuenta global, no de la clínica). */
 export function ProfilePage() {
   const { user } = useAuth()
   const { state, active, refresh } = useWorkspace()
@@ -30,18 +30,18 @@ export function ProfilePage() {
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { title: (profile?.title ?? '') as ProfileTitle, fullName: profile?.full_name ?? '', phone: profile?.phone_e164 ? formatPhone(profile.phone_e164) : '' },
+    defaultValues: { title: (profile?.title ?? '') as ProfileTitle, fullName: profile?.full_name ?? '', phone: profile?.phone_e164 ? formatPhone(profile.phone_e164) : '', license: profile?.professional_license ?? '' },
   })
 
   const onSubmit = handleSubmit(async (v) => {
     setNotice(null)
     try {
-      await updateMyProfile(v.fullName, normalizePhone(v.phone), v.title)
+      await updateMyProfile(v.fullName, normalizePhone(v.phone), v.title, v.license)
       await refresh()
       reset(v)
       setNotice({ tone: 'success', text: 'Listo. Guardamos tu perfil.' })
     } catch (e) {
-      setNotice({ tone: 'error', text: rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa tu teléfono.' }) })
+      setNotice({ tone: 'error', text: rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa tu teléfono y tu cédula.' }) })
     }
   })
 
@@ -59,6 +59,15 @@ export function ProfilePage() {
           />
           <Input label="Nombre completo" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
           <Input label="Teléfono" type="tel" inputMode="tel" autoComplete="tel" placeholder="55 1234 5678" hint="Opcional. Lo ve tu equipo." error={errors.phone?.message} {...register('phone')} />
+          <Input
+            label="Cédula profesional"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={10}
+            hint="Opcional. Si atiendes pacientes, va junto a tu firma en la historia clínica."
+            error={errors.license?.message}
+            {...register('license')}
+          />
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
             <dt className="text-ink-muted">Correo</dt>
             <dd className="m-0 break-all">{user?.email}</dd>

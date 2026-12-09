@@ -1,5 +1,6 @@
 import type { ConsentMethod, PatientSource, Tables } from '@/lib/db'
 import { likePattern, PATIENTS_PAGE_SIZE } from '@/lib/patients'
+import type { ConsentSignature } from '@/lib/signatures'
 import { supabase } from '@/lib/supabase'
 
 export type Patient = Tables<'patients'>
@@ -37,6 +38,18 @@ export type NewPatient = {
   email: string
   source: PatientSource
   primaryDoctorId: string | null
+  /** Firma en pantalla; obligatoria cuando lo aceptó en digital. */
+  consentSignature?: ConsentSignature | null
+}
+
+/** Argumentos de la firma del consentimiento (también para convertir un lead). */
+export function consentSignatureArgs(sig: ConsentSignature | null | undefined) {
+  if (!sig?.png) return {}
+  return {
+    p_consent_signature: sig.png,
+    p_consent_signer: sig.signer,
+    ...(sig.signer === 'tutor' ? { p_consent_signer_name: sig.signerName.trim() } : {}),
+  }
 }
 
 export async function createPatient(p: NewPatient): Promise<Patient> {
@@ -49,13 +62,14 @@ export async function createPatient(p: NewPatient): Promise<Patient> {
     ...(p.email ? { p_email: p.email } : {}),
     p_source: p.source,
     ...(p.primaryDoctorId ? { p_primary_doctor: p.primaryDoctorId } : {}),
+    ...(p.consentMethod === 'digital' ? consentSignatureArgs(p.consentSignature) : {}),
   })
   if (error) throw error
   return data as Patient
 }
 
 export type PatientNote = { id: string; body: string; created_at: string; author_id: string | null; author_name: string }
-export type PatientConsent = { method: ConsentMethod; notice_version: string; recorded_at: string }
+export type PatientConsent = { method: ConsentMethod; notice_version: string; recorded_at: string; signature_id?: string | null }
 export type PatientRecord = { patient: Patient; consent: PatientConsent | null; notes: PatientNote[] }
 
 /** Abre la ficha (queda registrado en la bitácora de accesos). */

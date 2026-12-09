@@ -2,7 +2,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
-import { alertsFrom, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
+import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
@@ -73,9 +73,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -537,6 +537,37 @@ function commissionRpc(fn: string, args: Record<string, unknown>): RpcResult | n
   return null
 }
 
+// ── Firmas (0032): PNG en base64 hasta 200 KB; la huella la calcula «la base» ──
+const PNG_B64 = 'iVBORw0KGgo'
+function fakePng(v: unknown): string | null {
+  const b64 = typeof v === 'string' ? v.replace(/^data:image\/png;base64,/, '') : ''
+  return b64.startsWith(PNG_B64) && (b64.length * 3) / 4 <= 204800 ? b64 : null
+}
+function addSignature(pt: Row, purpose: string, kind: string, name: string, png: string, member: Row | null = null) {
+  const id = `sig-${fakeDb.signatures.length + 1}`
+  const license = member ? (fakeDb.profiles.find((p) => p.id === member.user_id)?.professional_license ?? null) : null
+  fakeDb.signatures.push({ id, tenant_id: pt.tenant_id, patient_id: pt.id, purpose, signer_kind: kind, signer_name: name, signer_member: member?.id ?? null,
+    signer_license: license, png, sha256: `${String(fakeDb.signatures.length + 1).padStart(4, '0')}${'ab'.repeat(30)}`, device: 'Prueba', signed_at: `2026-12-08T17:${String(fakeDb.signatures.length % 60).padStart(2, '0')}:00Z` })
+  return id
+}
+/** Reglas del consentimiento al dar de alta: digital exige firma; un menor no firma solo. */
+function consentSignatureCheck(args: Record<string, unknown>, birthDate: unknown): string | null {
+  if (args.p_consent_method === 'papel') return args.p_consent_signature == null ? null : '22023'
+  if (!fakePng(args.p_consent_signature)) return '22023'
+  const signer = args.p_consent_signer ?? 'paciente'
+  if (signer !== 'paciente' && signer !== 'tutor') return '22023'
+  if (signer === 'paciente' && isMinor((birthDate as string | null) ?? null)) return '22023'
+  if (signer === 'tutor' && !String(args.p_consent_signer_name ?? '').trim()) return '22023'
+  return null
+}
+function attachConsentSignature(pt: Row & { consent?: Row }, args: Record<string, unknown>) {
+  if (args.p_consent_method !== 'digital' || !pt.consent) return
+  const tutor = args.p_consent_signer === 'tutor'
+  pt.consent.signature_id = addSignature(pt, 'consent', tutor ? 'tutor' : 'paciente', tutor ? String(args.p_consent_signer_name).trim() : String(pt.full_name), fakePng(args.p_consent_signature) ?? '')
+}
+const chartMark = (patientId: unknown) =>
+  `${fakeDb.odontogram_entries.filter((e) => e.patient_id === patientId).map((e) => `${e.id}:${e.status}`).join(',')}|${fakeDb.perio_entries.filter((e) => e.patient_id === patientId).length}`
+
 function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   const override = rpcOverrides[fn]
   if (override) return override(args)
@@ -766,12 +797,15 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     let p = fakeDb.patients.find((x) => x.id === args.p_patient)
     if (!p) {
       if (!args.p_consent_method) return Promise.resolve({ data: null, error: { code: '22023', message: 'consentimiento' } })
+      const sigError = consentSignatureCheck(args, args.p_birth_date)
+      if (sigError) return Promise.resolve({ data: null, error: { code: sigError, message: 'firma' } })
       p = {
         id: `p-conv-${fakeDb.patients.length + 1}`, tenant_id: l.tenant_id, full_name: l.full_name, phone_e164: l.phone_e164, email: l.email,
         source: l.source, primary_doctor_id: args.p_primary_doctor ?? null, birth_date: args.p_birth_date ?? null, tags: [], archived_at: null,
         created_at: '2026-11-16T14:00:00Z', consent: { method: args.p_consent_method, notice_version: 'clinica-borrador-2026-11', recorded_at: '2026-11-16T14:00:00Z' },
       }
       fakeDb.patients.push(p)
+      attachConsentSignature(p, args)
     }
     for (const a of fakeDb.appointments) if (a.lead_id === l.id) Object.assign(a, { patient_id: p.id, lead_id: null })
     Object.assign(l, { status: 'convertido', converted_patient_id: p.id })
@@ -876,7 +910,9 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   }
   if (fn === 'create_patient') {
     if (!args.p_consent_method) return Promise.resolve({ data: null, error: { code: '22023', message: 'consent' } })
-    const row = {
+    const sigError = consentSignatureCheck(args, args.p_birth_date)
+    if (sigError) return Promise.resolve({ data: null, error: { code: sigError, message: 'Falta la firma del paciente' } })
+    const row: Row & { consent?: Row } = {
       id: `p-${fakeDb.patients.length + 1}`,
       tenant_id: args.p_tenant,
       record_number: fakeDb.patients.filter((x) => x.tenant_id === args.p_tenant).length + 1,
@@ -892,6 +928,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       consent: { method: args.p_consent_method, notice_version: 'clinica-borrador-2026-11', recorded_at: '2026-11-16T10:00:00Z' },
     }
     fakeDb.patients.push(row)
+    attachConsentSignature(row, args)
     fakeDb.patient_access_log.push({ patient_id: row.id, action: 'create' })
     return Promise.resolve({ data: row, error: null })
   }
@@ -1001,6 +1038,74 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       return cur && alertsFrom(cur.content as HistoryContent).length > 0 ? [{ patient_id: pid, validated: Boolean(cur.validated_at) }] : []
     })
     return Promise.resolve({ data, error: null })
+  }
+  // ── Firmas de la historia (0032): mismas reglas que la base ──
+  if (fn === 'clinical_history_signatures' || fn === 'sign_clinical_history' || fn === 'signature_image') {
+    const bad = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+    const sig = fn === 'signature_image' ? fakeDb.signatures.find((x) => x.id === args.p_signature) : undefined
+    if (fn === 'signature_image' && !sig) return bad('P0002')
+    const pt = fakeDb.patients.find((x) => x.id === (sig ? sig.patient_id : args.p_patient))
+    if (!pt) return bad('P0002')
+    const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    if (!me) return bad('P0002')
+    const canSign = ['owner', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))
+    const canSee = canSign || me.role === 'admin'
+    if (sig) {
+      if (sig.purpose === 'history' && !canSee) return bad('42501')
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: sig.purpose === 'history' ? 'history_view' : 'view' })
+      return Promise.resolve({ data: { id: sig.id, png: sig.png, sha256: sig.sha256, signer_kind: sig.signer_kind, signer_name: sig.signer_name, signer_license: sig.signer_license, signed_at: sig.signed_at }, error: null })
+    }
+    const hist = fakeDb.clinical_history_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))[0]
+    const exam = fakeDb.clinical_exam_versions.filter((v) => v.patient_id === pt.id).reduce<number | null>((m, v) => Math.max(m ?? 0, Number(v.version)), null)
+    const mark = chartMark(pt.id)
+    const list = fakeDb.clinical_history_signatures.filter((x) => x.patient_id === pt.id).reverse()
+    const prof = fakeDb.profiles.find((p) => p.id === me.user_id)
+    const myLabel = [prof?.title, memberLabel(me) || 'Odontólogo'].filter(Boolean).join(' ')
+    if (fn === 'sign_clinical_history') {
+      if (!canSign) return bad('42501')
+      const signer = args.p_signer
+      if (signer !== 'paciente' && signer !== 'tutor') return bad('22023')
+      if (signer === 'paciente' && isMinor((pt.birth_date as string | null) ?? null)) return bad('22023')
+      const name = signer === 'tutor' ? String(args.p_signer_name ?? pt.guardian_name ?? '').trim() : String(pt.full_name)
+      if (!name) return bad('22023')
+      const pPng = fakePng(args.p_patient_signature)
+      const dPng = fakePng(args.p_doctor_signature)
+      if (!pPng || !dPng) return bad('22023')
+      if (!hist?.validated_at) return bad('22023')
+      if (Number(args.p_history_version) !== Number(hist.version) || (args.p_exam_version ?? null) !== exam || args.p_chart_mark !== mark) return bad('22023')
+      const ps = addSignature(pt, 'history', String(signer), name, pPng)
+      const ds = addSignature(pt, 'history', 'odontologo', myLabel, dPng, me)
+      const row = { id: `chs-${fakeDb.clinical_history_signatures.length + 1}`, tenant_id: pt.tenant_id, patient_id: pt.id, statement_version: 'declaracion-2026-12',
+        history_version: hist.version, exam_version: exam, chart_mark: mark, patient_signature_id: ps, doctor_signature_id: ds, signed_at: `2026-12-08T18:${String(fakeDb.clinical_history_signatures.length).padStart(2, '0')}:00Z` }
+      fakeDb.clinical_history_signatures.push(row)
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: { id: row.id, signed_at: row.signed_at }, error: null })
+    }
+    if (!canSee) return bad('42501')
+    fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+    const last = list[0]
+    const byId = (id: unknown) => fakeDb.signatures.find((x) => x.id === id) as Row
+    return Promise.resolve({
+      data: structuredClone({
+        statement: { version: 'declaracion-2026-12', text: 'Declaro que la información que proporcioné para esta historia clínica es verdadera y completa hasta donde sé.' },
+        current: { history_version: hist?.version ?? null, history_validated: Boolean(hist?.validated_at), exam_version: exam, chart_mark: mark },
+        can_sign: canSign,
+        is_minor: isMinor((pt.birth_date as string | null) ?? null),
+        patient_name: pt.full_name,
+        guardian_name: pt.guardian_name ?? null,
+        my_label: myLabel,
+        my_license: prof?.professional_license ?? null,
+        has_changes: last ? last.history_version !== hist?.version || last.exam_version !== exam || last.chart_mark !== mark : false,
+        signatures: list.slice(0, 50).map((h) => {
+          const ps = byId(h.patient_signature_id)
+          const ds = byId(h.doctor_signature_id)
+          return { id: h.id, signed_at: h.signed_at, statement_version: h.statement_version, history_version: h.history_version, exam_version: h.exam_version,
+            patient_signature_id: ps.id, doctor_signature_id: ds.id, signer_kind: ps.signer_kind, signer_name: ps.signer_name, patient_sha256: ps.sha256,
+            doctor_name: ds.signer_name, doctor_license: ds.signer_license, doctor_sha256: ds.sha256, device: ps.device }
+        }),
+      }),
+      error: null,
+    })
   }
   // ── Exploración y diagnóstico (0031): mismas reglas que la base ──
   if (fn === 'clinical_exam' || fn === 'clinical_exam_version' || fn === 'save_clinical_exam') {
@@ -1157,6 +1262,12 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
         // Igual que el servidor: solo «Dr.», «Dra.» o sin título.
         if (!['', 'Dr.', 'Dra.'].includes(args.p_title.trim())) return Promise.resolve({ data: null, error: { code: '22023', message: 'Título inválido' } })
         p.title = args.p_title.trim()
+      }
+      if (typeof args.p_license === 'string') {
+        // Igual que el servidor: de 4 a 10 dígitos; '' la quita.
+        const lic = args.p_license.trim()
+        if (lic && !/^\d{4,10}$/.test(lic)) return Promise.resolve({ data: null, error: { code: '22023', message: 'Cédula inválida' } })
+        p.professional_license = lic || null
       }
     }
     return Promise.resolve({ data: p ?? null, error: null })

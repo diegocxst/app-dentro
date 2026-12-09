@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0031 · 2026-12-08. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: se agregó a mano lo de la 0032 (firmas y cédula) hasta aplicarla en dev y regenerar.
 export type Json =
   | string
   | number
@@ -1265,12 +1266,14 @@ export type Database = {
           patient_id: string
           recorded_at: string
           recorded_by: string | null
+          signature_id: string | null
           tenant_id: string
         }
         ComputedFields: never
         Insert: {
           id?: string
           method: Database["public"]["Enums"]["consent_method"]
+          signature_id?: string | null
           notice_version: string
           patient_id: string
           recorded_at?: string
@@ -1755,6 +1758,7 @@ export type Database = {
           full_name: string
           id: string
           phone_e164: string | null
+          professional_license: string | null
           title: string
           updated_at: string
         }
@@ -1765,6 +1769,7 @@ export type Database = {
           full_name?: string
           id: string
           phone_e164?: string | null
+          professional_license?: string | null
           title?: string
           updated_at?: string
         }
@@ -1774,6 +1779,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone_e164?: string | null
+          professional_license?: string | null
           title?: string
           updated_at?: string
         }
@@ -2199,6 +2205,21 @@ export type Database = {
         Returns: Json
       }
       clinical_exam: { Args: { p_patient: string }; Returns: Json }
+      clinical_history_signatures: { Args: { p_patient: string }; Returns: Json }
+      sign_clinical_history: {
+        Args: {
+          p_chart_mark: string
+          p_doctor_signature: string
+          p_exam_version?: number
+          p_history_version: number
+          p_patient: string
+          p_patient_signature: string
+          p_signer: string
+          p_signer_name?: string
+        }
+        Returns: Json
+      }
+      signature_image: { Args: { p_signature: string }; Returns: Json }
       clinical_exam_version: {
         Args: { p_patient: string; p_version: number }
         Returns: Json
@@ -2240,6 +2261,9 @@ export type Database = {
         Args: {
           p_birth_date?: string
           p_consent_method?: Database["public"]["Enums"]["consent_method"]
+          p_consent_signature?: string
+          p_consent_signer?: string
+          p_consent_signer_name?: string
           p_lead: string
           p_patient?: string
           p_primary_doctor?: string
@@ -2497,6 +2521,9 @@ export type Database = {
         Args: {
           p_birth_date?: string
           p_consent_method: Database["public"]["Enums"]["consent_method"]
+          p_consent_signature?: string
+          p_consent_signer?: string
+          p_consent_signer_name?: string
           p_email?: string
           p_full_name: string
           p_phone_e164?: string
@@ -3440,13 +3467,14 @@ export type Database = {
         }
       }
       update_my_profile: {
-        Args: { p_full_name?: string; p_phone_e164?: string; p_title?: string }
+        Args: { p_full_name?: string; p_license?: string; p_phone_e164?: string; p_title?: string }
         Returns: {
           avatar_path: string | null
           created_at: string
           full_name: string
           id: string
           phone_e164: string | null
+          professional_license: string | null
           title: string
           updated_at: string
         }

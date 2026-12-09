@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ageFrom, likePattern } from '@/lib/patients'
 import { fakeDb, fakeSupabase, fakeTenant, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
+import { signOn, TEST_PNG } from '@/test/signing'
 
 function seedPatients(n: number) {
   for (let i = 1; i <= n; i++) {
@@ -99,8 +100,13 @@ describe('P16 · nuevo paciente', () => {
     await user.type(screen.getByLabelText('Fecha de nacimiento'), '1997-03-02')
     await user.type(screen.getByLabelText('Teléfono o WhatsApp'), '55 1234 5678')
     await user.selectOptions(screen.getByLabelText('¿Cómo llegó?'), 'referido')
-    await user.click(screen.getByRole('radio', { name: 'Lo aceptó en digital' }))
+    await user.click(screen.getByRole('radio', { name: 'Firma en pantalla' }))
     await user.click(screen.getByRole('checkbox', { name: /Confirmo que el paciente dio su consentimiento/ }))
+    // Sin firma en el recuadro no se guarda.
+    await user.click(screen.getByRole('button', { name: 'Guardar paciente' }))
+    expect(await screen.findByText('Falta la firma en el recuadro.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('create_patient', expect.anything())
+    signOn(screen.getByRole('img', { name: 'Firma del paciente' }))
     await user.click(screen.getByRole('button', { name: 'Guardar paciente' }))
 
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('create_patient', {
@@ -110,6 +116,8 @@ describe('P16 · nuevo paciente', () => {
       p_birth_date: '1997-03-02',
       p_phone_e164: '+525512345678',
       p_source: 'referido',
+      p_consent_signature: TEST_PNG,
+      p_consent_signer: 'paciente',
     })
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_onboarding_task', { p_tenant: TENANT_ID, p_task: 'first_patient', p_done: true })
     await waitFor(() => expect(router.state.location.pathname).toBe('/pacientes/p-1'))
