@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
@@ -103,6 +103,12 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
     if (jump === 0) return
     requestAnimationFrame(() => document.querySelector('[data-missing="true"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }))
   }, [jump])
+  // Lo que aún no se guarda de la identificación (sexo, tutor): «Guardar y validar» lo guarda primero.
+  const identityApi = useRef<IdentityApi | null>(null)
+  const registerIdentity = useCallback((api: IdentityApi | null) => {
+    identityApi.current = api
+  }, [])
+  const getIdentity = useCallback(() => identityApi.current, [])
   // Al guardar o validar cambian también las alertas de la ficha.
   const changed = useCallback(() => {
     reload()
@@ -129,8 +135,8 @@ function HistoryPanel({ patient, canWrite, onPatientChanged }: { patient: Patien
   return (
     <div className="flex flex-col gap-4">
       <StatusCard key={`s-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} onChanged={changed} onShowMissing={flagMissing} />
-      <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} showMissing={showMissing} onSaved={onPatientChanged} />
-      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} showMissing={showMissing} onMissing={flagMissing} onSaved={changed} />
+      <IdentityCard key={`i-${patient.id}-${String(patient.sex)}-${String(patient.guardian_name)}`} patient={patient} canWrite={canWrite} showMissing={showMissing} onSaved={onPatientChanged} onRegister={registerIdentity} />
+      <HistoryForm key={`f-${history.version ?? 0}`} patient={patient} history={history} canWrite={canWrite} showMissing={showMissing} onMissing={flagMissing} onSaved={changed} getIdentity={getIdentity} />
       {(history.history?.length ?? 0) > 1 && <VersionsCard key={`v-${history.version ?? 0}`} patientId={patient.id} history={history} />}
     </div>
   )
@@ -196,7 +202,22 @@ function StatusCard({ patient, history, canWrite, onChanged, onShowMissing }: { 
 }
 
 // ── Identificación (§3.1) ──────────────────────────────────────────────────────
-function IdentityCard({ patient, canWrite, showMissing, onSaved }: { patient: Patient; canWrite: boolean; showMissing: boolean; onSaved: () => void }) {
+/** Cambios de la identificación sin guardar, para guardarlos junto con los antecedentes. */
+type IdentityApi = { dirty: boolean; draft: Partial<Patient>; save: () => Promise<boolean> }
+
+function IdentityCard({
+  patient,
+  canWrite,
+  showMissing,
+  onSaved,
+  onRegister,
+}: {
+  patient: Patient
+  canWrite: boolean
+  showMissing: boolean
+  onSaved: () => void
+  onRegister?: (api: IdentityApi | null) => void
+}) {
   const [f, setF] = useState({
     sex: (patient.sex ?? '') as PatientSex | '',
     curp: patient.curp ?? '',
@@ -212,33 +233,52 @@ function IdentityCard({ patient, canWrite, showMissing, onSaved }: { patient: Pa
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const minor = isMinor(patient.birth_date)
   const need = (missing: boolean) => (showMissing && missing ? 'Falta para validar.' : undefined)
   const fromRecord = showMissing ? [!patient.birth_date && 'fecha de nacimiento', !patient.phone_e164 && 'teléfono'].filter(Boolean) : []
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setSaved(false)
+    setDirty(true)
     setF((x) => ({ ...x, [k]: e.target.value }))
   }
 
-  const save = async () => {
+  const fail = (msg: string) => {
+    setError(msg)
+    return false
+  }
+  const save = async (): Promise<boolean> => {
     setError(null)
     const curp = f.curp.trim().toUpperCase()
-    if (curp && !CURP_RE.test(curp)) return setError('Revisa la CURP: son 18 caracteres.')
+    if (curp && !CURP_RE.test(curp)) return fail('Revisa la CURP: son 18 caracteres.')
     const emergencyPhone = f.emergencyPhone.trim() ? normalizePhone(f.emergencyPhone) : null
     const guardianPhone = f.guardianPhone.trim() ? normalizePhone(f.guardianPhone) : null
-    if ((f.emergencyPhone.trim() && !emergencyPhone) || (f.guardianPhone.trim() && !guardianPhone)) return setError('Revisa los teléfonos.')
-    if (minor && (!f.guardianName.trim() || !f.guardianRelationship.trim() || !guardianPhone)) return setError('Es menor de edad: escribe nombre, parentesco y teléfono del tutor.')
+    if ((f.emergencyPhone.trim() && !emergencyPhone) || (f.guardianPhone.trim() && !guardianPhone)) return fail('Revisa los teléfonos.')
+    if (minor && (!f.guardianName.trim() || !f.guardianRelationship.trim() || !guardianPhone)) return fail('Es menor de edad: escribe nombre, parentesco y teléfono del tutor.')
     setBusy(true)
     try {
       await setPatientIdentity(patient.id, { ...f, curp, emergencyPhone, guardianPhone })
       setSaved(true)
+      setDirty(false)
       onSaved()
+      return true
     } catch (e) {
-      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los datos de identificación.' }))
+      return fail(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa los datos de identificación.' }))
     } finally {
       setBusy(false)
     }
   }
+  // Lo que cuenta para validar, aunque aún no se guarde.
+  const draft: Partial<Patient> = {
+    sex: f.sex || null,
+    guardian_name: f.guardianName.trim() || null,
+    guardian_relationship: f.guardianRelationship.trim() || null,
+    guardian_phone: f.guardianPhone.trim() ? normalizePhone(f.guardianPhone) : null,
+  }
+  useEffect(() => {
+    onRegister?.({ dirty, draft, save })
+  })
+  useEffect(() => () => onRegister?.(null), [onRegister])
 
   return (
     <Card as="section" aria-labelledby="hc-identidad" className="flex flex-col gap-3">
@@ -286,6 +326,7 @@ function HistoryForm({
   showMissing,
   onMissing,
   onSaved,
+  getIdentity,
 }: {
   patient: Patient
   history: ClinicalHistory
@@ -293,6 +334,7 @@ function HistoryForm({
   showMissing: boolean
   onMissing: () => void
   onSaved: () => void
+  getIdentity?: () => IdentityApi | null
 }) {
   const [c, setC] = useState<HistoryContent>(history.content ?? {})
   const [busy, setBusy] = useState<'save' | 'validate' | null>(null)
@@ -313,8 +355,21 @@ function HistoryForm({
 
   const save = async (validate: boolean) => {
     setError(null)
+    // Si la identificación (sexo, tutor…) tiene cambios sin guardar, se guardan primero.
+    let pt = patient
+    const identity = getIdentity?.()
+    if (identity?.dirty) {
+      setBusy(validate ? 'validate' : 'save')
+      const ok = await identity.save()
+      setBusy(null)
+      if (!ok) {
+        setError('Revisa la identificación, arriba.')
+        return
+      }
+      pt = { ...patient, ...identity.draft }
+    }
     if (validate) {
-      const missing = missingForValidation(c, patient)
+      const missing = missingForValidation(c, pt)
       if (missing.length) {
         setError(missingMessage(missing))
         onMissing()
@@ -326,7 +381,7 @@ function HistoryForm({
       await saveClinicalHistory(patient.id, c, validate)
       onSaved()
     } catch (e) {
-      const missing = validate ? missingForValidation(c, patient) : []
+      const missing = validate ? missingForValidation(c, pt) : []
       if (missing.length) {
         setError(missingMessage(missing))
         onMissing()
@@ -493,18 +548,26 @@ function HistoryForm({
         </SectionCard>
       </fieldset>
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {error && !canWrite && <Alert tone="error">{error}</Alert>}
       {canWrite && (
-        <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm lg:bottom-4">
-          <Button type="submit" variant={history.can_validate ? 'secondary' : 'primary'} loading={busy === 'save'} disabled={!dirty && history.version !== null}>
-            {history.can_validate ? 'Guardar sin validar' : 'Guardar precaptura'}
-          </Button>
-          {history.can_validate && (
-            <Button type="button" loading={busy === 'validate'} onClick={() => void save(true)}>
-              Guardar y validar
-            </Button>
+        <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-2 lg:bottom-4">
+          {/* El aviso (p. ej. «Para validar falta: …») flota siempre justo encima de los botones. */}
+          {error && (
+            <div data-testid="history-floating-error" className="rounded-lg shadow-md">
+              <Alert tone="error">{error}</Alert>
+            </div>
           )}
-          <span className="self-center text-caption text-ink-muted">Cada guardado crea una versión; nada se borra.</span>
+          <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-surface-raised p-3 shadow-sm">
+            <Button type="submit" variant={history.can_validate ? 'secondary' : 'primary'} loading={busy === 'save'} disabled={!dirty && history.version !== null}>
+              {history.can_validate ? 'Guardar sin validar' : 'Guardar precaptura'}
+            </Button>
+            {history.can_validate && (
+              <Button type="button" loading={busy === 'validate'} onClick={() => void save(true)}>
+                Guardar y validar
+              </Button>
+            )}
+            <span className="self-center text-caption text-ink-muted">Cada guardado crea una versión; nada se borra.</span>
+          </div>
         </div>
       )}
     </form>

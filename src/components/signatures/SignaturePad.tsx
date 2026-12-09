@@ -14,7 +14,8 @@ const INK = '#1b1530'
 
 /**
  * Recuadro para firmar con el dedo o la pluma (celular o tablet de la clínica) o con el
- * mouse. Entrega la firma como PNG transparente. No se desplaza la página al firmar.
+ * mouse. Entrega la firma como PNG transparente. El recuadro es blanco (como papel) también en
+ * modo nocturno, para que la tinta oscura se vea y se imprima igual. No se desplaza la página al firmar.
  */
 export function SignaturePad({ label, hint, error, onChange }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -104,10 +105,7 @@ export function SignaturePad({ label, hint, error, onChange }: Props) {
         aria-labelledby={`${id}-label`}
         aria-describedby={hint || error ? `${id}-help` : undefined}
         data-signed={hasInk ? 'true' : 'false'}
-        className={cn(
-          'h-44 w-full cursor-crosshair touch-none rounded-md border-2 border-dashed bg-surface-raised',
-          error ? 'border-error' : hasInk ? 'border-violet' : 'border-border',
-        )}
+        className={cn('h-44 w-full cursor-crosshair touch-none rounded-md border-2 border-dashed bg-white', error ? 'border-error' : hasInk ? 'border-violet' : 'border-border')}
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={end}

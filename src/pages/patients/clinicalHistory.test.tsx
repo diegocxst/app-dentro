@@ -117,6 +117,36 @@ describe('HC-A1 · precaptura y validación', () => {
     expect(await screen.findByText('Validada')).toBeInTheDocument()
   })
 
+  it('el sexo elegido sin «Guardar identificación» cuenta al validar: se guarda primero', async () => {
+    seed({ sex: null })
+    const user = await openHistory('doctor')
+    const identity = screen.getByRole('region', { name: 'Identificación' })
+    await user.selectOptions(within(identity).getByLabelText('Sexo (obligatorio)'), 'femenino')
+    const form = screen.getByRole('form', { name: 'Antecedentes' })
+    await user.type(within(form).getByLabelText('Qué le pasa al paciente (obligatorio)'), 'Limpieza')
+    await user.click(within(within(form).getByRole('group', { name: /anticoagulantes/ })).getByRole('radio', { name: 'No' }))
+    await user.click(within(within(form).getByRole('group', { name: /anestésicos/ })).getByRole('radio', { name: 'No' }))
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    expect(await screen.findByText('Validada')).toBeInTheDocument()
+    const calls = fakeSupabase.rpc.mock.calls.map(([fn]) => fn)
+    expect(calls.indexOf('set_patient_identity')).toBeGreaterThan(-1)
+    expect(calls.indexOf('set_patient_identity')).toBeLessThan(calls.indexOf('save_clinical_history'))
+    expect(fakeDb.patients[0]).toMatchObject({ sex: 'femenino' })
+    expect(screen.queryByText(/Para validar falta/)).not.toBeInTheDocument()
+  })
+
+  it('«Para validar falta» flota junto a los botones de guardar', async () => {
+    seed()
+    const user = await openHistory('doctor')
+    const form = screen.getByRole('form', { name: 'Antecedentes' })
+    await user.click(within(form).getByRole('button', { name: 'Guardar y validar' }))
+    const floating = within(form).getByTestId('history-floating-error')
+    expect(floating).toHaveTextContent(/^Para validar falta: Motivo de consulta/)
+    // Va dentro de la barra fija, justo antes de los botones.
+    expect(floating.parentElement).toHaveClass('sticky')
+    expect(floating.nextElementSibling).toContainElement(within(form).getByRole('button', { name: 'Guardar y validar' }))
+  })
+
   it('lo que falta trae el campo que se marca', () => {
     expect(missingFields({}, { birth_date: null, sex: null, phone_e164: null, guardian_name: null, guardian_relationship: null, guardian_phone: null }, TODAY).map((m) => m.key)).toEqual([
       'motivo', 'anticoagulantes', 'anestesia', 'nacimiento', 'sexo', 'telefono',
