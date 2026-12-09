@@ -3,7 +3,7 @@
 Reglas para cualquier sesión de Claude o Claude Code en este repositorio.
 
 ## Antes de empezar
-1. Leer `estado.md` y `docs/decisiones.md`.
+1. Leer `estado.md` (punto de retorno, corto). De `docs/decisiones.md` leer solo lo del módulo en curso; la historia de cada módulo está en `docs/historial.md` (leer su sección antes de tocar un módulo viejo).
 2. Revisar `git status`.
 3. Identificar la fase actual. **No avanzar de fase sin aprobación explícita de Diego.**
 
@@ -35,7 +35,7 @@ V0 validación → V1 modelo de negocio → V2 estructura → **V3 diseño y dem
 - Flujo de entornos: LOCAL → STAGING → PRODUCCIÓN. **Por ahora sin staging** (decisión del 2026-11-30): LOCAL → PRODUCCIÓN, publicando solo `main` verificado y probado por Diego. Plan en `docs/despliegue.md`.
 
 ## Cierre de cada tarea
-Actualizar `estado.md` (y `docs/decisiones.md` si hubo decisiones) y reportar:
+Actualizar `estado.md` (y `docs/decisiones.md` si hubo decisiones) y reportar. `estado.md` guarda **solo lo vigente** (máx. ~1 página): al cerrar un incremento, su detalle pasa a `docs/historial.md`. Formato del reporte:
 ETAPA / IMPLEMENTADO / VERIFICACIÓN / ARCHIVOS / ESTADO / SIGUIENTE PASO / APROBACIÓN.
 
 ## Diseño
