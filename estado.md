@@ -7,16 +7,16 @@
 ## Dónde estamos (2026-12-10)
 - **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 · Notas de evolución integrada** (falta probar y publicar); sigue **HC-D2**.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D1 · Notas de evolución** (con «Editar cita» y el permiso de lectura de notas).
-- **En línea** (`app.dentro.mx`): publicado **`fb918e5`** (HC-B2b).
+- **En línea** (`app.dentro.mx`): publicado **`607e751`** (HC-D1 notas de evolución, «Editar cita» y permiso de lectura de notas).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0035 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 35 migraciones, 498 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## RECIÉN INTEGRADA — HC-D1 · Notas de evolución (en `main`, sin publicar)
+## RECIÉN PUBLICADA — HC-D1 · Notas de evolución
 - Incluye «Editar cita» a la vista, el arreglo de la adenda y el **permiso de lectura de notas** para administración y recepción (tarjeta «Permisos» en «Tu equipo»). Detalle en `docs/historial.md`.
-- **Falta:** pruebas guiadas de Diego (permiso de lectura y recorrido de HC-D1 desde el paso 1) y publicar en `app.dentro.mx` con «Sí, publica».
+- **Falta:** pruebas guiadas de Diego (permiso de lectura y recorrido de HC-D1 desde el paso 1) para cerrarla.
 
 ## Lo próximo, en orden
-1. Cerrar **HC-D1**: pruebas guiadas de Diego y publicar.
+1. Cerrar **HC-D1**: pruebas guiadas de Diego.
 2. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.
 3. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
 4. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
@@ -37,8 +37,8 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-10: **publicado `607e751`** en `app.dentro.mx` (HC-D1 notas de evolución + permiso de lectura de notas + «Editar cita»). Paquete `publicaciones/dentro-607e751.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el nuevo Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-CaEcqkM9.js` con sesión y la tarjeta «Permisos».
 - 2026-12-09: **publicado `fb918e5`** en `app.dentro.mx` (HC-B2b PDF de la historia y ARCO completa). Paquete `publicaciones/dentro-fb918e5.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` desde el Administrador de archivos (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido y la app carga `index-DUf6Dube.js` con sesión. Los `assets` viejos siguen en el servidor (no estorban).
-- 2026-12-08: **publicado `75c8910`** en `app.dentro.mx` (HC-B2a firmas en pantalla y cédula). Paquete `publicaciones/dentro-75c8910.zip`; se subieron los 7 archivos nuevos de `assets` y luego `index.html`. Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde y la app carga `index-eDdZ6lH-.js` con sesión.
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
