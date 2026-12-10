@@ -17,12 +17,12 @@
 - **Interfaz:** sub-pestaña «Notas de evolución» en Historia clínica: nueva nota (cita de hoy sugerida, tratamiento del catálogo, procedimiento, piezas, evolución, signos vitales opcionales, cambios de diagnóstico y pronóstico, indicaciones, medicamentos), «Guardar borrador», «Guardar y firmar», «Firmar nota», «Editar», «Descartar» con motivo, adendas, «Ver notas anteriores» y «Agendar la próxima cita» al firmar.
 - Verificación local: tsc, eslint, vitest ×3 (489), `test:db` y build OK.
 - Revisión visual en `localhost:5173` (ficha ficticia, sin guardar): carga citas y catálogo reales, sin errores en consola.
-- **Falta:** pruebas guiadas de Diego.
+- **Falta:** pruebas guiadas de Diego (se quedó en el paso 1: agendó la cita en otro día y no encontró cómo editarla → ajuste «Editar cita» en `feature/e3-ajuste-editar-cita`).
 
 ## Lo próximo, en orden
 1. Cerrar **HC-D1** (arriba).
 2. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.
-3. **M8 · Tareas:** incluye «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día.
+3. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
 4. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 5. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 

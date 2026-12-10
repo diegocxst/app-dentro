@@ -14,7 +14,7 @@
 | M6 | Doctores y comisiones | Esquemas de comisión, reportes, horarios |
 | M7 | Documentos / expediente Nivel 1 | Repositorio por paciente con bitácora |
 | M7-B | Historia clínica estructurada (agregado el 2026-11-26) | Antecedentes y alertas médicas, exploración, diagnóstico CIE-10, plan de tratamiento → presupuesto, odontograma FDI, periodontograma simplificado, notas de evolución y firmas (NOM-004 y NOM-013). Ver `docs/historia-clinica.md`; incrementos HC-A a HC-D |
-| M8 | Seguimientos | Tareas y recordatorios manuales (base lista para automatizar) |
+| M8 | Seguimientos, tareas y eventos | Tareas y recordatorios manuales (base lista para automatizar). **Ampliado el 2026-12-09:** eventos en el calendario (compromisos, juntas, cursos, comida, personales) que apartan horario; una tarea con hora se ve en la agenda |
 | M9 | Dashboard del dueño | Orientado a acción |
 | M10 | Configuración | Sucursales, sillones, horarios, tratamientos, usuarios y roles |
 | M11 | Captación | Meta Lead Ads + formulario web → M1 |
