@@ -5,22 +5,21 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-10)
-- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 · Notas de evolución integrada** (falta probar y publicar); sigue **HC-D2**.
+- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 · Notas de evolución cerrada** (publicada y probada por Diego el 2026-12-10); sigue **HC-D2**.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D1 · Notas de evolución** (con «Editar cita» y el permiso de lectura de notas).
 - **En línea** (`app.dentro.mx`): publicado **`607e751`** (HC-D1 notas de evolución, «Editar cita» y permiso de lectura de notas).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0035 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 35 migraciones, 498 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## RECIÉN PUBLICADA — HC-D1 · Notas de evolución
-- Incluye «Editar cita» a la vista, el arreglo de la adenda y el **permiso de lectura de notas** para administración y recepción (tarjeta «Permisos» en «Tu equipo»). Detalle en `docs/historial.md`.
-- **Falta:** pruebas guiadas de Diego (permiso de lectura y recorrido de HC-D1 desde el paso 1) para cerrarla.
+## CERRADA — HC-D1 · Notas de evolución
+- Publicada (`607e751`) y probada por Diego el 2026-12-10: notas, «Editar cita», arreglo de la adenda y **permiso de lectura de notas** («Permisos» en «Tu equipo»). Detalle en `docs/historial.md`.
+- Preguntas abiertas (no bloquean): sugerir la cita más reciente cuando no hay una hoy (hoy: solo la de hoy); ventana para editar después de firmar (recomendado: no).
 
 ## Lo próximo, en orden
-1. Cerrar **HC-D1**: pruebas guiadas de Diego.
-2. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.
-3. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
-4. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
-5. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
+1. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.
+2. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
+3. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
+4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)
 - **P5** revisión legal (aviso de privacidad, contrato, **firmas en pantalla antes de usarlas con pacientes reales**). Pacientes reales solo después de P5 y con un proyecto de Supabase de producción de pago (ver `docs/despliegue.md`).

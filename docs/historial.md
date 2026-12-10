@@ -141,7 +141,7 @@ E2 se divide en **E2-A** inicio de primer uso (guía, recorrido, indicadores vac
 ## E3 — Módulos esenciales
 Uno por uno, según el roadmap: 1) M10 Configuración · 2) M2 Pacientes + M7 Documentos · 3) M3 Agenda · 4) M1 Leads · 5) M4 Presupuestos + PDF · 6) M5 Pagos · 7) M6 Doctores y comisiones · 8) M8 Tareas.
 
-## E3 · M7-B · HC-D1 — Notas de evolución, «Editar cita» y permiso de lectura (INTEGRADA 2026-12-10)
+## E3 · M7-B · HC-D1 — Notas de evolución, «Editar cita» y permiso de lectura (CERRADA 2026-12-10)
 - Integrada en `main` y subida (2026-12-10) por indicación de Diego («Sí, integra y sube»). **Publicada** en `app.dentro.mx` el 2026-12-10 (`607e751`).
 - Migraciones **0034** `20261209000100_evolution_notes` y **0035** `20261209000200_notes_staff_access` **aplicadas en dev** (2026-12-09); suites `evolution_notes`, `notes_staff_access`, `odontogram`, `clinical_exam`, `signatures` y `core` pasan en el proyecto real; tipos reales; advisors sin avisos nuevos (solo el `security definer` ejecutable esperado de cada RPC). 3 mutaciones detectadas en cada migración.
 - **Notas de evolución:** sub-pestaña en Historia clínica; una nota por atención (cita de hoy sugerida, no obligatoria), tratamiento del catálogo, procedimiento, piezas, evolución, signos vitales, cambios de diagnóstico y pronóstico, indicaciones y medicamentos. Borrador editable solo por su autor; «Firmar nota» sella nombre, cédula, fecha, hora y huella SHA-256; firmada no cambia: correcciones por **adenda** (con texto de ayuda junto al botón). Descartar borrador con motivo. Paginada en el servidor; bitácora y auditoría sin contenido clínico.
@@ -150,7 +150,7 @@ Uno por uno, según el roadmap: 1) M10 Configuración · 2) M2 Pacientes + M7 Do
 - **Permiso de lectura de notas** (pedido de Diego, cambia la decisión inicial): tarjeta **Permisos** en «Tu equipo», solo para la dueña o el dueño, con dos casillas (administración y recepción), apagadas al inicio. Con el permiso, solo lectura.
 - Verificación en `main`: tsc, eslint, vitest ×3 (498), `test:db` y build OK; sin secretos en el diff.
 - Revisión visual en `localhost:5173` (datos ficticios, sin guardar): notas con citas y catálogo reales; panel «Editar cita» en escritorio y celular; tarjeta «Permisos» con las casillas apagadas. Sin errores en consola.
-- **Pruebas guiadas pendientes de Diego:** permiso de lectura (activar recepción → leer en solo lectura → apagar → ya no ve la pestaña) y el recorrido de HC-D1 desde el paso 1 (cita de hoy sugerida, firmar, adenda).
+- **Pruebas guiadas de Diego: aprobadas (2026-12-10).** Permiso de lectura (activar recepción → leer en solo lectura → apagar → ya no ve la pestaña) y recorrido de HC-D1 desde el paso 1.
 
 ## E3 · M7-B · HC-B2b — PDF de la historia y ARCO completa (CERRADA 2026-12-09)
 - Integrada en `main` y subida (2026-12-09). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
