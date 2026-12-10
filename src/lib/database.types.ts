@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0035 · 2026-12-09. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (HC-D2a, 0036 sin aplicar): reopen_odontogram_entry escrita a mano (las tablas no se leen directo).
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0036 · 2026-12-10. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1370,6 +1369,8 @@ export type Database = {
       odontogram_entries: {
         Row: {
           condition: string
+          done_at: string | null
+          done_member: string | null
           evolution_note_id: string | null
           id: string
           layer: string
@@ -1377,6 +1378,9 @@ export type Database = {
           recorded_at: string
           recorded_by: string | null
           recorded_member: string | null
+          reopen_reason: string | null
+          reopened_at: string | null
+          reopened_member: string | null
           seq: number
           status: string
           surface: string | null
@@ -1390,6 +1394,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           condition: string
+          done_at?: string | null
+          done_member?: string | null
           evolution_note_id?: string | null
           id?: string
           layer: string
@@ -1397,6 +1403,9 @@ export type Database = {
           recorded_at?: string
           recorded_by?: string | null
           recorded_member?: string | null
+          reopen_reason?: string | null
+          reopened_at?: string | null
+          reopened_member?: string | null
           seq?: never
           status?: string
           surface?: string | null
@@ -1409,6 +1418,8 @@ export type Database = {
         }
         Update: {
           condition?: string
+          done_at?: string | null
+          done_member?: string | null
           evolution_note_id?: string | null
           id?: string
           layer?: string
@@ -1416,6 +1427,9 @@ export type Database = {
           recorded_at?: string
           recorded_by?: string | null
           recorded_member?: string | null
+          reopen_reason?: string | null
+          reopened_at?: string | null
+          reopened_member?: string | null
           seq?: never
           status?: string
           surface?: string | null
@@ -1427,6 +1441,27 @@ export type Database = {
           voided_member?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "odontogram_entries_done_member_fk"
+            columns: ["tenant_id", "done_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_note_fk"
+            columns: ["tenant_id", "evolution_note_id"]
+            isOneToOne: false
+            referencedRelation: "evolution_notes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "odontogram_entries_reopened_member_fk"
+            columns: ["tenant_id", "reopened_member"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "odontogram_entries_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -3167,6 +3202,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reopen_odontogram_entry: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: string
+      }
       revoke_invitation: {
         Args: { p_invitation: string }
         Returns: {
@@ -3980,11 +4019,6 @@ export type Database = {
         }
       }
       validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
-      // ⚠️ PROVISIONAL (0036)
-      reopen_odontogram_entry: {
-        Args: { p_entry: string; p_reason: string }
-        Returns: string
-      }
       void_odontogram_entry: {
         Args: { p_entry: string; p_reason: string }
         Returns: undefined
