@@ -19,6 +19,11 @@
 - Revisión visual en `localhost:5173` (ficha ficticia, sin guardar): carga citas y catálogo reales, sin errores en consola.
 - **Falta:** pruebas guiadas de Diego (se quedó en el paso 1: agendó la cita en otro día y no encontró cómo editarla → ajuste «Editar cita» en `feature/e3-ajuste-editar-cita`).
 
+## EN CURSO — Ajuste «Editar cita» (rama `feature/e3-ajuste-editar-cita`, sale de la de HC-D1)
+- El botón «Reagendar» ahora dice **«Editar cita»** (y la pantalla, «Editar cita»); el detalle de la cita se abre **a la vista** (panel flotante a la derecha en pantallas medianas, hoja abajo en el celular; al lado como siempre en pantallas grandes) y se cierra con «Cerrar», tocando fuera o con Escape. La pestaña **Citas** de la ficha tiene **«Editar»** en las citas programadas o confirmadas. Sin migración.
+- Verificación: tsc, eslint, vitest ×3 (491), build OK; revisión visual en escritorio y celular.
+- **Falta:** que Diego lo pruebe y retome las pruebas guiadas de HC-D1 desde el paso 1.
+
 ## Lo próximo, en orden
 1. Cerrar **HC-D1** (arriba).
 2. **HC-D2 · Seguimiento:** la nota marca como «realizado» el plan del odontograma; notas en el PDF de la historia y en ARCO.

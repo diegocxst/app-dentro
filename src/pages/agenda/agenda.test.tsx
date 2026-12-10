@@ -60,6 +60,33 @@ describe('M3-A · agenda del día', () => {
     expect(await screen.findByRole('button', { name: '10:00 Laura Méndez Prueba · Confirmada' })).toBeInTheDocument()
   })
 
+  it('la cita se edita desde el detalle y Escape la cierra (ajuste del 2026-12-09)', async () => {
+    seedAgenda()
+    seedAppointment()
+    const user = userEvent.setup()
+    await renderApp(`/agenda?fecha=${DAY}`, { branch: BRANCH })
+    await user.click(await screen.findByRole('button', { name: '10:00 Laura Méndez Prueba · Sin confirmar' }))
+    const panel = screen.getByRole('complementary', { name: 'Cita seleccionada' })
+    expect(within(panel).getByRole('link', { name: 'Editar cita' })).toHaveAttribute('href', '/agenda/cita-1/editar')
+    expect(within(panel).queryByRole('link', { name: 'Reagendar' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Laura Méndez Prueba' })).not.toBeInTheDocument())
+  })
+
+  it('desde la ficha, la pestaña Citas edita las citas abiertas', async () => {
+    seedAgenda()
+    // La ficha pide las citas de los últimos y próximos meses: fechas cercanas a hoy.
+    const at = (days: number) => new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 + days * 86_400_000).toISOString()
+    seedAppointment({ starts_at: at(3), ends_at: at(3.04) })
+    seedAppointment({ id: 'cita-2', status: 'llego', starts_at: at(-3), ends_at: at(-2.96) })
+    const user = userEvent.setup()
+    await renderApp('/pacientes/p-1', { branch: BRANCH })
+    await user.click(await screen.findByRole('tab', { name: /^Citas/ }))
+    const edits = await screen.findAllByRole('link', { name: /^Editar la cita del/ })
+    expect(edits).toHaveLength(1)
+    expect(edits[0]).toHaveAttribute('href', '/agenda/cita-1/editar')
+  })
+
   it('pide la agenda del día en la zona de la sucursal', async () => {
     seedAgenda()
     await renderApp(`/agenda?fecha=${DAY}`, { branch: BRANCH })

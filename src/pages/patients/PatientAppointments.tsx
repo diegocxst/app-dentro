@@ -74,7 +74,14 @@ export function AppointmentsTab({ patientId, items, failed, retry, canSchedule }
                         {a.doctor_name} · {a.branch_name} · {a.treatment_name ?? a.chair_name}
                       </span>
                     </span>
-                    <Badge tone={STATUS[a.status].badge}>{STATUS[a.status].label}</Badge>
+                    <span className="flex items-center gap-2">
+                      <Badge tone={STATUS[a.status].badge}>{STATUS[a.status].label}</Badge>
+                      {canSchedule && (a.status === 'programada' || a.status === 'confirmada') && (
+                        <Link to={`/agenda/${a.id}/editar`} className={buttonClasses('secondary', 'sm')} aria-label={`Editar la cita del ${when(a, tzOf(a))}`}>
+                          Editar
+                        </Link>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

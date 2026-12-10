@@ -112,6 +112,22 @@ export function AgendaPage() {
     setParams(p, { replace: true })
   }
 
+  // Escape cierra la cita abierta (el panel tapa la agenda en pantallas medianas y el celular).
+  const selectedParam = params.get('cita')
+  useEffect(() => {
+    if (!selectedParam) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setParams((prev) => {
+        const p = new URLSearchParams(prev)
+        p.delete('cita')
+        return p
+      }, { replace: true })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedParam, setParams])
+
   const doctors = useMemo(() => {
     const list = isDoctor ? allDoctors.filter((d) => d.id === active?.id) : allDoctors
     // Siempre incluir a quien tenga citas (aunque ya no esté en la lista).
@@ -327,7 +343,17 @@ export function AgendaPage() {
               </>
             )}
           </div>
-          <aside aria-label="Cita seleccionada" className="min-w-0">
+          {/* Sin columna lateral (menos de 1280 px) la cita se abre a la vista: panel a la derecha o
+              hoja abajo en el celular, sobre la agenda (decisión del 2026-12-09). */}
+          {selected && <div aria-hidden="true" className="fixed inset-0 z-40 bg-night/40 xl:hidden" onClick={() => go({ cita: null })} />}
+          <aside
+            aria-label="Cita seleccionada"
+            className={
+              selected
+                ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] min-w-0 overflow-y-auto md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100vh-2rem)] md:w-[420px] xl:static xl:z-auto xl:max-h-none xl:w-auto xl:overflow-visible'
+                : 'min-w-0'
+            }
+          >
             {selected ? (
               <AppointmentDetail
                 key={selected.id}
@@ -342,7 +368,7 @@ export function AgendaPage() {
             ) : (
               <Card className="hidden flex-col gap-1 xl:flex">
                 <span className="text-ui font-semibold">Elige una cita</span>
-                <span className="text-caption text-ink-muted">Verás sus datos y podrás confirmarla, marcar la llegada o reagendarla.</span>
+                <span className="text-caption text-ink-muted">Verás sus datos y podrás confirmarla, marcar la llegada o editarla.</span>
               </Card>
             )}
           </aside>

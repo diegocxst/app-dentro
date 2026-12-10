@@ -38,7 +38,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
 
 const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
 
-/** P09 · Nueva cita (/agenda/nueva) y reagendar (/agenda/:id/editar). */
+/** P09 · Nueva cita (/agenda/nueva) y editar cita (/agenda/:id/editar). */
 export function AppointmentFormPage() {
   const { id } = useParams()
   const { active } = useWorkspace()
@@ -215,7 +215,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
     <>
       <PageHeader
         eyebrow="Agenda"
-        title={existing ? 'Reagendar cita' : isLead ? 'Agendar valoración' : 'Nueva cita'}
+        title={existing ? 'Editar cita' : isLead ? 'Agendar valoración' : 'Nueva cita'}
         actions={
           <Link to="/agenda" className="text-ui font-semibold text-violet">
             Volver

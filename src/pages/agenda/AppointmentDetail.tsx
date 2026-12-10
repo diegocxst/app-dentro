@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { MedicalAlertsBar } from "@/pages/patients/MedicalAlertsBar";
 import { Link } from "react-router";
 import { Alert } from "@/components/ui/Alert";
@@ -33,7 +33,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** P10 · Detalle de la cita: estados, confirmación por WhatsApp, reagendar y cancelar. */
+/** P10 · Detalle de la cita: estados, confirmación por WhatsApp, editar (reagendar) y cancelar. */
 export function AppointmentDetail({
   item: a,
   tz,
@@ -52,12 +52,6 @@ export function AppointmentDetail({
   const open = a.status === "programada" || a.status === "confirmada";
   // Hora de referencia fija al abrir el panel (el panel se vuelve a montar al cambiar de cita).
   const [now] = useState(() => Date.now());
-  const ref = useRef<HTMLDivElement>(null);
-  // Sin columna lateral (menos de 1280 px) el panel queda abajo: llevarlo a la vista.
-  useEffect(() => {
-    if (window.matchMedia?.("(max-width: 1279px)").matches)
-      ref.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
-  }, []);
   const started = new Date(a.starts_at).getTime() - now <= 2 * 60 * 60 * 1000;
 
   const change = async (status: AppointmentStatus, why?: string) => {
@@ -75,7 +69,7 @@ export function AppointmentDetail({
   };
 
   return (
-    <div ref={ref} className="scroll-mt-24">
+    <div>
       <Card
         as="section"
         aria-labelledby="cita-titulo"
@@ -176,7 +170,7 @@ export function AppointmentDetail({
                 to={`/agenda/${a.id}/editar`}
                 className={buttonClasses("secondary", "sm")}
               >
-                Reagendar
+                Editar cita
               </Link>
             </div>
             {a.status === "programada" && !started && a.patient_phone && (
