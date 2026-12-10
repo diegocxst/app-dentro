@@ -114,9 +114,9 @@ Declaración de veracidad (texto versionado, sin la parte de privacidad) + firma
 ## 4. Permisos
 | Rol | Antecedentes | Exploración, diagnóstico y plan | Notas de evolución |
 |---|---|---|---|
-| Dueña o dueño, admin | Ver y editar | Ver | Ver |
+| Dueña o dueño, admin | Ver y editar | Ver | Dueña o dueño: crear, firmar, adenda. Admin: ver, solo si la dueña o el dueño lo activa (0035) |
 | Doctor tratante, colaborador, pasante (de sus pacientes) | Ver y editar | Ver y editar | Crear, firmar, adenda |
-| Recepción | **Precaptura** (identificación y cuestionario), la valida el doctor | No | No |
+| Recepción | **Precaptura** (identificación y cuestionario), la valida el doctor | No | Ver, solo si la dueña o el dueño lo activa (0035) |
 | Superadmin | No (datos clínicos) | No | No |
 Todo acceso de lectura y escritura queda en la bitácora (sin contenido clínico en `audit_logs`).
 

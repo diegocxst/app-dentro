@@ -71,7 +71,7 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
     }
   }, [patientId, attempt])
 
-  if (failed === 'denied') return <Alert tone="info">Las notas de evolución las ven los doctores, la dueña o el dueño y el pasante.</Alert>
+  if (failed === 'denied') return <Alert tone="info">Las notas de evolución las ven los doctores, la dueña o el dueño y el pasante. La dueña o el dueño puede darte permiso de lectura en «Tu equipo».</Alert>
   if (failed) return <LoadError title="No pudimos abrir las notas de evolución" onRetry={reload} />
   if (!page) return <Skeleton className="h-64 w-full" label="Abriendo las notas de evolución" />
 

@@ -42,7 +42,7 @@ import { OdontogramTab } from './OdontogramTab'
 import { ExamTab } from './ExamTab'
 import { SignaturesTab } from './SignaturesTab'
 import { EvolutionNotesTab } from './EvolutionNotesTab'
-import { NOTE_VIEW_ROLES } from '@/lib/evolutionNotes'
+import { canSeeNotes, type NotesAccess } from '@/lib/evolutionNotes'
 import { EXAM_VIEW_ROLES } from '@/lib/clinicalExam'
 import { formatPhone, normalizePhone } from '@/lib/phone'
 
@@ -54,7 +54,7 @@ const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raise
  * (§3.2–3.9). Cada guardado es una versión; lo de recepción, administración o un pasante
  * queda sin validar hasta que lo valide un doctor o la dueña.
  */
-export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void; role?: string | undefined }) {
+export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean; onPatientChanged: () => void; role?: string | undefined; notesAccess?: NotesAccess | undefined }) {
   type View = 'antecedentes' | 'odontograma' | 'exploracion' | 'notas' | 'firmas'
   const [view, setView] = useState<View>('antecedentes')
   const views: [View, string][] = [
@@ -65,7 +65,7 @@ export function ClinicalHistoryTab(props: { patient: Patient; canWrite: boolean;
           ['exploracion', 'Exploración y diagnóstico'],
         ] as [View, string][])
       : []),
-    ...(NOTE_VIEW_ROLES.includes(props.role ?? '') ? ([['notas', 'Notas de evolución']] as [View, string][]) : []),
+    ...(canSeeNotes(props.role, props.notesAccess) ? ([['notas', 'Notas de evolución']] as [View, string][]) : []),
     ...(EXAM_VIEW_ROLES.includes(props.role ?? '') ? ([['firmas', 'Declaración y firmas']] as [View, string][]) : []),
   ]
   return (

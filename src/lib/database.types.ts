@@ -1,5 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0034 · 2026-12-09. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0034 · 2026-12-09 (+ ⚠️ PROVISIONAL 0035: notes_read_* y set_notes_access). NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2325,6 +2325,8 @@ export type Database = {
           brand_color: string
           city: string
           commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
           created_at: string
           created_by: string | null
           display_name: string
@@ -2348,6 +2350,8 @@ export type Database = {
           brand_color?: string
           city?: string
           commission_period?: string
+          notes_read_admin?: boolean
+          notes_read_reception?: boolean
           created_at?: string
           created_by?: string | null
           display_name: string
@@ -2370,6 +2374,8 @@ export type Database = {
           brand_color?: string
           city?: string
           commission_period?: string
+          notes_read_admin?: boolean
+          notes_read_reception?: boolean
           created_at?: string
           created_by?: string | null
           display_name?: string
@@ -2498,6 +2504,8 @@ export type Database = {
           brand_color: string
           city: string
           commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
           created_at: string
           created_by: string | null
           display_name: string
@@ -2904,6 +2912,8 @@ export type Database = {
           brand_color: string
           city: string
           commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
           created_at: string
           created_by: string | null
           display_name: string
@@ -3341,6 +3351,8 @@ export type Database = {
           brand_color: string
           city: string
           commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
           created_at: string
           created_by: string | null
           display_name: string
@@ -3468,6 +3480,40 @@ export type Database = {
       set_membership_branches: {
         Args: { p_branch_ids: string[]; p_membership: string }
         Returns: undefined
+      }
+      set_notes_access: {
+        // ⚠️ PROVISIONAL (0035 sin aplicar): regenerar tras aplicar la migración.
+        Args: { p_admin: boolean; p_reception: boolean; p_tenant: string }
+        Returns: {
+          brand_color: string
+          city: string
+          commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
+          created_at: string
+          created_by: string | null
+          display_name: string
+          id: string
+          kind: Database["public"]["Enums"]["tenant_kind"]
+          logo_path: string | null
+          onboarding_state: NonNullable<Json>
+          owner_display_name: string
+          owner_title: string
+          patient_notice_version: string
+          payment_seq: number
+          quote_seq: number
+          record_seq: number
+          slug: string
+          status: Database["public"]["Enums"]["tenant_status"]
+          updated_at: string
+          whatsapp_e164: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_onboarding_task: {
         Args: { p_done: boolean; p_task: string; p_tenant: string }
@@ -3906,6 +3952,8 @@ export type Database = {
           brand_color: string
           city: string
           commission_period: string
+          notes_read_admin: boolean
+          notes_read_reception: boolean
           created_at: string
           created_by: string | null
           display_name: string

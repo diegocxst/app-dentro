@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { cleanNote, noteProblem, parseTeeth, signProblem, suggestedAppointment } from '@/lib/evolutionNotes'
-import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
+import { canSeeNotes, cleanNote, noteProblem, parseTeeth, signProblem, suggestedAppointment } from '@/lib/evolutionNotes'
+import { fakeDb, fakeSupabase, fakeTenant, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
 const ME = `m-${TENANT_ID}`
@@ -16,9 +16,9 @@ const seedNote = (n: number, extra: Record<string, unknown> = {}) =>
     appointment_id: null, treatment_id: null, author_member: ME, attended_at: `2026-12-0${(n % 9) + 1}T15:00:00Z`, updated_at: '2026-12-01T15:00:00Z',
     signed_at: null, signer_name: null, signer_license: null, content_sha256: null, ...extra })
 
-async function openNotes(role = 'doctor') {
+async function openNotes(role = 'doctor', tenant?: Parameters<typeof fakeTenant>[0]) {
   const user = userEvent.setup()
-  await renderApp('/pacientes/p-1', { role })
+  await renderApp('/pacientes/p-1', tenant ? { role, tenant: fakeTenant(tenant) } : { role })
   await user.click(await screen.findByRole('tab', { name: 'Historia clínica' }))
   await user.click(await screen.findByRole('tab', { name: 'Notas de evolución' }))
   await screen.findByRole('heading', { name: 'Notas de evolución' })
@@ -172,12 +172,60 @@ describe('HC-D1 · notas de evolución', () => {
     expect(calls('evolution_notes')[1]?.[1]).toMatchObject({ p_before: 6 })
   })
 
-  it.each(['reception', 'admin'])('%s no ve la pestaña', async (role) => {
+  it.each(['reception', 'admin'])('%s no ve la pestaña si el permiso está apagado', async (role) => {
     seed()
     const user = userEvent.setup()
     await renderApp('/pacientes/p-1', { role })
     await user.click(await screen.findByRole('tab', { name: 'Historia clínica' }))
     await screen.findByRole('tab', { name: 'Odontograma' })
     expect(screen.queryByRole('tab', { name: 'Notas de evolución' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['admin', 'notes_read_admin'],
+    ['reception', 'notes_read_reception'],
+  ])('con el permiso, %s lee las notas sin poder escribir', async (role, flag) => {
+    seed()
+    seedNote(1, { status: 'signed', signed_at: '2026-12-02T15:00:00Z', signer_name: 'Dra. Prueba' })
+    await openNotes(role, { [flag]: true })
+    expect(await screen.findByText('Procedimiento 1')).toBeInTheDocument()
+    expect(screen.getByText(/Solo lectura: escriben los doctores/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva nota' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar adenda' })).not.toBeInTheDocument()
+  })
+
+  it('la regla de quién ve las notas es la misma que la de la base', () => {
+    expect(canSeeNotes('doctor_intern', null)).toBe(true)
+    expect(canSeeNotes('admin', { notes_read_admin: false, notes_read_reception: true })).toBe(false)
+    expect(canSeeNotes('admin', { notes_read_admin: true })).toBe(true)
+    expect(canSeeNotes('reception', { notes_read_admin: true, notes_read_reception: false })).toBe(false)
+    expect(canSeeNotes('reception', { notes_read_reception: true })).toBe(true)
+  })
+})
+
+describe('HC-D1 · permiso de lectura en «Tu equipo»', () => {
+  it('la dueña o el dueño activa y apaga la lectura por rol', async () => {
+    const user = userEvent.setup()
+    await renderApp('/equipo')
+    const card = await screen.findByRole('region', { name: 'Permisos' })
+    const admin = within(card).getByRole('checkbox', { name: 'Administración puede ver las notas de evolución' })
+    const reception = within(card).getByRole('checkbox', { name: 'Recepción puede ver las notas de evolución' })
+    expect(admin).not.toBeChecked()
+    expect(reception).not.toBeChecked()
+    await user.click(admin)
+    expect(await screen.findByText('Guardamos quién puede ver las notas de evolución.')).toBeInTheDocument()
+    expect(calls('set_notes_access').at(-1)?.[1]).toEqual({ p_tenant: TENANT_ID, p_admin: true, p_reception: false })
+    await waitFor(() => expect(admin).toBeChecked())
+    expect(reception).not.toBeChecked()
+    expect(fakeDb.tenants[0]).toMatchObject({ notes_read_admin: true, notes_read_reception: false })
+    await user.click(admin)
+    await waitFor(() => expect(admin).not.toBeChecked())
+    expect(fakeDb.tenants[0]).toMatchObject({ notes_read_admin: false })
+  })
+
+  it.each(['admin', 'reception', 'doctor'])('%s no ve los permisos', async (role) => {
+    await renderApp('/equipo', { role })
+    await screen.findByRole('region', { name: 'Equipo' })
+    expect(screen.queryByRole('region', { name: 'Permisos' })).not.toBeInTheDocument()
   })
 })

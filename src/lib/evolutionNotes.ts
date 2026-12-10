@@ -5,8 +5,19 @@
 import { examProblem, VITALS, type VitalKey } from './clinicalExam'
 import { isValidTooth } from './odontogram'
 
-/** Quién ve la sub-pestaña (la base responde 42501 a recepción y administración). */
+/** Quién escribe notas (y siempre las ve). */
 export const NOTE_VIEW_ROLES: readonly string[] = ['owner', 'doctor', 'doctor_collab', 'doctor_intern']
+
+/** Permisos de lectura que la dueña o el dueño activa (0035); apagados al inicio. */
+export type NotesAccess = { notes_read_admin?: boolean | null; notes_read_reception?: boolean | null }
+
+/** ¿Ve las notas? Igual que `private.can_see_notes`: administración y recepción solo con el permiso encendido. */
+export function canSeeNotes(role: string | null | undefined, tenant: NotesAccess | null | undefined): boolean {
+  if (NOTE_VIEW_ROLES.includes(role ?? '')) return true
+  if (role === 'admin') return tenant?.notes_read_admin === true
+  if (role === 'reception') return tenant?.notes_read_reception === true
+  return false
+}
 
 export type Medication = { nombre: string; dosis?: string | null; via?: string | null; periodicidad?: string | null; duracion?: string | null }
 export type NoteContent = {

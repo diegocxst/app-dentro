@@ -66,3 +66,9 @@ export async function addEvolutionAddendum(noteId: string, body: string): Promis
   const { error } = await supabase.rpc('add_evolution_addendum', { p_note: noteId, p_body: body })
   if (error) throw error
 }
+
+/** Permisos de lectura de notas para administración y recepción (0035). Solo la dueña o el dueño. */
+export async function setNotesAccess(tenantId: string, admin: boolean, reception: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_notes_access', { p_tenant: tenantId, p_admin: admin, p_reception: reception })
+  if (error) throw error
+}

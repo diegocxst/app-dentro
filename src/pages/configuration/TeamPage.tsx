@@ -7,6 +7,7 @@ import { TeamTabs } from '@/pages/doctors/TeamTabs'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { LoadError } from '@/components/feedback/LoadError'
@@ -22,6 +23,7 @@ import {
   type Invitation,
   type TeamMember,
 } from '@/data/team'
+import { setNotesAccess } from '@/data/evolutionNotes'
 import { OFFLINE_ROLES } from '@/lib/doctors'
 import { clinicErrorMessage } from '@/lib/errors'
 import { ASSIGNABLE_ROLES, isManager, ROLE_LABEL, type AssignableRole } from '@/lib/roles'
@@ -32,7 +34,7 @@ const dateFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short
 
 /** Tu equipo (E1-B5c; sección del menú desde Ajustes-D): invitar, cambiar rol y quitar. Solo propietario o administración gestionan; el resto lo ve como directorio. */
 export function TeamPage() {
-  const { active, branches } = useWorkspace()
+  const { active, branches, refresh } = useWorkspace()
   const { user } = useAuth()
   const tenantId = active?.tenant_id ?? ''
   const manager = isManager(active?.role)
@@ -117,6 +119,17 @@ export function TeamPage() {
               )}
             </Card>
 
+            {active?.role === 'owner' && active.tenant && (
+              <NotesAccessCard
+                tenantId={tenantId}
+                admin={active.tenant.notes_read_admin}
+                reception={active.tenant.notes_read_reception}
+                disabled={active.tenant.status !== 'active'}
+                onSaved={refresh}
+                onNotice={setNotice}
+              />
+            )}
+
             {manager && (
               <Card as="section" aria-label="Invitaciones pendientes" className="flex flex-col gap-1">
                 <h2 className="m-0 mb-2 text-subtitle">Invitaciones pendientes</h2>
@@ -163,6 +176,59 @@ export function TeamPage() {
         </div>
       </div>
     </>
+  )
+}
+
+/** Permisos de lectura de las notas de evolución (0035). Solo la dueña o el dueño; apagados al inicio. */
+function NotesAccessCard({
+  tenantId,
+  admin,
+  reception,
+  disabled,
+  onSaved,
+  onNotice,
+}: {
+  tenantId: string
+  admin: boolean
+  reception: boolean
+  disabled: boolean
+  onSaved: () => Promise<void>
+  onNotice: (n: Notice | null) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const save = async (next: { admin: boolean; reception: boolean }) => {
+    onNotice(null)
+    setBusy(true)
+    try {
+      await setNotesAccess(tenantId, next.admin, next.reception)
+      await onSaved()
+      onNotice({ tone: 'success', text: 'Guardamos quién puede ver las notas de evolución.' })
+    } catch (e) {
+      onNotice({ tone: 'error', text: clinicErrorMessage(e as { code?: string }) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Card as="section" aria-label="Permisos" className="flex flex-col gap-2">
+      <h2 className="m-0 text-subtitle">Permisos</h2>
+      <p className="m-0 text-ui text-ink-muted">
+        Las notas de evolución las escriben y las firman los doctores, tú y el pasante. Aquí decides si administración o recepción pueden leerlas. Solo leen: no
+        escriben, no firman ni agregan adendas. Cada vez que alguien las abre queda en la bitácora del paciente.
+      </p>
+      <Checkbox
+        label="Administración puede ver las notas de evolución"
+        checked={admin}
+        disabled={busy || disabled}
+        onChange={(e) => void save({ admin: e.target.checked, reception })}
+      />
+      <Checkbox
+        label="Recepción puede ver las notas de evolución"
+        checked={reception}
+        disabled={busy || disabled}
+        onChange={(e) => void save({ admin, reception: e.target.checked })}
+      />
+    </Card>
   )
 }
 

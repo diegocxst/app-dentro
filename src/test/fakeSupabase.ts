@@ -2,7 +2,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
-import { noteProblem, signProblem, type NoteContent } from '@/lib/evolutionNotes'
+import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
@@ -102,6 +102,8 @@ export function fakeTenant(overrides: Row = {}): Row {
     logo_path: null,
     brand_color: '#0E5E8A',
     commission_period: 'quincenal',
+    notes_read_admin: false,
+    notes_read_reception: false,
     onboarding_state: { tasks: { identity: true } },
     whatsapp_e164: null,
     city: '',
@@ -527,6 +529,13 @@ function commissionRpc(fn: string, args: Record<string, unknown>): RpcResult | n
     if (i >= 0) fakeDb.commission_treatment_rules[i] = row
     else fakeDb.commission_treatment_rules.push(row)
     return Promise.resolve({ data: row, error: null })
+  }
+  if (fn === 'set_notes_access') {
+    if (String(me(args.p_tenant)?.role) !== 'owner') return err('42501')
+    if (typeof args.p_admin !== 'boolean' || typeof args.p_reception !== 'boolean') return err('22023')
+    const t = fakeDb.tenants.find((x) => x.id === args.p_tenant)
+    if (t) Object.assign(t, { notes_read_admin: args.p_admin, notes_read_reception: args.p_reception })
+    return Promise.resolve({ data: t, error: null })
   }
   if (fn === 'set_commission_period') {
     if (!isMgr(args.p_tenant)) return err('42501')
@@ -1170,7 +1179,9 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
     if (!me) return bad('P0002')
     const canWrite = ['owner', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))
-    if (!canWrite) return bad('42501')
+    const tenant = fakeDb.tenants.find((t) => t.id === pt.tenant_id)
+    const canRead = canSeeNotes(String(me.role), tenant as NotesAccess | undefined)
+    if (fn === 'evolution_notes' ? !canRead : !canWrite) return bad('42501')
     const label = (id: unknown) => {
       const m = fakeDb.memberships.find((x) => x.id === id)
       return m ? memberLabel(m) || 'Sin nombre' : null
@@ -1185,7 +1196,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
       return Promise.resolve({
         data: structuredClone({
-          can_write: true, me: me.id, next_before: rows.length > limit ? pageRows[limit - 1]?.seq : null,
+          can_write: canWrite, me: me.id, next_before: rows.length > limit ? pageRows[limit - 1]?.seq : null,
           notes: pageRows.map((n) => ({
             ...n, author: label(n.author_member),
             appointment_starts_at: fakeDb.appointments.find((a) => a.id === n.appointment_id)?.starts_at ?? null,
