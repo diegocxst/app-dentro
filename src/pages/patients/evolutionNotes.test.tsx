@@ -126,6 +126,7 @@ describe('HC-D1 · notas de evolución', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Firmar nota' }))
     expect(await screen.findByText('Firmada')).toBeInTheDocument()
+    expect(screen.getByText(/Escríbelo en una adenda: queda debajo de la nota/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Agregar adenda' }))
     await user.type(screen.getByLabelText('Adenda'), 'Corrección: la pieza es la 47')
     await user.click(screen.getByRole('button', { name: 'Guardar adenda' }))

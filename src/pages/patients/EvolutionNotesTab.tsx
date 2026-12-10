@@ -268,10 +268,11 @@ function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: Evolution
       {discarding && <DiscardForm noteId={note.id} onCancel={() => setDiscarding(false)} onDone={() => onChanged('Descartamos el borrador. Queda en el historial con su motivo.')} />}
 
       {writable && signed && !adding && (
-        <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
             Agregar adenda
           </Button>
+          <span className="text-caption text-ink-muted">¿Un error o falta algo? Escríbelo en una adenda: queda debajo de la nota con tu nombre, fecha y hora, y la nota original no cambia.</span>
         </div>
       )}
       {adding && <AddendumForm noteId={note.id} onCancel={() => setAdding(false)} onDone={() => onChanged('Agregamos la adenda.')} />}
