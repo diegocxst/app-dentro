@@ -5,25 +5,19 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-10)
-- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 · Notas de evolución cerrada** (publicada y probada por Diego el 2026-12-10). **En curso HC-D2a** (rama `feature/e3-hc-d2`).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D1 · Notas de evolución** (con «Editar cita» y el permiso de lectura de notas).
+- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 cerrada** y **HC-D2a integrada** (sin publicar); sigue **HC-D2b**.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D2a · Plan realizado desde la nota y «Reabrir»**.
 - **En línea** (`app.dentro.mx`): publicado **`607e751`** (HC-D1 notas de evolución, «Editar cita» y permiso de lectura de notas).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0036 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 36 migraciones, 505 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## EN CURSO — HC-D2a · Plan realizado desde la nota y «Reabrir» (rama `feature/e3-hc-d2`)
-- Decisiones del 2026-12-10 en `docs/decisiones.md` (HC-D2 en dos: **D2a** realizado y reabrir; **D2b** notas en el PDF y ARCO).
-- **Base (0036, aplicada en dev el 2026-12-10):** la nota guarda en su contenido el plan que realiza (`plan`); al **firmar** pasa a «realizado» (fecha y doctor de la firma); `reopen_odontogram_entry` lo regresa a pendiente con motivo (lo realizado queda «reabierto», se agrega una marca pendiente igual y sigue en los mismos presupuestos); el odontograma dibuja lo realizado como trabajo hecho (también por fecha); `save_quote` acepta marcas ya realizadas que ya estaban en ese presupuesto. Suite `plan_follow_up` + 3 mutaciones detectadas.
-- **Interfaz:** casillas «Plan del odontograma que hiciste en esta atención» en la nota; la nota firmada dice «Plan realizado» (y si se reabrió); en el odontograma, «Realizado · fecha · doctor» y botón «Reabrir» con motivo; el plan y «Crear presupuesto» ya no toman lo realizado.
-- **Verificación:** tsc, eslint, vitest ×3 (505), `test:db` TODO OK, build OK. En el proyecto real: suites `plan_follow_up`, `evolution_notes`, `odontogram`, `plan_to_quote`, `perio_history`, `notes_staff_access` y `core` pasaron; tipos reales 0001–0036; advisors sin novedad (solo `reopen_odontogram_entry` en la advertencia de siempre). Revisión visual: odontograma y notas cargan con 0036 sin errores (la ficha ficticia no tiene plan; no se crearon datos).
-- **Pruebas guiadas de Diego: aprobadas (2026-12-10).** **Falta:** «Sí, integra y sube». El PDF aún no muestra lo realizado: entra en D2b.
-
-## CERRADA — HC-D1 · Notas de evolución
-- Publicada (`607e751`) y probada por Diego el 2026-12-10: notas, «Editar cita», arreglo de la adenda y **permiso de lectura de notas** («Permisos» en «Tu equipo»). Detalle en `docs/historial.md`.
-- Preguntas abiertas (no bloquean): sugerir la cita más reciente cuando no hay una hoy (hoy: solo la de hoy); ventana para editar después de firmar (recomendado: no).
+## INTEGRADA — HC-D2a · Plan realizado desde la nota y «Reabrir» (sin publicar)
+- En `main` y en GitHub; 0036 aplicada. La nota marca el plan como realizado al firmar; «Reabrir» con motivo en el odontograma. Detalle en `docs/historial.md`.
+- **Falta:** publicar en `app.dentro.mx` («Sí, publica»). El PDF aún no muestra lo realizado: entra en D2b.
+- Preguntas abiertas de HC-D1 (no bloquean): sugerir la cita más reciente cuando no hay una hoy (hoy: solo la de hoy); ventana para editar después de firmar (recomendado: no).
 
 ## Lo próximo, en orden
-1. **HC-D2 · Seguimiento:** D2a (en curso) y **D2b** notas firmadas con adendas y lo realizado en el PDF de la historia y en ARCO.
+1. **HC-D2b:** notas firmadas con adendas y lo realizado en el PDF de la historia y en ARCO.
 2. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
 3. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
@@ -48,6 +42,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-10: E3 · M7-B · **HC-D2a Plan realizado desde la nota y «Reabrir»** (0036) integrada en `main` y subida.
 - 2026-12-10: E3 · M7-B · **HC-D1 Notas de evolución** (0034) + **permiso de lectura de notas** (0035) + ajuste **«Editar cita»** integrados en `main` y subidos.
 - 2026-12-09: E3 · M7-B · **HC-B2b PDF de la historia y ARCO completa** (0033) integrada en `main` y subida. Incluye los ajustes de Diego (cédula opcional en el PDF, avisos al guardar, sin versión nueva si no hay cambios) y el arreglo de una prueba de ARCO con fecha fija.
 - 2026-12-08: E3 · M7-B · **HC-B2a Firmas en pantalla y cédula** (0032) integrada en `main` y subida (`75c8910`).

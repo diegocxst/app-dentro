@@ -152,6 +152,14 @@ Uno por uno, según el roadmap: 1) M10 Configuración · 2) M2 Pacientes + M7 Do
 - Revisión visual en `localhost:5173` (datos ficticios, sin guardar): notas con citas y catálogo reales; panel «Editar cita» en escritorio y celular; tarjeta «Permisos» con las casillas apagadas. Sin errores en consola.
 - **Pruebas guiadas de Diego: aprobadas (2026-12-10).** Permiso de lectura (activar recepción → leer en solo lectura → apagar → ya no ve la pestaña) y recorrido de HC-D1 desde el paso 1.
 
+
+## E3 · M7-B · HC-D2a — Plan realizado desde la nota y «Reabrir» (INTEGRADA 2026-12-10)
+- Decisiones del 2026-12-10 en `docs/decisiones.md` (HC-D2 en dos: **D2a** realizado y reabrir; **D2b** notas en el PDF y ARCO).
+- **Base (0036, aplicada en dev el 2026-12-10):** la nota guarda en su contenido el plan que realiza (`plan`); al **firmar** pasa a «realizado» (fecha y doctor de la firma); `reopen_odontogram_entry` lo regresa a pendiente con motivo (lo realizado queda «reabierto», se agrega una marca pendiente igual y sigue en los mismos presupuestos); el odontograma dibuja lo realizado como trabajo hecho (también por fecha); `save_quote` acepta marcas ya realizadas que ya estaban en ese presupuesto. Suite `plan_follow_up` + 3 mutaciones detectadas.
+- **Interfaz:** casillas «Plan del odontograma que hiciste en esta atención» en la nota; la nota firmada dice «Plan realizado» (y si se reabrió); en el odontograma, «Realizado · fecha · doctor» y botón «Reabrir» con motivo; el plan y «Crear presupuesto» ya no toman lo realizado.
+- **Verificación:** tsc, eslint, vitest ×3 (505), `test:db` TODO OK, build OK. En el proyecto real: suites `plan_follow_up`, `evolution_notes`, `odontogram`, `plan_to_quote`, `perio_history`, `notes_staff_access` y `core` pasaron; tipos reales 0001–0036; advisors sin novedad (solo `reopen_odontogram_entry` en la advertencia de siempre). Revisión visual: odontograma y notas cargan con 0036 sin errores (la ficha ficticia no tiene plan; no se crearon datos).
+- **Pruebas guiadas de Diego: aprobadas (2026-12-10).** Integrada en `main` y subida el 2026-12-10. El PDF aún no muestra lo realizado: entra en D2b.
+
 ## E3 · M7-B · HC-B2b — PDF de la historia y ARCO completa (CERRADA 2026-12-09)
 - Integrada en `main` y subida (2026-12-09). Migración **0033** `20261208000400_history_print` **aplicada en dev**; tipos reales; suites `history_print`, `signatures`, `clinical_exam` y `arco` pasan en el proyecto real.
 - Hecho: botón **«Descargar PDF»** en «Declaración y firmas» (PDF con la franja de la clínica, identificación, antecedentes con alertas, exploración, tablas de odontograma y periodonto, firmas o espacios en blanco con aviso si hubo cambios; queda en la bitácora). El PDF de ARCO suma exploración, odontograma (con lo anulado), periodonto y firmas con imagen, huella e IP.
