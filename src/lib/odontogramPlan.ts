@@ -4,7 +4,7 @@
  * condición (una partida por grupo: «Resina · 16 OM»); el tratamiento del catálogo se sugiere
  * por la condición y se puede cambiar en el presupuesto.
  */
-import { CONDITIONS, type Condition, type OdontogramMark, type Surface } from '@/lib/odontogram'
+import { CONDITIONS, isDone, type Condition, type OdontogramMark, type Surface } from '@/lib/odontogram'
 import { EDITABLE, type ItemDraft, type QuoteStatus } from '@/lib/quotes'
 
 /** Un grupo del plan: lo que se vuelve una partida del presupuesto. */
@@ -17,7 +17,7 @@ const SURFACE_ORDER: Surface[] = ['O', 'I', 'M', 'D', 'V', 'L', 'P']
 export function planGroups(current: readonly OdontogramMark[]): PlanGroup[] {
   const byKey = new Map<string, PlanGroup>()
   for (const m of current) {
-    if (m.layer !== 'plan' || m.quote) continue
+    if (m.layer !== 'plan' || isDone(m) || m.quote) continue
     const k = `${m.tooth}|${m.condition}`
     const g = byKey.get(k) ?? { tooth: m.tooth, condition: m.condition, surfaces: [], entryIds: [] }
     if (m.surface) g.surfaces.push(m.surface)

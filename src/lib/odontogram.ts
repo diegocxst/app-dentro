@@ -35,6 +35,8 @@ export const SURFACE_NAMES: Record<Surface, string> = { O: 'Oclusal', I: 'Incisa
 export const LAYER_LABEL: Record<Layer, string> = { finding: 'Hallazgo', plan: 'Plan' }
 
 export const VOID_REASONS = ['Error de captura', 'Se volvió a revisar'] as const
+/** HC-D2a: motivos para regresar a pendiente lo realizado (además de «Otro»). */
+export const REOPEN_REASONS = ['Se marcó por error', 'Falta terminar el tratamiento'] as const
 
 // ── Piezas ─────────────────────────────────────────────────────────────────────
 const range = (q: number, from: number, to: number) => {
@@ -114,9 +116,40 @@ export function toothName(t: number): string {
 }
 
 // ── Estado ─────────────────────────────────────────────────────────────────────
-/** quote (HC-C2a): en qué presupuesto vigente está una marca del plan (solo id y folio). */
-export type OdontogramMark = { id: string; tooth: number; surface: Surface | null; condition: Condition; layer: Layer; treatment_id: string | null; recorded_at: string; recorded_by: string | null; quote?: { id: string; folio: number } | null }
-export type OdontogramEvent = OdontogramMark & { status: 'active' | 'done' | 'voided'; voided_at: string | null; voided_by: string | null; void_reason: string | null }
+/**
+ * quote (HC-C2a): en qué presupuesto vigente está una marca del plan (solo id y folio).
+ * status (HC-D2a, 0036): «done» = plan realizado al firmar una nota (con su fecha, quién y la nota);
+ * se ve como trabajo existente.
+ */
+export type OdontogramMark = {
+  id: string
+  tooth: number
+  surface: Surface | null
+  condition: Condition
+  layer: Layer
+  treatment_id: string | null
+  recorded_at: string
+  recorded_by: string | null
+  quote?: { id: string; folio: number } | null
+  status?: 'active' | 'done'
+  done_at?: string | null
+  done_by?: string | null
+  note_id?: string | null
+}
+export type OdontogramEvent = Omit<OdontogramMark, 'status'> & {
+  status: 'active' | 'done' | 'voided' | 'reopened'
+  voided_at: string | null
+  voided_by: string | null
+  void_reason: string | null
+  reopened_at?: string | null
+  reopened_by?: string | null
+  reopen_reason?: string | null
+}
+
+/** ¿Plan ya realizado (por una nota firmada)? */
+export const isDone = (m: { status?: string | null }) => m.status === 'done'
+/** Dónde se dibuja: lo realizado ocupa el lugar de los hallazgos (trabajo existente). */
+export const slotOf = (m: { status?: string | null; layer: Layer }): Layer => (isDone(m) ? 'finding' : m.layer)
 
 export type ToothState = {
   surfaces: Partial<Record<Surface, { finding?: OdontogramMark; plan?: OdontogramMark }>>
@@ -127,23 +160,31 @@ export function toothState(current: readonly OdontogramMark[], t: number): Tooth
   const st: ToothState = { surfaces: {}, whole: {} }
   for (const m of current) {
     if (m.tooth !== t) continue
-    if (m.surface) st.surfaces[m.surface] = { ...st.surfaces[m.surface], [m.layer]: m }
-    else st.whole[m.layer] = m
+    const slot = slotOf(m)
+    if (m.surface) st.surfaces[m.surface] = { ...st.surfaces[m.surface], [slot]: m }
+    else st.whole[slot] = m
   }
   return st
 }
 
-/** Igual que la RPC odontogram: por pieza, capa y superficie, la última marca activa; «sano» deja atrás los hallazgos anteriores. */
-export function currentFrom<T extends { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition }>(events: readonly T[]): T[] {
-  const active = events.filter((e) => e.status === 'active')
-  const healthy = new Map<number, number>()
-  for (const e of active) if (e.condition === 'sano') healthy.set(e.tooth, Math.max(healthy.get(e.tooth) ?? 0, e.seq))
-  const live = active.filter((e) => e.layer === 'plan' || !healthy.has(e.tooth) || e.seq >= (healthy.get(e.tooth) ?? 0))
+type CurrentEvent = { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition; recorded_at?: unknown; done_at?: unknown }
+/**
+ * Igual que la RPC odontogram (0036): por pieza, lugar y superficie, la última marca vigente
+ * (pendiente o realizada); lo realizado cuenta como trabajo existente desde su fecha y «sano»
+ * deja atrás los hallazgos anteriores.
+ */
+export function currentFrom<T extends CurrentEvent>(events: readonly T[]): T[] {
+  const live0 = events.filter((e) => e.status === 'active' || e.status === 'done')
+  const eff = (e: T) => Date.parse(String(e.status === 'done' ? e.done_at : e.recorded_at)) || 0
+  const later = (a: T, b: T) => eff(a) > eff(b) || (eff(a) === eff(b) && a.seq > b.seq)
+  const healthy = new Map<number, T>()
+  for (const e of live0) if (e.condition === 'sano' && (!healthy.has(e.tooth) || later(e, healthy.get(e.tooth)!))) healthy.set(e.tooth, e)
+  const live = live0.filter((e) => slotOf(e) === 'plan' || !healthy.has(e.tooth) || e === healthy.get(e.tooth) || later(e, healthy.get(e.tooth)!))
   const best = new Map<string, T>()
   for (const e of live) {
-    const k = `${e.tooth}|${e.layer}|${e.surface ?? '-'}`
+    const k = `${e.tooth}|${slotOf(e)}|${e.surface ?? '-'}`
     const cur = best.get(k)
-    if (!cur || e.seq > cur.seq) best.set(k, e)
+    if (!cur || later(e, cur)) best.set(k, e)
   }
   return [...best.values()].filter((e) => e.condition !== 'sano')
 }
@@ -151,7 +192,7 @@ export function currentFrom<T extends { seq: number; status: string; tooth: numb
 /** Texto accesible de una superficie: «46 Distal, caries, planeado resina». */
 export function surfaceLabel(t: number, s: Surface, st: ToothState): string {
   const x = st.surfaces[s]
-  return [`${t} ${SURFACE_NAMES[s]}`, x?.finding ? CONDITIONS[x.finding.condition].label.toLowerCase() : null, x?.plan ? `planeado ${CONDITIONS[x.plan.condition].label.toLowerCase()}` : null]
+  return [`${t} ${SURFACE_NAMES[s]}`, x?.finding ? `${isDone(x.finding) ? 'realizado ' : ''}${CONDITIONS[x.finding.condition].label.toLowerCase()}` : null, x?.plan ? `planeado ${CONDITIONS[x.plan.condition].label.toLowerCase()}` : null]
     .filter(Boolean)
     .join(', ')
 }

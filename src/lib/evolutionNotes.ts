@@ -3,7 +3,7 @@
  * para avisar antes de guardar o firmar, y cuál cita se sugiere.
  */
 import { examProblem, VITALS, type VitalKey } from './clinicalExam'
-import { isValidTooth } from './odontogram'
+import { CONDITIONS, isValidTooth, SURFACE_NAMES, type Condition, type Surface } from './odontogram'
 
 /** Quién escribe notas (y siempre las ve). */
 export const NOTE_VIEW_ROLES: readonly string[] = ['owner', 'doctor', 'doctor_collab', 'doctor_intern']
@@ -29,9 +29,11 @@ export type NoteContent = {
   pronostico?: string | null
   indicaciones?: string | null
   medicamentos?: Medication[] | null
+  /** HC-D2a: ids de las marcas del plan del odontograma que esta nota realiza (al firmar). */
+  plan?: string[] | null
 }
 
-export const NOTE_LIMITS = { procedure: 300, evolution: 4000, diagnosis: 1000, prognosis: 500, instructions: 2000, teeth: 32, meds: 20, medName: 120, medField: 60, addendum: 2000 } as const
+export const NOTE_LIMITS = { procedure: 300, evolution: 4000, diagnosis: 1000, prognosis: 500, instructions: 2000, teeth: 32, meds: 20, medName: 120, medField: 60, addendum: 2000, plan: 64 } as const
 
 export const MED_FIELDS: readonly { key: Exclude<keyof Medication, 'nombre'>; label: string; placeholder: string }[] = [
   { key: 'dosis', label: 'Dosis', placeholder: '400 mg' },
@@ -88,6 +90,7 @@ export function cleanNote(c: NoteContent): NoteContent {
     })
     .filter((m) => m.nombre || MED_FIELDS.some((f) => m[f.key]))
   if (meds.length) out.medicamentos = meds
+  if (c.plan?.length) out.plan = [...new Set(c.plan)]
   return out
 }
 
@@ -108,6 +111,8 @@ export function noteProblem(c: NoteContent): string | null {
   if (meds.some((m) => blank(m.nombre))) return 'Escribe el nombre de cada medicamento.'
   if (meds.some((m) => m.nombre.length > NOTE_LIMITS.medName)) return `El nombre del medicamento es de hasta ${NOTE_LIMITS.medName} caracteres.`
   if (meds.some((m) => MED_FIELDS.some((f) => (m[f.key] ?? '').length > NOTE_LIMITS.medField))) return `Dosis, vía, periodicidad y duración son de hasta ${NOTE_LIMITS.medField} caracteres.`
+  const plan = c.plan ?? []
+  if (plan.length > NOTE_LIMITS.plan || new Set(plan).size !== plan.length) return `Hasta ${NOTE_LIMITS.plan} tratamientos del plan, sin repetir.`
   return null
 }
 
@@ -128,3 +133,16 @@ export function suggestedAppointment<T extends ApptLike>(items: readonly T[], no
 
 /** Resumen de un medicamento en una línea. */
 export const medLine = (m: Medication) => [m.nombre, m.dosis, m.via, m.periodicidad, m.duracion].filter((x) => !blank(x)).join(' · ')
+
+/** «Resina · 46 oclusal» (con el tratamiento del catálogo si lo tiene: «Resina (Resina compuesta) · 46 oclusal»). */
+export function planItemLabel(i: { tooth: number; surface: Surface | null; condition: Condition; treatment_name?: string | null }): string {
+  const what = CONDITIONS[i.condition].label + (i.treatment_name && i.treatment_name !== CONDITIONS[i.condition].label ? ` (${i.treatment_name})` : '')
+  return `${what} · ${i.tooth}${i.surface ? ` ${SURFACE_NAMES[i.surface].toLowerCase()}` : ''}`
+}
+
+/** Al abrir un borrador: lo elegido que sigue pendiente, y cuántos ya no lo están (otra nota los realizó o se quitaron). */
+export function keepPending(chosen: readonly string[] | null | undefined, pendingIds: readonly string[]): { plan: string[]; dropped: number } {
+  const list = chosen ?? []
+  const plan = list.filter((id) => pendingIds.includes(id))
+  return { plan, dropped: list.length - plan.length }
+}

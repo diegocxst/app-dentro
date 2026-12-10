@@ -952,9 +952,10 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     return Promise.resolve({ data: row, error: null })
   }
   // ── Odontograma (0028): mismas reglas que la base ──
-  if (fn === 'odontogram' || fn === 'record_odontogram_entries' || fn === 'void_odontogram_entry' || fn === 'record_perio_entries') {
-    const entry = fn === 'void_odontogram_entry' ? fakeDb.odontogram_entries.find((e) => e.id === args.p_entry) : undefined
-    if (fn === 'void_odontogram_entry' && !entry) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Marca no encontrada' } })
+  if (fn === 'odontogram' || fn === 'record_odontogram_entries' || fn === 'void_odontogram_entry' || fn === 'reopen_odontogram_entry' || fn === 'record_perio_entries') {
+    const byEntry = fn === 'void_odontogram_entry' || fn === 'reopen_odontogram_entry'
+    const entry = byEntry ? fakeDb.odontogram_entries.find((e) => e.id === args.p_entry) : undefined
+    if (byEntry && !entry) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Marca no encontrada' } })
     const pt = fakeDb.patients.find((x) => x.id === (entry ? entry.patient_id : args.p_patient))
     if (!pt) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'Paciente no encontrado' } })
     const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
@@ -976,10 +977,17 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const before = (t: unknown) => !at || Date.parse(String(t)) < Date.parse(at)
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
       const all = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
-      const events = all
-        .filter((e) => before(e.recorded_at))
-        .map((e) => (at && e.status === 'voided' && !before(e.voided_at) ? { ...e, status: 'active' } : e))
+      // 0036: estado de cada marca en ese momento (pendiente, realizada o fuera).
+      const stateAt = (e: Row): string => {
+        if (!at) return String(e.status)
+        if (e.status === 'voided' && before(e.voided_at)) return 'voided'
+        if (e.status === 'reopened' && before(e.reopened_at)) return 'reopened'
+        if (e.done_at && before(e.done_at)) return 'done'
+        return 'active'
+      }
+      const events = all.filter((e) => before(e.recorded_at)).map((e) => ({ ...e, status: stateAt(e) }) as typeof e)
       const view = (e: Row) => ({ id: e.id, tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer, treatment_id: e.treatment_id ?? null, recorded_at: e.recorded_at, recorded_by: label(e.recorded_member) })
+      const doneView = (e: Row) => (e.status === 'done' ? { status: 'done', done_at: e.done_at, done_by: label(e.done_member), note_id: e.evolution_note_id } : { status: 'active' })
       // 0029: el presupuesto vigente de cada marca del plan (id y folio).
       const quoteOf = (e: Row) => {
         const q = fakeDb.quote_plan_entries.map((l) => (l.entry_id === e.id ? fakeDb.quotes.find((x) => x.id === l.quote_id && x.status !== 'perdido') : undefined)).find(Boolean)
@@ -991,15 +999,17 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const latest = new Map<number, Row>()
       for (const e of perioUntil) if (!latest.has(Number(e.tooth))) latest.set(Number(e.tooth), e)
       const dayOf = (t: unknown) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(String(t)))
-      const days = [...new Set([...all.map((e) => e.recorded_at), ...all.filter((e) => e.voided_at).map((e) => e.voided_at), ...perioAll.map((e) => e.recorded_at)].map(dayOf))].sort().reverse()
+      const days = [...new Set([...all.map((e) => e.recorded_at), ...all.filter((e) => e.voided_at).map((e) => e.voided_at), ...all.filter((e) => e.done_at).map((e) => e.done_at), ...all.filter((e) => e.reopened_at).map((e) => e.reopened_at), ...perioAll.map((e) => e.recorded_at)].map(dayOf))].sort().reverse()
       return Promise.resolve({
         data: structuredClone({
           can_mark: canMark,
           as_of: at,
-          current: currentFrom(events).map((e) => ({ ...view(e), quote: at ? null : quoteOf(e) })),
+          current: currentFrom(events).map((e) => ({ ...view(e), ...doneView(e), quote: at || e.status === 'done' ? null : quoteOf(e) })),
           log: [...events].sort((a, b) => b.seq - a.seq).slice(0, 500).map((e) => {
             const orig = all.find((x) => x.id === e.id)!
-            return { ...view(e), status: orig.status, voided_at: orig.voided_at ?? null, voided_by: label(orig.voided_member), void_reason: orig.void_reason ?? null }
+            return { ...view(e), status: orig.status, voided_at: orig.voided_at ?? null, voided_by: label(orig.voided_member), void_reason: orig.void_reason ?? null,
+              done_at: orig.done_at ?? null, done_by: label(orig.done_member), note_id: orig.evolution_note_id ?? null,
+              reopened_at: orig.reopened_at ?? null, reopened_by: label(orig.reopened_member), reopen_reason: orig.reopen_reason ?? null }
           }),
           perio: [...latest.values()].sort((a, b) => Number(a.tooth) - Number(b.tooth)).map(perioView),
           perio_log: perioUntil.slice(0, 500).map((e) => ({ id: e.id, ...perioView(e) })),
@@ -1023,6 +1033,19 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       }
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
       return Promise.resolve({ data: rows.length, error: null })
+    }
+    if (fn === 'reopen_odontogram_entry') {
+      if (!String(args.p_reason ?? '').trim()) return bad('22023')
+      if (entry!.status !== 'done') return bad('22023')
+      Object.assign(entry!, { status: 'reopened', reopen_reason: String(args.p_reason).trim(), reopened_member: me?.id ?? null, reopened_at: '2026-12-10T18:00:00Z' })
+      const seq = fakeDb.odontogram_entries.length + 1
+      const copy = { id: `od-${seq}`, seq, tenant_id: pt.tenant_id, patient_id: pt.id, tooth: entry!.tooth, surface: entry!.surface ?? null, condition: entry!.condition, layer: 'plan',
+        treatment_id: entry!.treatment_id ?? null, status: 'active', recorded_member: me?.id ?? null, recorded_at: '2026-12-10T18:00:00Z' }
+      fakeDb.odontogram_entries.push(copy)
+      for (const l of fakeDb.quote_plan_entries.filter((x) => x.entry_id === entry!.id && fakeDb.quotes.find((q) => q.id === x.quote_id)?.status !== 'perdido'))
+        fakeDb.quote_plan_entries.push({ ...l, entry_id: copy.id })
+      fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_update' })
+      return Promise.resolve({ data: copy.id, error: null })
     }
     if (fn === 'void_odontogram_entry') {
       if (!String(args.p_reason ?? '').trim()) return bad('22023')
@@ -1147,7 +1170,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const g = fakeDb.signatures.find((x) => x.id === id)
       return g ? { signer_kind: g.signer_kind, signer_name: g.signer_name, signer_license: g.signer_license ?? null, signed_at: g.signed_at, sha256: g.sha256, png: g.png } : null
     }
-    const entries = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+    // Como 0033: solo lo pendiente o vigente (lo realizado entra al PDF en HC-D2b).
+    const entries = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id && e.status === 'active') as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
     const latest = new Map<number, Row>()
     for (const e of fakeDb.perio_entries.filter((x) => x.patient_id === pt.id).sort((a, b) => Number(b.seq) - Number(a.seq))) if (!latest.has(Number(e.tooth))) latest.set(Number(e.tooth), e)
     fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_print' })
@@ -1186,6 +1210,15 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const m = fakeDb.memberships.find((x) => x.id === id)
       return m ? memberLabel(m) || 'Sin nombre' : null
     }
+    // 0036: el plan de la nota es del paciente (P0002) y sigue pendiente (22023).
+    const planCheck = (patientId: unknown, ids: string[]) => {
+      for (const id of ids) {
+        const e = fakeDb.odontogram_entries.find((o) => o.id === id && o.patient_id === patientId)
+        if (!e) return 'P0002'
+        if (e.layer !== 'plan' || e.status !== 'active') return '22023'
+      }
+      return null
+    }
     const now = () => `2026-12-09T17:${String((fakeDb.evolution_notes.length + fakeDb.evolution_note_addenda.length) % 60).padStart(2, '0')}:00Z`
     if (fn === 'evolution_notes') {
       const limit = Math.min(Math.max(Number(args.p_limit ?? 20), 1), 50)
@@ -1194,14 +1227,19 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
         .sort((a, b) => Number(b.seq) - Number(a.seq))
       const pageRows = rows.slice(0, limit)
       fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_view' })
+      const tname = (id: unknown) => fakeDb.treatments.find((t) => t.id === id)?.name ?? null
+      const pendingPlan = currentFrom(fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id && e.layer === 'plan' && e.status === 'active') as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[])
       return Promise.resolve({
         data: structuredClone({
           can_write: canWrite, me: me.id, next_before: rows.length > limit ? pageRows[limit - 1]?.seq : null,
+          plan_pending: pendingPlan.map((e) => ({ id: e.id, tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, treatment_id: e.treatment_id ?? null, treatment_name: tname(e.treatment_id) })),
           notes: pageRows.map((n) => ({
             ...n, author: label(n.author_member),
             appointment_starts_at: fakeDb.appointments.find((a) => a.id === n.appointment_id)?.starts_at ?? null,
             treatment_name: fakeDb.treatments.find((t) => t.id === n.treatment_id)?.name ?? null,
             addenda: fakeDb.evolution_note_addenda.filter((d) => d.note_id === n.id).map((d) => ({ id: d.id, body: d.body, author: label(d.author_member), created_at: d.created_at })),
+            plan_done: fakeDb.odontogram_entries.filter((o) => o.evolution_note_id === n.id).map((o) => ({ id: o.id, tooth: o.tooth, surface: o.surface ?? null, condition: o.condition,
+              treatment_name: tname(o.treatment_id), status: o.status, reopened_at: o.reopened_at ?? null, reopened_by: label(o.reopened_member), reopen_reason: o.reopen_reason ?? null })),
           })),
         }),
         error: null,
@@ -1210,8 +1248,11 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     if (fn === 'save_evolution_note') {
       const content = args.p_content as Row
       if (!content || typeof content !== 'object' || Array.isArray(content)) return bad('22023')
-      const allowed = ['procedimiento', 'piezas', 'evolucion', 'vitales', 'diagnostico', 'pronostico', 'indicaciones', 'medicamentos']
+      const allowed = ['procedimiento', 'piezas', 'evolucion', 'vitales', 'diagnostico', 'pronostico', 'indicaciones', 'medicamentos', 'plan']
       if (Object.keys(content).some((k) => !allowed.includes(k)) || noteProblem(content as NoteContent)) return bad('22023')
+      if (content.plan != null && !Array.isArray(content.plan)) return bad('22023')
+      const planProblem = planCheck(pt.id, (content.plan as string[] | undefined) ?? [])
+      if (planProblem) return bad(planProblem)
       if (args.p_appointment && !fakeDb.appointments.some((a) => a.id === args.p_appointment && a.patient_id === pt.id)) return bad('P0002')
       if (args.p_treatment && !fakeDb.treatments.some((t) => t.id === args.p_treatment && t.tenant_id === pt.tenant_id)) return bad('P0002')
       if (note) {
@@ -1234,8 +1275,14 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     if (fn === 'sign_evolution_note') {
       if (note.author_member !== me.id) return bad('42501')
       if (note.status !== 'draft' || signProblem(note.content as NoteContent, (note.treatment_id as string | null) ?? null)) return bad('22023')
+      const planIds = ((note.content as NoteContent).plan ?? []) as string[]
+      const planProblem = planCheck(note.patient_id, planIds)
+      if (planProblem) return bad(planProblem)
       const profile = fakeDb.profiles.find((x) => x.id === me.user_id)
-      Object.assign(note, { status: 'signed', signed_at: now(), signer_name: label(me.id), signer_license: profile?.professional_license ?? null, content_sha256: 'ab'.repeat(32) })
+      const signedAt = now()
+      for (const o of fakeDb.odontogram_entries.filter((x) => planIds.includes(String(x.id))))
+        Object.assign(o, { status: 'done', evolution_note_id: note.id, done_at: signedAt, done_member: me.id })
+      Object.assign(note, { status: 'signed', signed_at: signedAt, signer_name: label(me.id), signer_license: profile?.professional_license ?? null, content_sha256: 'ab'.repeat(32) })
     } else if (fn === 'discard_evolution_note') {
       if (note.author_member !== me.id || note.status !== 'draft') return bad('42501')
       if (!String(args.p_reason ?? '').trim()) return bad('22023')

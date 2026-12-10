@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0035 · 2026-12-09. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (HC-D2a, 0036 sin aplicar): reopen_odontogram_entry escrita a mano (las tablas no se leen directo).
 export type Json =
   | string
   | number
@@ -3979,6 +3980,11 @@ export type Database = {
         }
       }
       validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
+      // ⚠️ PROVISIONAL (0036)
+      reopen_odontogram_entry: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: string
+      }
       void_odontogram_entry: {
         Args: { p_entry: string; p_reason: string }
         Returns: undefined

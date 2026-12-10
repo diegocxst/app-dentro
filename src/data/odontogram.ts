@@ -53,3 +53,10 @@ export async function voidMark(entryId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc('void_odontogram_entry', { p_entry: entryId, p_reason: reason.trim() })
   if (error) throw error
 }
+
+/** HC-D2a: regresar a pendiente lo realizado (con motivo). Lo realizado queda en el historial. */
+export async function reopenMark(entryId: string, reason: string): Promise<string> {
+  const { data, error } = await supabase.rpc('reopen_odontogram_entry', { p_entry: entryId, p_reason: reason.trim() })
+  if (error) throw error
+  return String(data)
+}

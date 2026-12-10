@@ -1,7 +1,11 @@
 import type { Json } from '@/lib/db'
 import type { NoteContent } from '@/lib/evolutionNotes'
+import type { Condition, Surface } from '@/lib/odontogram'
 import { supabase } from '@/lib/supabase'
 
+/** HC-D2a: tratamiento del plan del odontograma (pendiente, o el que realizó una nota). */
+export type NotePlanItem = { id: string; tooth: number; surface: Surface | null; condition: Condition; treatment_name: string | null }
+export type NotePlanDone = NotePlanItem & { status: 'done' | 'reopened'; reopened_at: string | null; reopened_by: string | null; reopen_reason: string | null }
 export type NoteAddendum = { id: string; body: string; author: string | null; created_at: string }
 export type EvolutionNote = {
   id: string
@@ -21,15 +25,16 @@ export type EvolutionNote = {
   signer_license: string | null
   content_sha256: string | null
   addenda: NoteAddendum[]
+  plan_done: NotePlanDone[]
 }
-export type NotesPage = { can_write: boolean; me: string | null; next_before: number | null; notes: EvolutionNote[] }
+export type NotesPage = { can_write: boolean; me: string | null; next_before: number | null; notes: EvolutionNote[]; plan_pending: NotePlanItem[] }
 
 /** Notas del paciente, de la más reciente a la más vieja, paginadas en el servidor (queda en la bitácora). */
 export async function fetchEvolutionNotes(patientId: string, before?: number | null, limit = 20): Promise<NotesPage> {
   const { data, error } = await supabase.rpc('evolution_notes', { p_patient: patientId, p_limit: limit, ...(before ? { p_before: before } : {}) })
   if (error) throw error
   const r = data as unknown as NotesPage
-  return { ...r, notes: (r.notes ?? []).map((n) => ({ ...n, content: n.content ?? {}, addenda: n.addenda ?? [] })) }
+  return { ...r, plan_pending: r.plan_pending ?? [], notes: (r.notes ?? []).map((n) => ({ ...n, content: n.content ?? {}, addenda: n.addenda ?? [], plan_done: n.plan_done ?? [] })) }
 }
 
 /** Guarda el borrador: sin id lo crea. Cita y tratamiento son opcionales. */

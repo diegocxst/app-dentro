@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -18,6 +19,7 @@ import {
   saveEvolutionNote,
   signEvolutionNote,
   type EvolutionNote,
+  type NotePlanItem,
   type NotesPage,
 } from '@/data/evolutionNotes'
 import { DEFAULT_TZ, dayLabel, STATUS, zonedParts } from '@/lib/agenda'
@@ -26,11 +28,13 @@ import { rpcErrorMessage } from '@/lib/errors'
 import {
   cleanNote,
   DISCARD_REASONS,
+  keepPending,
   MED_FIELDS,
   medLine,
   NOTE_LIMITS,
   noteProblem,
   parseTeeth,
+  planItemLabel,
   signProblem,
   suggestedAppointment,
   type Medication,
@@ -126,6 +130,7 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
         <NoteForm
           patientId={patientId}
           note={editing === 'new' ? null : editing}
+          pending={page.plan_pending}
           onCancel={() => setEditing(null)}
           onSaved={(signed) => done(signed ? 'Listo. Firmamos la nota; ya no se puede modificar.' : 'Guardamos el borrador de la nota.', signed)}
         />
@@ -140,6 +145,7 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
               <li key={n.id}>
                 <NoteCard
                   note={n}
+                  pending={page.plan_pending}
                   mine={n.author_member === page.me}
                   writable={writable && !editing}
                   onEdit={() => {
@@ -162,7 +168,21 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
   )
 }
 
-function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: EvolutionNote; mine: boolean; writable: boolean; onEdit: () => void; onChanged: (text?: string) => void }) {
+function NoteCard({
+  note,
+  pending,
+  mine,
+  writable,
+  onEdit,
+  onChanged,
+}: {
+  note: EvolutionNote
+  pending: NotePlanItem[]
+  mine: boolean
+  writable: boolean
+  onEdit: () => void
+  onChanged: (text?: string) => void
+}) {
   const [busy, setBusy] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -181,7 +201,7 @@ function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: Evolution
       await signEvolutionNote(note.id)
       onChanged('Listo. Firmamos la nota; ya no se puede modificar.')
     } catch (e) {
-      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa la nota antes de firmarla.' }))
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: c.plan?.length ? PLAN_STALE : 'Revisa la nota antes de firmarla.' }))
     } finally {
       setBusy(false)
     }
@@ -212,6 +232,25 @@ function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: Evolution
               .join(' · ')}
           />
         )}
+        {!signed && c.plan?.length ? (
+          <ListItem
+            label="Plan que se marca como realizado al firmar"
+            items={c.plan.map((id) => {
+              const p = pending.find((x) => x.id === id)
+              return p ? planItemLabel(p) : 'Un tratamiento que ya no está pendiente (edita la nota)'
+            })}
+          />
+        ) : null}
+        {signed && note.plan_done.length ? (
+          <ListItem
+            label="Plan realizado"
+            items={note.plan_done.map(
+              (p) =>
+                planItemLabel(p) +
+                (p.status === 'reopened' ? ` · Reabierto${p.reopened_by ? ` por ${p.reopened_by}` : ''}${p.reopened_at ? ` el ${fmt(p.reopened_at)}` : ''}${p.reopen_reason ? `: ${p.reopen_reason}` : ''}` : ''),
+            )}
+          />
+        ) : null}
         {c.diagnostico && <Item label="Diagnóstico" value={c.diagnostico} />}
         {c.pronostico && <Item label="Pronóstico" value={c.pronostico} />}
         {c.indicaciones && <Item label="Indicaciones" value={c.indicaciones} />}
@@ -293,6 +332,23 @@ function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: Evolution
       )}
       {added && !adding && <Alert tone="success">Guardamos la adenda. Queda debajo de la nota con tu nombre, fecha y hora.</Alert>}
     </Card>
+  )
+}
+
+const PLAN_STALE = 'Parte del plan que elegiste ya no está pendiente (otra nota lo realizó o se quitó del odontograma). Edita la nota y vuelve a elegir.'
+
+function ListItem({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div>
+      <dt className="text-caption font-semibold text-ink-muted">{label}</dt>
+      <dd className="m-0">
+        <ul className="m-0 pl-5">
+          {items.map((x, i) => (
+            <li key={i}>{x}</li>
+          ))}
+        </ul>
+      </dd>
+    </div>
   )
 }
 
@@ -419,10 +475,24 @@ function useNoteOptions(patientId: string) {
   return { appointments, treatments, suggested, label }
 }
 
-function NoteForm({ patientId, note, onCancel, onSaved }: { patientId: string; note: EvolutionNote | null; onCancel: () => void; onSaved: (signed: boolean) => void }) {
+function NoteForm({
+  patientId,
+  note,
+  pending,
+  onCancel,
+  onSaved,
+}: {
+  patientId: string
+  note: EvolutionNote | null
+  pending: NotePlanItem[]
+  onCancel: () => void
+  onSaved: (signed: boolean) => void
+}) {
   const opts = useNoteOptions(patientId)
   const init = note?.content ?? {}
-  const [content, setContent] = useState<NoteContent>(init)
+  // HC-D2a: lo elegido del plan que sigue pendiente (lo que ya no, se quita y se avisa).
+  const [kept] = useState(() => keepPending(init.plan, pending.map((p) => p.id)))
+  const [content, setContent] = useState<NoteContent>({ ...init, plan: kept.plan })
   const [teethText, setTeethText] = useState((init.piezas ?? []).join(', '))
   // Cita: la de la nota; en una nota nueva, la sugerida (en cuanto llegan las citas).
   const [appointment, setAppointment] = useState<string | null | undefined>(note ? note.appointment_id : undefined)
@@ -448,7 +518,7 @@ function NoteForm({ patientId, note, onCancel, onSaved }: { patientId: string; n
       if (sign) await signEvolutionNote(id)
       onSaved(sign)
     } catch (e) {
-      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa la nota.' }))
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: clean.plan?.length ? PLAN_STALE : 'Revisa la nota.' }))
       setBusy(null)
     }
   }
@@ -475,6 +545,26 @@ function NoteForm({ patientId, note, onCancel, onSaved }: { patientId: string; n
         <Input label="Piezas" hint="Números FDI separados por coma, por ejemplo 46, 47" value={teethText} onChange={(e) => setTeethText(e.target.value)} />
       </div>
       <TextArea label="Evolución clínica" value={content.evolucion ?? ''} onChange={(v) => set('evolucion', v)} max={NOTE_LIMITS.evolution} rows={4} />
+
+      {(pending.length > 0 || kept.dropped > 0) && (
+        <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+          <legend className="mb-1 text-ui font-medium text-ink">Plan del odontograma que hiciste en esta atención</legend>
+          <span className="text-caption text-ink-muted">Lo que marques pasa a «realizado» en el odontograma cuando firmes la nota.</span>
+          {kept.dropped > 0 && (
+            <Alert tone="warning">
+              {kept.dropped === 1 ? 'Un tratamiento que habías elegido ya no está pendiente' : `${kept.dropped} tratamientos que habías elegido ya no están pendientes`} (otra nota lo realizó o se quitó del odontograma). Lo quitamos de la nota.
+            </Alert>
+          )}
+          {pending.map((p) => (
+            <Checkbox
+              key={p.id}
+              label={planItemLabel(p)}
+              checked={(content.plan ?? []).includes(p.id)}
+              onChange={(e) => set('plan', e.target.checked ? [...(content.plan ?? []), p.id] : (content.plan ?? []).filter((x) => x !== p.id))}
+            />
+          ))}
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-2">
         <button type="button" aria-expanded={showVitals} className="self-start text-ui font-semibold text-violet" onClick={() => setShowVitals((s) => !s)}>

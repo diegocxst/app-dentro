@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { fetchOdontogram, recordMarks, voidMark, type Odontogram } from '@/data/odontogram'
+import { fetchOdontogram, recordMarks, reopenMark, voidMark, type Odontogram } from '@/data/odontogram'
 import { listPatientQuotes, type Quote } from '@/data/quotes'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { seesMoney } from '@/lib/access'
@@ -17,11 +17,13 @@ import { rpcErrorMessage } from '@/lib/errors'
 import {
   archesFor,
   endOfLocalDay,
+  isDone,
   isTemporary,
   perioFlag,
   perioSummary,
   perioText,
   CONDITIONS,
+  REOPEN_REASONS,
   LAYER_LABEL,
   SURFACE_NAMES,
   TOOLS,
@@ -42,6 +44,7 @@ import { PerioTable, PerioToothSection } from './PerioParts'
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const dayFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 type Tool = Condition | 'quitar'
+const DONE_HINT = 'Eso ya se realizó (lo marcó una nota firmada). Si fue un error, usa «Reabrir» en el panel de la pieza.'
 
 /**
  * Odontograma (M7-B · HC-C1): hallazgos y plan por pieza y superficie (FDI). Marcan los
@@ -108,15 +111,18 @@ export function OdontogramTab({ patientId, canWrite }: { patientId: string; canW
     setSelected(tooth)
     if (!editable || busy) return
     const st = toothState(data.current, tooth)
+    setError(null)
+    // HC-D2a: lo realizado (por una nota firmada) no se quita: se reabre desde el panel.
+    const ask = (m: OdontogramMark) => (isDone(m) ? setError(DONE_HINT) : setVoiding(m))
     if (tool === 'quitar') {
       const m = st.surfaces[s]?.[layer] ?? st.whole[layer]
-      if (m) setVoiding(m)
+      if (m) ask(m)
       return
     }
     // Tocar otra vez con la misma herramienta quita la marca (con motivo); no se repite.
     const same = CONDITIONS[tool].kind === 'surface' ? st.surfaces[s]?.[layer] : st.whole[layer]
     if (same?.condition === tool) {
-      setVoiding(same)
+      ask(same)
       return
     }
     void record(tooth, CONDITIONS[tool].kind === 'surface' ? s : null, tool)
@@ -306,7 +312,7 @@ function PlanCard({ patientId, current, canWrite }: { patientId: string; current
       live = false
     }
   }, [patientId, wantsOpen])
-  const planned = current.filter((m) => m.layer === 'plan')
+  const planned = current.filter((m) => m.layer === 'plan' && !isDone(m))
   if (planned.length === 0) return null
   const toQuote = (quoteId: string | null) =>
     void navigate(quoteId ? `/presupuestos/${quoteId}` : `/presupuestos/nuevo?paciente=${patientId}`, { state: { plan: pending, patientId } })
@@ -380,7 +386,7 @@ function Legend() {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-muted">
       <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border border-error bg-error-soft" />Hallazgo a tratar</span>
-      <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border border-info bg-info-soft" />Trabajo existente</span>
+      <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border border-info bg-info-soft" />Trabajo existente o realizado</span>
       <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-3 rounded-sm border-2 border-dashed border-violet" />Planeado</span>
       <span>Cada marca lleva su letra: no depende solo del color.</span>
     </div>
@@ -453,15 +459,27 @@ function ToothPanel({
                   {CONDITIONS[m.condition].label} · {m.surface ? SURFACE_NAMES[m.surface] : 'pieza completa'}
                 </span>
                 {/* Plan en presupuesto (violeta) y plan sin presupuesto (naranja): también lo dice el texto. */}
-                <span className={cn('text-caption', m.layer !== 'plan' ? 'text-ink-muted' : m.quote ? 'text-violet' : 'text-orange-text')}>
-                  {LAYER_LABEL[m.layer]}
-                  {m.layer === 'plan' ? (m.quote ? ` · En presupuesto ${folioLabel(m.quote.folio)}` : ' · Sin presupuesto') : ''} · {dateTimeFmt.format(new Date(m.recorded_at))}
-                  {m.recorded_by ? ` · ${m.recorded_by}` : ''}
-                </span>
+                {isDone(m) ? (
+                  <span className="text-caption font-semibold text-ink-muted">
+                    Realizado{m.done_at ? ` · ${dateTimeFmt.format(new Date(m.done_at))}` : ''}
+                    {m.done_by ? ` · ${m.done_by}` : ''} · desde una nota de evolución
+                  </span>
+                ) : (
+                  <span className={cn('text-caption', m.layer !== 'plan' ? 'text-ink-muted' : m.quote ? 'text-violet' : 'text-orange-text')}>
+                    {LAYER_LABEL[m.layer]}
+                    {m.layer === 'plan' ? (m.quote ? ` · En presupuesto ${folioLabel(m.quote.folio)}` : ' · Sin presupuesto') : ''} · {dateTimeFmt.format(new Date(m.recorded_at))}
+                    {m.recorded_by ? ` · ${m.recorded_by}` : ''}
+                  </span>
+                )}
               </span>
               {editable && (
-                <Button size="sm" variant="ghost" aria-label={`Quitar ${CONDITIONS[m.condition].label.toLowerCase()} de la pieza ${tooth}`} onClick={() => onVoid(m)}>
-                  Quitar
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`${isDone(m) ? 'Reabrir' : 'Quitar'} ${CONDITIONS[m.condition].label.toLowerCase()} de la pieza ${tooth}`}
+                  onClick={() => onVoid(m)}
+                >
+                  {isDone(m) ? 'Reabrir' : 'Quitar'}
                 </Button>
               )}
             </li>
@@ -494,6 +512,8 @@ function ToothPanel({
               · {dateTimeFmt.format(new Date(e.recorded_at))}
               {e.recorded_by ? ` · ${e.recorded_by}` : ''}
               {e.status === 'voided' ? ` · quitada${e.void_reason ? `: ${e.void_reason}` : ''}` : ''}
+              {e.done_at ? ` · realizado el ${dateTimeFmt.format(new Date(e.done_at))}${e.done_by ? ` por ${e.done_by}` : ''}` : ''}
+              {e.status === 'reopened' ? ` · reabierto${e.reopened_by ? ` por ${e.reopened_by}` : ''}${e.reopen_reason ? `: ${e.reopen_reason}` : ''}` : ''}
             </span>
           </span>
         ))}
@@ -503,8 +523,11 @@ function ToothPanel({
   )
 }
 
+/** Quitar una marca (anularla) o, si ya se realizó, reabrirla (HC-D2a). Las dos piden motivo. */
 function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel: () => void; onDone: () => void }) {
-  const [reason, setReason] = useState<string>(VOID_REASONS[0])
+  const reopen = isDone(mark)
+  const reasons: readonly string[] = reopen ? REOPEN_REASONS : VOID_REASONS
+  const [reason, setReason] = useState<string>(reasons[0] ?? 'otro')
   const [other, setOther] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -515,11 +538,12 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
   }, [])
   const confirm = async () => {
     const text = reason === 'otro' ? other.trim() : reason
-    if (!text) return setError('Escribe por qué se quita.')
+    if (!text) return setError(reopen ? 'Escribe por qué se reabre.' : 'Escribe por qué se quita.')
     setBusy(true)
     setError(null)
     try {
-      await voidMark(mark.id, text)
+      if (reopen) await reopenMark(mark.id, text)
+      else await voidMark(mark.id, text)
       onDone()
     } catch (e) {
       setError(rpcErrorMessage(e as { code?: string }))
@@ -528,15 +552,19 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
   }
   return (
     <div ref={ref} className="scroll-mt-24">
-    <Card as="section" aria-label="Quitar marca" className="flex flex-col gap-3 border-2 border-violet">
+    <Card as="section" aria-label={reopen ? 'Reabrir lo realizado' : 'Quitar marca'} className="flex flex-col gap-3 border-2 border-violet">
       <h3 className="m-0 text-ui font-semibold">
-        Quitar {CONDITIONS[mark.condition].label.toLowerCase()} de la pieza {mark.tooth}
+        {reopen ? 'Reabrir' : 'Quitar'} {CONDITIONS[mark.condition].label.toLowerCase()} de la pieza {mark.tooth}
         {mark.surface ? ` (${SURFACE_NAMES[mark.surface].toLowerCase()})` : ''}
       </h3>
-      <p className="m-0 text-caption text-ink-muted">No se borra: queda en el historial como quitada, con el motivo.</p>
+      <p className="m-0 text-caption text-ink-muted">
+        {reopen
+          ? 'Vuelve al plan como pendiente. Lo realizado no se borra: queda en el historial con tu nombre y el motivo, y la nota firmada no cambia.'
+          : 'No se borra: queda en el historial como quitada, con el motivo.'}
+      </p>
       <fieldset className="m-0 flex flex-wrap gap-4 border-0 p-0">
-        <legend className="mb-1 p-0 text-ui font-medium">¿Por qué se quita?</legend>
-        {[...VOID_REASONS, 'otro'].map((r) => (
+        <legend className="mb-1 p-0 text-ui font-medium">{reopen ? '¿Por qué se reabre?' : '¿Por qué se quita?'}</legend>
+        {[...reasons, 'otro'].map((r) => (
           <label key={r} className="flex min-h-11 items-center gap-2 text-ui">
             <input type="radio" name="motivo" className="size-5 accent-violet" checked={reason === r} onChange={() => setReason(r)} />
             {r === 'otro' ? 'Otro' : r}
@@ -547,7 +575,7 @@ function VoidDialog({ mark, onCancel, onDone }: { mark: OdontogramMark; onCancel
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex gap-2">
         <Button variant="secondary" loading={busy} onClick={() => void confirm()}>
-          Quitar marca
+          {reopen ? 'Reabrir' : 'Quitar marca'}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
           Cancelar
