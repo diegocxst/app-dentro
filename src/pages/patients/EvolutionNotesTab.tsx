@@ -146,7 +146,7 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
                     setNotice(null)
                     setEditing(n)
                   }}
-                  onChanged={(text) => done(text, false)}
+                  onChanged={(text) => (text ? done(text, false) : reload())}
                 />
               </li>
             ),
@@ -162,8 +162,9 @@ export function EvolutionNotesTab({ patientId, canWrite }: { patientId: string; 
   )
 }
 
-function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: EvolutionNote; mine: boolean; writable: boolean; onEdit: () => void; onChanged: (text: string) => void }) {
+function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: EvolutionNote; mine: boolean; writable: boolean; onEdit: () => void; onChanged: (text?: string) => void }) {
   const [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [discarding, setDiscarding] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -269,13 +270,28 @@ function NoteCard({ note, mine, writable, onEdit, onChanged }: { note: Evolution
 
       {writable && signed && !adding && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
+          <Button type="button" variant="secondary" onClick={() => {
+              setAdded(false)
+              setAdding(true)
+            }}
+          >
             Agregar adenda
           </Button>
           <span className="text-caption text-ink-muted">¿Un error o falta algo? Escríbelo en una adenda: queda debajo de la nota con tu nombre, fecha y hora, y la nota original no cambia.</span>
         </div>
       )}
-      {adding && <AddendumForm noteId={note.id} onCancel={() => setAdding(false)} onDone={() => onChanged('Agregamos la adenda.')} />}
+      {adding && (
+        <AddendumForm
+          noteId={note.id}
+          onCancel={() => setAdding(false)}
+          onDone={() => {
+            setAdding(false)
+            setAdded(true)
+            onChanged()
+          }}
+        />
+      )}
+      {added && !adding && <Alert tone="success">Guardamos la adenda. Queda debajo de la nota con tu nombre, fecha y hora.</Alert>}
     </Card>
   )
 }
