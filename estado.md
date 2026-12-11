@@ -5,15 +5,15 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-10)
-- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 cerrada** y **HC-D2a integrada** (sin publicar); sigue **HC-D2b**.
+- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 cerrada** y **HC-D2a publicada**; sigue **HC-D2b**.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D2a · Plan realizado desde la nota y «Reabrir»**.
-- **En línea** (`app.dentro.mx`): publicado **`607e751`** (HC-D1 notas de evolución, «Editar cita» y permiso de lectura de notas).
+- **En línea** (`app.dentro.mx`): publicado **`59010ed`** (HC-D2a plan realizado desde la nota y «Reabrir»).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0036 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 36 migraciones, 505 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## INTEGRADA — HC-D2a · Plan realizado desde la nota y «Reabrir» (sin publicar)
+## PUBLICADA — HC-D2a · Plan realizado desde la nota y «Reabrir»
 - En `main` y en GitHub; 0036 aplicada. La nota marca el plan como realizado al firmar; «Reabrir» con motivo en el odontograma. Detalle en `docs/historial.md`.
-- **Falta:** publicar en `app.dentro.mx` («Sí, publica»). El PDF aún no muestra lo realizado: entra en D2b.
+- **Publicada** el 2026-12-10 (`59010ed`). El PDF aún no muestra lo realizado: entra en D2b.
 - Preguntas abiertas de HC-D1 (no bloquean): sugerir la cita más reciente cuando no hay una hoy (hoy: solo la de hoy); ventana para editar después de firmar (recomendado: no).
 
 ## Lo próximo, en orden
@@ -37,8 +37,8 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-10: **publicado `59010ed`** en `app.dentro.mx` (HC-D2a plan realizado desde la nota y «Reabrir»; la 0036 ya estaba aplicada). Paquete `publicaciones/dentro-59010ed.zip`; Claude subió los 6 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los archivos idénticos al build (SHA-256, CSS sin cambio), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-BqQsPRK9.js` con sesión.
 - 2026-12-10: **publicado `607e751`** en `app.dentro.mx` (HC-D1 notas de evolución + permiso de lectura de notas + «Editar cita»). Paquete `publicaciones/dentro-607e751.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el nuevo Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-CaEcqkM9.js` con sesión y la tarjeta «Permisos».
-- 2026-12-09: **publicado `fb918e5`** en `app.dentro.mx` (HC-B2b PDF de la historia y ARCO completa). Paquete `publicaciones/dentro-fb918e5.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` desde el Administrador de archivos (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido y la app carga `index-DUf6Dube.js` con sesión. Los `assets` viejos siguen en el servidor (no estorban).
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
