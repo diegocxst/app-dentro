@@ -117,6 +117,7 @@ export function quoteTaskDraft(
   return {
     title: `Dar seguimiento al presupuesto ${folioLabel(folio)}`,
     dueDate: followUpDate(today),
-    note: [q.title, `Total ${money(q.total)}`, planText(q.total, q.down_payment, q.installments)].filter(Boolean).join(' · '),
+    // De contado, planText ya dice el total; con mensualidades se agrega el total antes del plan.
+    note: [q.title, q.installments > 0 ? `Total ${money(q.total)}` : null, planText(q.total, q.down_payment, q.installments)].filter(Boolean).join(' · '),
   }
 }

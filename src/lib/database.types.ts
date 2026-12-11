@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// ⚠️ PROVISIONAL: notifications, list_notifications, open_notifications y delete_task (0040) escritos a mano hasta aplicar la migración.
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0039 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0040 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1380,6 +1379,7 @@ export type Database = {
           task_id: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           actor?: string | null
           created_at?: string
@@ -1404,7 +1404,43 @@ export type Database = {
           task_id?: string | null
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "notifications_tenant_id_actor_fkey"
+            columns: ["tenant_id", "actor"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "notifications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_tenant_id_quote_id_fkey"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "notifications_tenant_id_recipient_fkey"
+            columns: ["tenant_id", "recipient"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "notifications_tenant_id_task_id_fkey"
+            columns: ["tenant_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
       }
       odontogram_entries: {
         Row: {
@@ -3232,7 +3268,12 @@ export type Database = {
         }[]
       }
       list_notifications: {
-        Args: { p_limit?: number; p_offset?: number; p_scope?: string; p_tenant: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_scope?: string
+          p_tenant: string
+        }
         Returns: Json
       }
       list_tasks: {

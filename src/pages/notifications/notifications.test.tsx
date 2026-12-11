@@ -57,6 +57,7 @@ describe('reglas de las notificaciones', () => {
       dueDate: '2027-01-02',
       note: 'Ortodoncia · Total $24,000 · $4,000 de anticipo y 10 mensualidades de $2,000',
     })
+    expect(quoteTaskDraft(1, { title: 'Limpieza', total: 800, down_payment: 0, installments: 0 }, '2026-12-11').note).toBe('Limpieza · De contado: $800')
   })
 })
 

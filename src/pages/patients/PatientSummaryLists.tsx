@@ -56,7 +56,7 @@ export function PatientTasksCard({ patientId, canCreate }: { patientId: string; 
       <div className="flex items-center justify-between gap-2">
         <h2 className="m-0 text-subtitle">
           Tareas pendientes
-          {data && data.total > 0 && <span className="ml-2 text-label text-ink-muted">{data.total}</span>}
+          {data && data.total > 0 && <span className="ml-2 text-label text-ink-muted"><span className="sr-only">: </span>{data.total}</span>}
         </h2>
         {canCreate && (
           <Link to={`/seguimientos/nueva?paciente=${patientId}`} className="flex min-h-11 items-center text-ui font-semibold text-violet">
@@ -112,7 +112,7 @@ export function PatientQuotesCard({ patientId, onAll }: { patientId: string; onA
       <div className="flex items-center justify-between gap-2">
         <h2 className="m-0 text-subtitle">
           Presupuestos
-          {rows && rows.length > 0 && <span className="ml-2 text-label text-ink-muted">{rows.length}</span>}
+          {rows && rows.length > 0 && <span className="ml-2 text-label text-ink-muted"><span className="sr-only">: </span>{rows.length}</span>}
         </h2>
         {rows && rows.length > 0 && (
           <button type="button" onClick={onAll} className="min-h-11 text-ui font-semibold text-violet">
