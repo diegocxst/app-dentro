@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// ⚠️ PROVISIONAL: tasks.remind_minutes y set_task_reminder (0041) escritos a mano hasta aplicar la migración.
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0040 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0041 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2435,7 +2434,6 @@ export type Database = {
       }
       tasks: {
         Row: {
-          remind_minutes: number | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -2449,6 +2447,7 @@ export type Database = {
           origin: string
           patient_id: string | null
           quote_id: string | null
+          remind_minutes: number | null
           seen_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           status_note: string | null
@@ -2458,7 +2457,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          remind_minutes?: number | null
           assigned_to: string
           created_at?: string
           created_by?: string | null
@@ -2472,6 +2470,7 @@ export type Database = {
           origin?: string
           patient_id?: string | null
           quote_id?: string | null
+          remind_minutes?: number | null
           seen_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           status_note?: string | null
@@ -2480,7 +2479,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          remind_minutes?: number | null
           assigned_to?: string
           created_at?: string
           created_by?: string | null
@@ -2494,6 +2492,7 @@ export type Database = {
           origin?: string
           patient_id?: string | null
           quote_id?: string | null
+          remind_minutes?: number | null
           seen_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           status_note?: string | null
@@ -3142,6 +3141,7 @@ export type Database = {
           origin: string
           patient_id: string | null
           quote_id: string | null
+          remind_minutes: number | null
           seen_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           status_note: string | null
@@ -3928,7 +3928,34 @@ export type Database = {
       }
       set_task_reminder: {
         Args: { p_minutes?: number; p_task: string }
-        Returns: Database["public"]["Tables"]["tasks"]["Row"]
+        Returns: {
+          assigned_to: string
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_date: string
+          due_time: string | null
+          id: string
+          lead_id: string | null
+          note: string | null
+          origin: string
+          patient_id: string | null
+          quote_id: string | null
+          remind_minutes: number | null
+          seen_at: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          status_note: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_task_status: {
         Args: {
@@ -3950,6 +3977,7 @@ export type Database = {
           origin: string
           patient_id: string | null
           quote_id: string | null
+          remind_minutes: number | null
           seen_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           status_note: string | null
@@ -4289,6 +4317,7 @@ export type Database = {
           origin: string
           patient_id: string | null
           quote_id: string | null
+          remind_minutes: number | null
           seen_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           status_note: string | null
