@@ -5,11 +5,16 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-11)
-- **Fase E3 · Módulos esenciales.** **M7-B · Historia clínica cerrada** (HC-D2b publicada el 2026-12-11; detalle en `docs/historial.md`). **En curso: M8 · Tareas y eventos** (requisitos y preguntas a Diego; sin rama todavía).
+- **Fase E3 · Módulos esenciales.** **M7-B · Historia clínica cerrada** (HC-D2b publicada el 2026-12-11; detalle en `docs/historial.md`). **En curso: M8-A · Tareas** en la rama `feature/e3-m8a-tareas` (decisiones del 2026-12-11 en `docs/decisiones.md`; M8-B · Calendario después).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D2b · Notas firmadas y lo realizado en el PDF y en ARCO**.
 - **En línea** (`app.dentro.mx`): publicado **`825fceb`** (HC-D2b notas firmadas y lo realizado en el PDF y en ARCO, títulos Dr./Dra.).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0038 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 38 migraciones aplicadas, 512 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+
+## EN CURSO — M8-A · Tareas (rama `feature/e3-m8a-tareas`, sin subir)
+- Migración **0039 `tasks`** (local, **sin aplicar**): tabla `tasks` (fecha obligatoria, hora opcional, responsable, ligada a paciente, lead o presupuesto), RPC `create_task`, `update_task`, `set_task_status` (hecha, reabrir, anular con motivo), `list_tasks` (paginada), `task_bell` y `mark_tasks_seen` (campana calculada); las tareas abiertas de un presupuesto se cierran solas al aceptarlo o perderlo.
+- Suite `tasks_rls_isolation.sql` pasa; 3 mutaciones detectadas (doctor ve tareas de pacientes ajenos, lead asignable a un doctor, no se cierra al perder). `test:db` TODO OK.
+- Falta: tipos provisionales, interfaz (Seguimientos P24/P25, «Recordarme si no responde» en P20, «Crear tarea de seguimiento» en la ficha, «Tareas de hoy» en Mi día, campana), pruebas y verificación completa.
 
 ## Lo próximo, en orden
 1. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
