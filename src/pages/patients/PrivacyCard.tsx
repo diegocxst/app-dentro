@@ -37,6 +37,8 @@ export function PrivacyCard({ patientId, patientName, role, tenantActive }: Prop
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
   const [exporting, setExporting] = useState(false)
+  // El JSON se baja con su propio botón: el navegador bloquea una segunda descarga automática.
+  const [json, setJson] = useState<Blob | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
 
@@ -60,13 +62,14 @@ export function PrivacyCard({ patientId, patientName, role, tenantActive }: Prop
 
   const exportData = async () => {
     setNotice(null)
+    setJson(null)
     setExporting(true)
     try {
       const data = await exportPatientData(patientId)
-      download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), exportFileName(patientName, 'json'))
       const { renderExportPdf } = await import('./exportPdf')
       download(await renderExportPdf(data), exportFileName(patientName, 'pdf'))
-      setNotice({ tone: 'success', text: 'Descargamos el PDF y el JSON. La exportación quedó en la bitácora.' })
+      setJson(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+      setNotice({ tone: 'success', text: 'Descargamos el PDF. La exportación quedó en la bitácora.' })
     } catch (e) {
       setNotice({ tone: 'error', text: rpcErrorMessage(e as { code?: string }) })
     } finally {
@@ -101,7 +104,19 @@ export function PrivacyCard({ patientId, patientName, role, tenantActive }: Prop
         </div>
       </div>
 
-      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {notice && (
+        <Alert tone={notice.tone}>
+          {notice.text}
+          {notice.tone === 'success' && json && (
+            <>
+              {' '}
+              <button type="button" className="font-semibold underline" onClick={() => download(json, exportFileName(patientName, 'json'))}>
+                Descargar también el JSON
+              </button>
+            </>
+          )}
+        </Alert>
+      )}
 
       {formOpen && (
         <RequestForm
@@ -109,6 +124,7 @@ export function PrivacyCard({ patientId, patientName, role, tenantActive }: Prop
           onCancel={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false)
+            setJson(null)
             setNotice({
               tone: 'success',
               text: manager ? 'Registramos la solicitud.' : 'Registramos la solicitud. La dueña o la administración le darán seguimiento.',

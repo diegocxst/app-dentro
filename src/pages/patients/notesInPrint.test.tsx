@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoryPdfData } from './historyPdf'
 import { exportPatientData } from '@/data/arco'
+import { NOTES_NOT_INCLUDED } from '@/hooks/useHistoryPdf'
 import { planDoneLine, summarizeNote } from '@/lib/evolutionNotes'
 import { fakeDb, fakeTenant, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
@@ -20,7 +21,7 @@ function seed() {
   fakeDb.treatments.push({ id: 't-1', tenant_id: TENANT_ID, category: 'restauracion', name: 'Resina compuesta', price_mxn: 1200, is_active: true })
   const note = (id: string, seq: number, at: string, status: string, evolucion: string) => ({
     id, seq, tenant_id: TENANT_ID, patient_id: 'p-1', status, content: { procedimiento: 'Resina', evolucion }, author_member: ME, treatment_id: null, appointment_id: null,
-    attended_at: at, updated_at: at, signed_at: status === 'signed' ? at : null, signer_name: status === 'signed' ? 'Dra. Ana Prueba' : null,
+    attended_at: at, updated_at: at, signed_at: status === 'signed' ? at : null, signer_name: status === 'signed' ? 'Ana Prueba' : null,
     signer_license: status === 'signed' ? '1234567' : null, content_sha256: status === 'signed' ? 'c3'.repeat(32) : null,
   })
   // La más reciente primero en la tabla: el PDF las ordena de la más antigua a la más reciente.
@@ -41,9 +42,10 @@ function seed() {
   )
 }
 
-async function download(role: string, tenant?: Parameters<typeof fakeTenant>[0]) {
+async function download(role: string, tenant?: Parameters<typeof fakeTenant>[0], before?: () => void) {
   const user = userEvent.setup()
   await renderApp('/pacientes/p-1', tenant ? { role, tenant: fakeTenant(tenant) } : { role })
+  before?.()
   await user.click(await screen.findByRole('tab', { name: 'Historia clínica' }))
   await user.click(await screen.findByRole('tab', { name: 'Declaración y firmas' }))
   await screen.findByRole('region', { name: 'Estado de la firma' })
@@ -93,6 +95,25 @@ describe('HC-D2b · notas en el PDF de la historia y en ARCO', () => {
     expect(d.notes_included).toBe(false)
     expect(d.notes).toBeNull()
     expect(d.chart.length).toBeGreaterThan(0)
+    // El aviso va en la pantalla, no en el PDF.
+    expect(await screen.findByText(NOTES_NOT_INCLUDED)).toBeInTheDocument()
+  })
+
+  it('los nombres de los doctores llevan su título (Dr./Dra.); el nombre sellado no cambia', async () => {
+    seed()
+    const d = await download('doctor', undefined, () => {
+      const m = fakeDb.memberships.find((x) => x.id === ME)
+      const pr = fakeDb.profiles.find((x) => x.id === m?.user_id)
+      if (pr) pr.title = 'Dra.'
+    })
+    const n = d.notes![0]!
+    expect(n.signer_name).toBe('Ana Prueba')
+    expect(n.signer_display).toBe('Dra. Ana Prueba')
+    expect(n.author).toMatch(/^Dra\. /)
+    expect(n.addenda[0]?.author).toMatch(/^Dra\. /)
+    expect(d.notes![1]!.plan_done[0]?.reopened_by).toMatch(/^Dra\. /)
+    expect(d.chart.find((c) => c.status === 'done')?.done_by).toMatch(/^Dra\. /)
+    expect(screen.queryByText(NOTES_NOT_INCLUDED)).not.toBeInTheDocument()
   })
 
   it('con «Administración puede ver las notas», el PDF las lleva', async () => {

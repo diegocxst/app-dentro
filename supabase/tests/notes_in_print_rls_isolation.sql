@@ -111,7 +111,8 @@ insert into public.memberships (tenant_id, user_id, role) values
   (pg_temp.v('a'), pg_temp.uid('doctor_a'), 'doctor'),
   (pg_temp.v('a'), pg_temp.uid('doctor2_a'), 'doctor_collab'),
   (pg_temp.v('a'), pg_temp.uid('admin_a'), 'admin');
-update public.profiles set full_name = 'Dra. Ana Prueba', professional_license = '1234567' where id = pg_temp.uid('doctor_a');
+-- 0038: el título va en el perfil (no en el nombre): el PDF lo pone al frente.
+update public.profiles set full_name = 'Ana Prueba', title = 'Dra.', professional_license = '1234567' where id = pg_temp.uid('doctor_a');
 select set_config('np.d1', (select id::text from public.memberships where user_id = pg_temp.uid('doctor_a')), true);
 insert into public.treatments (tenant_id, category, name, price_mxn) values (pg_temp.v('a'), 'restauracion', 'Resina', 1200);
 select set_config('np.t', (select id::text from public.treatments where tenant_id = pg_temp.v('a')), true);
@@ -158,7 +159,7 @@ select pg_temp.assert_true(
    from pg_temp.print('doctor_a', 'p1') r),
   'el PDF lleva las dos notas firmadas, de la más antigua a la más reciente');
 select pg_temp.assert_true(
-  (select n -> 'content' ->> 'evolucion' = 'PRIMERA-ATENCION' and n ->> 'signer_name' = 'Dra. Ana Prueba'
+  (select n -> 'content' ->> 'evolucion' = 'PRIMERA-ATENCION' and n ->> 'signer_name' = 'Ana Prueba' and n ->> 'signer_display' = 'Dra. Ana Prueba' and n ->> 'author' = 'Dra. Ana Prueba'
      and n ->> 'signer_license' = '1234567' and length(n ->> 'content_sha256') = 64 and n ->> 'signed_at' is not null
      and jsonb_array_length(n -> 'addenda') = 1 and n -> 'addenda' -> 0 ->> 'body' = 'ADENDA-UNO' and n -> 'addenda' -> 0 ->> 'author' is not null
      and jsonb_array_length(n -> 'plan_done') = 1 and n -> 'plan_done' -> 0 ->> 'tooth' = '46'
@@ -185,6 +186,31 @@ select pg_temp.assert_true(
   (select count(*) = 1 and bool_and(c ->> 'condition' = 'endodoncia' and c ->> 'status' = 'active' and c ->> 'layer' = 'plan')
    from pg_temp.print('doctor_a', 'p1') r, jsonb_array_elements(r -> 'chart') c where c ->> 'tooth' = '16'),
   'lo reabierto vuelve al plan pendiente (una sola vez)');
+
+-- 0038: cada nombre del equipo lleva su título (sin repetirlo); el nombre sellado no cambia.
+select pg_temp.assert_true(
+  (select r -> 'patient' ->> 'primary_doctor' = 'Dra. Ana Prueba'
+     and (select bool_and(a ->> 'author' = 'Dra. Ana Prueba') from jsonb_array_elements(r -> 'notes' -> 0 -> 'addenda') a)
+     and r -> 'notes' -> 1 -> 'plan_done' -> 0 ->> 'reopened_by' = 'Dra. Ana Prueba'
+     and (select bool_and(c ->> 'done_by' = 'Dra. Ana Prueba') from jsonb_array_elements(r -> 'chart') c where c ->> 'status' = 'done')
+   from pg_temp.print('doctor_a', 'p1') r),
+  'en el PDF los nombres de los doctores llevan su título');
+select pg_temp.assert_true(
+  (select e -> 'patient' ->> 'primary_doctor' = 'Dra. Ana Prueba'
+     and (select bool_and(o ->> 'recorded_by' = 'Dra. Ana Prueba') from jsonb_array_elements(e -> 'odontogram') o)
+     and e -> 'evolution_notes' -> 0 ->> 'signer_display' = 'Dra. Ana Prueba'
+   from pg_temp.export('owner_a', 'p1') e),
+  'en ARCO también');
+update public.memberships set display_name = 'Dra. Ana Prueba' where id = pg_temp.v('d1');
+select pg_temp.assert_true(
+  (select r -> 'notes' -> 0 ->> 'author' = 'Dra. Ana Prueba' and r -> 'notes' -> 0 ->> 'signer_display' = 'Dra. Ana Prueba'
+     and r -> 'notes' -> 0 ->> 'signer_name' = 'Ana Prueba'
+   from pg_temp.print('doctor_a', 'p1') r),
+  'si el nombre ya trae el título, no se repite; el nombre sellado sigue igual');
+update public.memberships set display_name = '' where id = pg_temp.v('d1');
+update public.profiles set title = '' where id = pg_temp.uid('doctor_a');
+select pg_temp.assert_true((select r -> 'notes' -> 0 ->> 'author' = 'Ana Prueba' from pg_temp.print('doctor_a', 'p1') r), 'sin título en el perfil, solo el nombre');
+update public.profiles set title = 'Dra.' where id = pg_temp.uid('doctor_a');
 
 -- Quién ve las notas en el PDF.
 select pg_temp.assert_true((select (r ->> 'notes_included')::boolean and jsonb_array_length(r -> 'notes') = 2 from pg_temp.print('owner_a', 'p1') r),

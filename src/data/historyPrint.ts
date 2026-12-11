@@ -25,6 +25,8 @@ export type PrintNote = {
   author: string | null
   signed_at: string
   signer_name: string
+  /** 0038: el nombre sellado con el título del perfil al frente (solo para mostrar). */
+  signer_display?: string | null
   signer_license: string | null
   content_sha256: string
   plan_done: PlanDoneLike[]
@@ -76,7 +78,7 @@ export type HistoryPrint = {
     done_by?: string | null
   }[]
   perio: Omit<PerioEntry, 'recorded_by'>[]
-  /** 0037: false si quien saca el PDF no puede ver las notas (entonces `notes` viene vacío). */
+  /** 0037: false si quien saca el PDF no puede ver las notas (no van; la app lo avisa al descargar). */
   notes_included?: boolean
   /** Notas firmadas con sus adendas, de la más antigua a la más reciente. */
   notes?: PrintNote[] | null

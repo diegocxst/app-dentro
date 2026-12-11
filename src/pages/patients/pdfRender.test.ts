@@ -32,7 +32,7 @@ const data: HistoryPrint = {
 const note = {
   id: 'n-1', attended_at: '2026-12-03T10:00:00Z', treatment_name: 'Resina compuesta', appointment_starts_at: '2026-12-03T09:30:00Z', author: 'Dra. Ana Prueba',
   content: { procedimiento: 'Obturación', piezas: [46], evolucion: 'Sin dolor — SpO₂ ≥ 95', vitales: { fc: 72 }, indicaciones: 'No comer en 2 h', medicamentos: [{ nombre: 'Ibuprofeno', dosis: '400 mg' }] },
-  signed_at: '2026-12-03T10:20:00Z', signer_name: 'Dra. Ana Prueba', signer_license: '1234567', content_sha256: 'c3'.repeat(32),
+  signed_at: '2026-12-03T10:20:00Z', signer_name: 'Ana Prueba', signer_display: 'Dra. Ana Prueba', signer_license: '1234567', content_sha256: 'c3'.repeat(32),
   plan_done: [
     { tooth: 46, surface: 'O' as const, condition: 'resina' as const, treatment_name: 'Resina compuesta', status: 'done' as const },
     { tooth: 16, surface: null, condition: 'endodoncia' as const, treatment_name: null, status: 'reopened' as const, reopened_at: '2026-12-06T09:00:00Z', reopened_by: 'Dra. Ana', reopen_reason: 'Falta terminar el tratamiento' },

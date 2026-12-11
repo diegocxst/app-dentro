@@ -578,9 +578,17 @@ function attachConsentSignature(pt: Row & { consent?: Row }, args: Record<string
 const chartMark = (patientId: unknown) =>
   `${fakeDb.odontogram_entries.filter((e) => e.patient_id === patientId).map((e) => `${e.id}:${e.status}`).join(',')}|${fakeDb.perio_entries.filter((e) => e.patient_id === patientId).length}`
 
+/** Como private.titled_name (0038): el título del perfil al frente, sin repetirlo. */
+const titledName = (memberId: unknown, name: string | null) => {
+  const m = fakeDb.memberships.find((x) => x.id === memberId)
+  const title = String(fakeDb.profiles.find((p) => p.id === m?.user_id)?.title ?? '')
+  if (name == null || !title || name.toLowerCase().startsWith(`${title.toLowerCase()} `)) return name
+  return `${title} ${name}`
+}
+/** Como private.titled_label (0038), para los PDF. */
 const labelOf = (id: unknown) => {
   const m = fakeDb.memberships.find((x) => x.id === id)
-  return m ? memberLabel(m) || 'Sin nombre' : null
+  return m ? titledName(id, memberLabel(m) || 'Sin nombre') : null
 }
 /** Como private.signed_notes (0037): notas firmadas con adendas y lo realizado, de la más antigua a la más reciente. */
 const signedNotes = (patientId: unknown) =>
@@ -591,7 +599,7 @@ const signedNotes = (patientId: unknown) =>
       id: n.id, attended_at: n.attended_at, content: n.content ?? {},
       treatment_name: fakeDb.treatments.find((t) => t.id === n.treatment_id)?.name ?? null,
       appointment_starts_at: fakeDb.appointments.find((a) => a.id === n.appointment_id)?.starts_at ?? null,
-      author: labelOf(n.author_member), signed_at: n.signed_at, signer_name: n.signer_name, signer_license: n.signer_license ?? null, content_sha256: n.content_sha256,
+      author: labelOf(n.author_member), signed_at: n.signed_at, signer_name: n.signer_name, signer_display: titledName(n.author_member, n.signer_name as string), signer_license: n.signer_license ?? null, content_sha256: n.content_sha256,
       plan_done: fakeDb.odontogram_entries.filter((o) => o.evolution_note_id === n.id).map((o) => ({ tooth: o.tooth, surface: o.surface ?? null, condition: o.condition,
         treatment_name: fakeDb.treatments.find((t) => t.id === o.treatment_id)?.name ?? null, status: o.status, reopened_at: o.reopened_at ?? null,
         reopened_by: labelOf(o.reopened_member), reopen_reason: o.reopen_reason ?? null })),
@@ -1181,10 +1189,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const me = fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
     if (!me) return bad('P0002')
     if (!['owner', 'admin', 'doctor', 'doctor_collab', 'doctor_intern'].includes(String(me.role))) return bad('42501')
-    const label = (id: unknown) => {
-      const m = fakeDb.memberships.find((x) => x.id === id)
-      return m ? memberLabel(m) || 'Sin nombre' : null
-    }
+    // 0038: los nombres del PDF llevan el título del perfil.
+    const label = labelOf
     const hist = fakeDb.clinical_history_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))[0]
     const exam = fakeDb.clinical_exam_versions.filter((v) => v.patient_id === pt.id).sort((a, b) => Number(b.version) - Number(a.version))[0]
     const mark = chartMark(pt.id)

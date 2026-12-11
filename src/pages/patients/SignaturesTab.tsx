@@ -87,6 +87,7 @@ export function SignaturesTab({ patientId, canWrite, onGoToHistory }: { patientI
         )}
         {!state.can_sign && <p className="m-0 text-caption text-ink-muted">Solo lectura: firman los doctores, la dueña o el dueño y el pasante.</p>}
         {historyPdf.error && <Alert tone="error">{historyPdf.error}</Alert>}
+        {historyPdf.notice && <Alert tone="info">{historyPdf.notice}</Alert>}
         <div className="flex flex-wrap gap-2">
           {canSign && state.current.history_validated && !signing && (
             <Button

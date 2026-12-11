@@ -43,15 +43,18 @@ describe('M2-B · privacidad y ARCO en la ficha', () => {
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it('la dueña exporta PDF y JSON y queda registrado', async () => {
+  it('la dueña exporta el PDF (y el JSON con su botón) y queda registrado', async () => {
     seedPatient()
     const user = userEvent.setup()
     await renderApp('/pacientes/p-1', { role: 'owner' })
     await user.click(await screen.findByRole('button', { name: 'Exportar datos' }))
-    expect(await screen.findByText('Descargamos el PDF y el JSON. La exportación quedó en la bitácora.')).toBeInTheDocument()
+    expect(await screen.findByText(/Descargamos el PDF\. La exportación quedó en la bitácora\./)).toBeInTheDocument()
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('export_patient_data', { p_patient: 'p-1' })
-    expect(created.map((b) => b.type)).toEqual(['application/json', 'application/pdf'])
-    const json = JSON.parse(await created[0]!.text()) as { patient: { full_name: string } }
+    // El PDF se baja solo; el JSON con su botón (el navegador bloquea una segunda descarga automática).
+    expect(created.map((b) => b.type)).toEqual(['application/pdf'])
+    await user.click(screen.getByRole('button', { name: 'Descargar también el JSON' }))
+    expect(created.map((b) => b.type)).toEqual(['application/pdf', 'application/json'])
+    const json = JSON.parse(await created[1]!.text()) as { patient: { full_name: string } }
     expect(json.patient.full_name).toBe('Ana López Prueba')
   })
 

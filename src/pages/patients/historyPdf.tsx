@@ -97,7 +97,7 @@ function NoteBlock({ n }: { n: PrintNote }) {
     <View style={s.note}>
       <View wrap={false}>
         <Text style={s.bold}>
-          {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_name)}
+          {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_display ?? n.signer_name)}
         </Text>
         <Text style={s.muted}>{n.appointment_starts_at ? `Cita del ${dt(n.appointment_starts_at)}` : 'Sin cita'}</Text>
       </View>
@@ -109,7 +109,7 @@ function NoteBlock({ n }: { n: PrintNote }) {
         </Text>
       ))}
       <Text style={s.muted}>
-        Firmada por {pdfText(n.signer_name)}
+        Firmada por {pdfText(n.signer_display ?? n.signer_name)}
         {n.signer_license ? ` · Céd. Prof. ${n.signer_license}` : ''} el {dt(n.signed_at)} · huella {shortHash(n.content_sha256)}
       </Text>
       {n.addenda.map((a, i) => (
@@ -264,16 +264,13 @@ function HistoryDocument({ clinic, data }: HistoryPdfData) {
             </View>
           </View>
 
-          <View style={s.section}>
-            <Text style={s.h2}>Notas de evolución</Text>
-            {data.notes_included === false ? (
-              <Text style={s.warn}>Las notas de evolución no se incluyen: no tienes permiso para verlas.</Text>
-            ) : notes.length === 0 ? (
-              <Text style={s.muted}>Sin notas de evolución firmadas.</Text>
-            ) : (
-              notes.map((n) => <NoteBlock key={n.id} n={n} />)
-            )}
-          </View>
+          {/* Sin permiso para ver las notas, la sección no va (la app lo avisa al descargar). */}
+          {data.notes_included !== false && (
+            <View style={s.section}>
+              <Text style={s.h2}>Notas de evolución</Text>
+              {notes.length === 0 ? <Text style={s.muted}>Sin notas de evolución firmadas.</Text> : notes.map((n) => <NoteBlock key={n.id} n={n} />)}
+            </View>
+          )}
         </View>
 
         <Text

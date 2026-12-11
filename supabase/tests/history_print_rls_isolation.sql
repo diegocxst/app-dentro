@@ -237,7 +237,7 @@ select pg_temp.assert_true(
 select pg_temp.assert_true(
   (select jsonb_array_length(e -> 'odontogram') = 5
      and (select count(*) = 1 from jsonb_array_elements(e -> 'odontogram') o
-          where o ->> 'status' = 'voided' and o ->> 'void_reason' = 'Error de captura' and o ->> 'voided_by' = 'Doctora Impresa')
+          where o ->> 'status' = 'voided' and o ->> 'void_reason' = 'Error de captura' and o ->> 'voided_by' = 'Dra. Doctora Impresa')
      and jsonb_array_length(e -> 'perio') = 2
      and jsonb_array_length(e -> 'signatures') = 3
      and (select bool_and(s ->> 'png' = pg_temp.png() and length(s ->> 'sha256') = 64) from jsonb_array_elements(e -> 'signatures') s)

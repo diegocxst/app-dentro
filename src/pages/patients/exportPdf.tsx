@@ -166,7 +166,7 @@ function ExportDocument({ data }: { data: PatientExport }) {
             {data.evolution_notes.map((n) => (
               <View key={n.id} style={s.item}>
                 <Text style={{ fontFamily: 'Helvetica-Bold' }}>
-                  {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_name)}
+                  {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_display ?? n.signer_name)}
                 </Text>
                 {summarizeNote(n.content, n.treatment_name, n.plan_done, dt).map((sec) => (
                   <Text key={sec.title}>
@@ -175,7 +175,7 @@ function ExportDocument({ data }: { data: PatientExport }) {
                   </Text>
                 ))}
                 <Text style={s.muted}>
-                  Firmada por {pdfText(n.signer_name)}
+                  Firmada por {pdfText(n.signer_display ?? n.signer_name)}
                   {n.signer_license ? ` · cédula ${n.signer_license}` : ''} el {dt(n.signed_at)} · huella {shortHash(n.content_sha256)}
                 </Text>
                 {n.addenda.map((a, i) => (
