@@ -34,6 +34,8 @@ import { canSeeCommissions, canSeeReports, canSeeConfig, canSeeGuide, canSeeSect
 import { WorkspaceProvider } from '@/workspace/WorkspaceProvider'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SectionPage } from '@/pages/SectionPage'
+import { TaskFormPage } from '@/pages/tasks/TaskFormPage'
+import { TasksPage } from '@/pages/tasks/TasksPage'
 import { AgendaPage } from '@/pages/agenda/AgendaPage'
 import { CobrosPage } from '@/pages/payments/CobrosPage'
 import { CommissionsPage } from '@/pages/doctors/CommissionsPage'
@@ -98,7 +100,7 @@ export const routes: RouteObject[] = [
           </RequireClinic>
         ),
         children: [
-          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores').map((s): RouteObject =>
+          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores' && s.id !== 'seguimientos').map((s): RouteObject =>
             s.path === '/'
               ? { index: true, element: <HomePage /> }
               : { path: s.path.slice(1), element: <Allow when={(r) => canSeeSection(r, s.id)}><SectionPage id={s.id} /></Allow> },
@@ -114,6 +116,9 @@ export const routes: RouteObject[] = [
           { path: 'presupuestos/nuevo', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><QuotePage /></Allow> },
           { path: 'presupuestos/:id', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><QuotePage /></Allow> },
           { path: 'presupuestos/:id/enviar', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><SendQuotePage /></Allow> },
+          { path: 'seguimientos', element: <TasksPage /> },
+          { path: 'seguimientos/nueva', element: <TaskFormPage /> },
+          { path: 'seguimientos/:id', element: <TaskFormPage /> },
           { path: 'cobros', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><CobrosPage /></Allow> },
           { path: 'equipo', element: <TeamPage /> },
           { path: 'doctores', element: <Allow when={(r) => !isTreating(r)} to="/equipo"><DoctorsPage /></Allow> },

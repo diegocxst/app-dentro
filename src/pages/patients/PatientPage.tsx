@@ -156,6 +156,9 @@ export function PatientPage() {
               WhatsApp
             </a>
           )}
+          <Link to={`/seguimientos/nueva?paciente=${p.id}`} className={buttonClasses('secondary')}>
+            Crear tarea de seguimiento
+          </Link>
           <Link to={`/pacientes/${p.id}/editar`} className={buttonClasses('secondary')}>
             Editar
           </Link>

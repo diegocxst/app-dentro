@@ -3,13 +3,14 @@ import { Link } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { TodayTasks } from '@/components/tasks/TodayTasks'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
 import { addDays, DEFAULT_TZ, dayLabel, kindLabel, STATUS, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 /**
  * «Mi día» (maqueta Movil-MiDia): citas de hoy de la sucursal activa (un doctor ve solo
- * las suyas), cuántas faltan por confirmar y las siguientes. Las tareas llegan con M8.
+ * las suyas), cuántas faltan por confirmar, las siguientes y tus «Tareas de hoy» (M8-A).
  */
 export function MyDay() {
   const { branches, activeBranchId } = useWorkspace()
@@ -111,6 +112,8 @@ export function MyDay() {
           </div>
         </>
       )}
+
+      <TodayTasks today={today} />
     </section>
   )
 }

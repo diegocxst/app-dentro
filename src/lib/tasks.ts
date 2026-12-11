@@ -1,0 +1,121 @@
+import { addDays } from './agenda'
+import type { Enums } from './database.types'
+import { folioLabel } from './quotes'
+
+/** Reglas puras de las tareas y seguimientos (M8-A). */
+
+export type TaskStatus = Enums<'task_status'>
+export type TaskScope = 'mine' | 'all'
+
+/** Días para «Recordarme si no responde» (P20). */
+export const FOLLOW_UP_DAYS = 3
+export const TASKS_PER_PAGE = 25
+export const TITLE_MAX = 160
+export const NOTE_MAX = 1000
+
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
+  pendiente: 'Pendientes',
+  hecha: 'Hechas',
+  anulada: 'Anuladas',
+}
+
+/** Una tarea en la lista (lo que devuelve `list_tasks`). */
+export type TaskItem = {
+  id: string
+  title: string
+  note: string | null
+  due_date: string
+  due_time: string | null
+  assigned_to: string
+  status: TaskStatus
+  status_note: string | null
+  origin: 'manual' | 'auto'
+  done_at: string | null
+  created_at: string
+  mine: boolean
+  is_new: boolean
+  created_by_me: boolean
+  patient_id: string | null
+  patient_name: string | null
+  lead_id: string | null
+  lead_name: string | null
+  quote_id: string | null
+  quote_folio: number | null
+}
+
+export type BellReason = 'new' | 'overdue' | 'today'
+export type BellItem = Pick<TaskItem, 'id' | 'title' | 'due_date' | 'due_time' | 'patient_id' | 'patient_name' | 'lead_id' | 'lead_name' | 'quote_id' | 'quote_folio'> & {
+  reason: BellReason
+}
+export type Bell = { count: number; new: number; items: BellItem[] }
+
+export const BELL_REASON_LABEL: Record<BellReason, string> = {
+  new: 'Nueva',
+  overdue: 'Vencida',
+  today: 'Hoy',
+}
+
+/** Fecha de «Recordarme si no responde»: hoy + 3 días (fecha de la clínica). */
+export const followUpDate = (today: string) => addDays(today, FOLLOW_UP_DAYS)
+
+/** ¿Vencida? Solo una pendiente con fecha anterior a hoy. */
+export const isOverdue = (t: Pick<TaskItem, 'status' | 'due_date'>, today: string) => t.status === 'pendiente' && t.due_date < today
+
+const SHORT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** «Hoy», «Mañana», «Ayer» o «12 dic»; con la hora si la tiene. */
+export function dueLabel(date: string, time: string | null, today: string): string {
+  const day =
+    date === today ? 'Hoy' : date === addDays(today, 1) ? 'Mañana' : date === addDays(today, -1) ? 'Ayer' : SHORT.format(new Date(`${date}T00:00:00Z`)).replace(/\./g, '')
+  return time ? `${day} · ${time}` : day
+}
+
+/** A qué va ligada, para mostrarlo bajo el título. */
+export function linkLabel(t: Pick<TaskItem, 'patient_name' | 'lead_name' | 'quote_folio'>): string | null {
+  if (t.quote_folio !== null && t.quote_folio !== undefined) {
+    return `${t.patient_name ?? 'Paciente'} · Presupuesto ${folioLabel(t.quote_folio)}`
+  }
+  if (t.patient_name) return t.patient_name
+  if (t.lead_name) return `Lead · ${t.lead_name}`
+  return null
+}
+
+/** A dónde lleva tocar lo ligado. */
+export function linkPath(t: Pick<TaskItem, 'patient_id' | 'lead_id' | 'quote_id'>): string | null {
+  if (t.quote_id) return `/presupuestos/${t.quote_id}`
+  if (t.patient_id) return `/pacientes/${t.patient_id}`
+  if (t.lead_id) return `/leads/${t.lead_id}`
+  return null
+}
+
+export type TaskDraft = { title: string; dueDate: string; dueTime: string; note: string; assignedTo: string }
+
+/** Errores del formulario (mismos límites que la base). */
+export function validateTask(d: TaskDraft): Partial<Record<keyof TaskDraft, string>> {
+  const errors: Partial<Record<keyof TaskDraft, string>> = {}
+  const title = d.title.trim()
+  if (!title) errors.title = 'Escribe la tarea.'
+  else if (title.length > TITLE_MAX) errors.title = `Hasta ${TITLE_MAX} caracteres.`
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.dueDate)) errors.dueDate = 'Elige la fecha.'
+  if (d.dueTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.dueTime)) errors.dueTime = 'La hora no es válida.'
+  if (d.note.length > NOTE_MAX) errors.note = `Hasta ${NOTE_MAX} caracteres.`
+  return errors
+}
+
+/** ¿Ve las tareas de toda la clínica? Dueña, administración y recepción. */
+export const seesAllTasks = (role: string | undefined) => role === 'owner' || role === 'admin' || role === 'reception'
+
+/** Mensaje de un error de las RPC de tareas: los 22023 traen el texto para la persona. */
+export function taskErrorMessage(error: unknown): string {
+  const e = error as { code?: string; message?: string } | null
+  if (e?.code === '22023' && e.message) return `${e.message}.`
+  if (e?.code === 'P0002') return 'No encontramos esa tarea o ya no tienes acceso.'
+  if (e?.code === '42501') return 'No tienes permiso para hacer este cambio.'
+  return 'No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.'
+}
+
+/** Para una frase: «hoy», «mañana», «ayer» o «el 14 dic». */
+export function onDayPhrase(date: string, today: string): string {
+  const d = dueLabel(date, null, today)
+  return ['Hoy', 'Mañana', 'Ayer'].includes(d) ? d.toLowerCase() : `el ${d}`
+}

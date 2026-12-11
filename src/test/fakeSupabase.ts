@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -606,9 +606,142 @@ const signedNotes = (patientId: unknown) =>
       addenda: fakeDb.evolution_note_addenda.filter((d) => d.note_id === n.id).map((d) => ({ body: d.body, author: labelOf(d.author_member), created_at: d.created_at })),
     }))
 
+// ── Tareas (0039, M8-A): mismas reglas y límites que la base ──
+const MGMT = ['owner', 'admin', 'reception']
+const taskErr = (code: string, message: string) => Promise.resolve({ data: null, error: { code, message } })
+const taskMe = (tenant: unknown) => fakeDb.memberships.find((m) => m.tenant_id === tenant && m.user_id === current?.user.id && m.status === 'active')
+const memberSees = (tenant: unknown, mid: unknown, patient: unknown, lead: unknown, quote: unknown) => {
+  const m = fakeDb.memberships.find((x) => x.id === mid && x.tenant_id === tenant && x.status === 'active')
+  if (!m) return false
+  const role = String(m.role)
+  if (lead && !MGMT.includes(role)) return false
+  if (quote && role === 'doctor_intern') return false
+  if (patient && !MGMT.includes(role) && fakeDb.patients.find((p) => p.id === patient)?.primary_doctor_id !== m.id) return false
+  return true
+}
+const taskVisible = (t: Row) => {
+  const me = taskMe(t.tenant_id)
+  if (!me) return false
+  if (MGMT.includes(String(me.role))) return true
+  if (t.lead_id) return false
+  if (t.patient_id && fakeDb.patients.find((p) => p.id === t.patient_id)?.primary_doctor_id !== me.id) return false
+  return t.assigned_to === me.id || t.created_by === current?.user.id
+}
+const taskOut = (t: Row, meId: unknown) => ({
+  id: t.id, title: t.title, note: t.note ?? null, due_date: t.due_date, due_time: t.due_time ? String(t.due_time).slice(0, 5) : null, assigned_to: t.assigned_to,
+  status: t.status, status_note: t.status_note ?? null, origin: t.origin, done_at: t.done_at ?? null, created_at: t.created_at,
+  mine: t.assigned_to === meId, is_new: t.assigned_to === meId && !t.seen_at, created_by_me: t.created_by === current?.user.id,
+  patient_id: t.patient_id ?? null, patient_name: fakeDb.patients.find((p) => p.id === t.patient_id)?.full_name ?? null,
+  lead_id: t.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t.lead_id)?.full_name ?? null,
+  quote_id: t.quote_id ?? null, quote_folio: fakeDb.quotes.find((q) => q.id === t.quote_id)?.folio ?? null,
+})
+/** Como el trigger quotes_close_tasks: al aceptarse o perderse, sus tareas abiertas se cierran. */
+function closeQuoteTasks(quoteId: unknown, status: unknown) {
+  if (!['aceptado', 'en_tratamiento', 'terminado', 'perdido'].includes(String(status))) return
+  for (const t of fakeDb.tasks.filter((x) => x.quote_id === quoteId && x.status === 'pendiente')) {
+    Object.assign(t, { status: 'hecha', done_at: '2026-11-18T13:05:00Z', status_note: status === 'perdido' ? 'Presupuesto perdido' : 'Presupuesto aceptado' })
+  }
+}
+const taskCmp = (pending: boolean) => (a: Row, b: Row) =>
+  pending
+    ? String(a.due_date).localeCompare(String(b.due_date)) || (a.due_time ? (b.due_time ? String(a.due_time).localeCompare(String(b.due_time)) : -1) : b.due_time ? 1 : 0)
+    : String(b.updated_at).localeCompare(String(a.updated_at))
+
+function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  const today = todayIn(DEFAULT_TZ)
+  if (fn === 'create_task') {
+    const me = taskMe(args.p_tenant)
+    if (!me) return taskErr('42501', 'No tienes permiso para crear tareas')
+    const title = String(args.p_title ?? '').trim()
+    if (title.length < 1 || title.length > 160) return taskErr('22023', 'Escribe la tarea (hasta 160 caracteres)')
+    if (!args.p_due_date) return taskErr('22023', 'Elige la fecha')
+    if (String(args.p_note ?? '').length > 1000) return taskErr('22023', 'La nota es muy larga')
+    if (args.p_lead && (args.p_patient || args.p_quote)) return taskErr('22023', 'Una tarea va ligada a un lead o a un paciente, no a los dos')
+    let patient: unknown = args.p_patient ?? null
+    if (args.p_quote) {
+      const q = fakeDb.quotes.find((x) => x.id === args.p_quote)
+      if (!q || me.role === 'doctor_intern') return taskErr('P0002', 'Presupuesto no encontrado')
+      if (patient && patient !== q.patient_id) return taskErr('22023', 'El presupuesto es de otro paciente')
+      patient = q.patient_id
+    }
+    if (args.p_lead && !MGMT.includes(String(me.role))) return taskErr('P0002', 'Lead no encontrado')
+    const assigned = args.p_assigned_to ?? me.id
+    if (!memberSees(args.p_tenant, assigned, patient, args.p_lead, args.p_quote)) return taskErr('22023', 'Esa persona no puede recibir esta tarea')
+    const row: Row = {
+      id: `task-${fakeDb.tasks.length + 1}`, tenant_id: args.p_tenant, title, note: String(args.p_note ?? '').trim() || null, due_date: args.p_due_date,
+      due_time: args.p_due_time ?? null, assigned_to: assigned, patient_id: patient, lead_id: args.p_lead ?? null, quote_id: args.p_quote ?? null,
+      status: 'pendiente', status_note: null, origin: 'manual', seen_at: assigned === me.id ? '2026-11-18T12:00:00Z' : null, done_at: null, done_by: null,
+      created_by: current?.user.id ?? null, created_at: '2026-11-18T12:00:00Z', updated_at: '2026-11-18T12:00:00Z',
+    }
+    fakeDb.tasks.push(row)
+    return Promise.resolve({ data: structuredClone(row), error: null })
+  }
+  if (fn === 'update_task' || fn === 'set_task_status') {
+    const t = fakeDb.tasks.find((x) => x.id === args.p_task)
+    if (!t || !taskVisible(t)) return taskErr('P0002', 'Tarea no encontrada')
+    const me = taskMe(t.tenant_id)
+    if (fn === 'update_task') {
+      if (t.status !== 'pendiente') return taskErr('22023', 'Solo se edita una tarea pendiente')
+      if (args.p_title !== undefined && (String(args.p_title).trim().length < 1 || String(args.p_title).trim().length > 160)) return taskErr('22023', 'Escribe la tarea (hasta 160 caracteres)')
+      if (String(args.p_note ?? '').length > 1000) return taskErr('22023', 'La nota es muy larga')
+      const assigned = args.p_assigned_to ?? t.assigned_to
+      if (assigned !== t.assigned_to && !memberSees(t.tenant_id, assigned, t.patient_id, t.lead_id, t.quote_id)) return taskErr('22023', 'Esa persona no puede recibir esta tarea')
+      if (args.p_title !== undefined) t.title = String(args.p_title).trim()
+      if (args.p_due_date !== undefined) t.due_date = args.p_due_date
+      if (args.p_due_time !== undefined) t.due_time = String(args.p_due_time).trim() || null
+      if (args.p_note !== undefined) t.note = String(args.p_note).trim() || null
+      if (assigned !== t.assigned_to) t.seen_at = assigned === me?.id ? '2026-11-18T13:00:00Z' : null
+      t.assigned_to = assigned
+    } else {
+      const from = t.status
+      const to = args.p_status
+      if (to !== from) {
+        if (!((from === 'pendiente' && (to === 'hecha' || to === 'anulada')) || (from === 'hecha' && to === 'pendiente'))) return taskErr('22023', 'Ese cambio no es posible')
+        if (to === 'anulada' && !String(args.p_reason ?? '').trim()) return taskErr('22023', 'Escribe por qué la anulas')
+        Object.assign(t, { status: to, status_note: to === 'anulada' ? String(args.p_reason).trim() : null, done_at: to === 'hecha' ? '2026-11-18T13:00:00Z' : null })
+      }
+    }
+    t.updated_at = '2026-11-18T13:00:00Z'
+    return Promise.resolve({ data: structuredClone(t), error: null })
+  }
+  if (fn === 'list_tasks' || fn === 'task_bell' || fn === 'mark_tasks_seen') {
+    const me = taskMe(args.p_tenant)
+    if (!me) return taskErr('42501', 'Sin acceso')
+    if (fn === 'mark_tasks_seen') {
+      const fresh = fakeDb.tasks.filter((t) => t.tenant_id === args.p_tenant && t.assigned_to === me.id && !t.seen_at)
+      for (const t of fresh) t.seen_at = '2026-11-18T13:00:00Z'
+      return Promise.resolve({ data: fresh.length, error: null })
+    }
+    if (fn === 'task_bell') {
+      const reason = (t: Row) => (!t.seen_at ? 'new' : String(t.due_date) < today ? 'overdue' : 'today')
+      const rank = { new: 0, overdue: 1, today: 2 }
+      const mine = fakeDb.tasks
+        .filter((t) => t.tenant_id === args.p_tenant && t.assigned_to === me.id && t.status === 'pendiente' && (!t.seen_at || String(t.due_date) <= today) && taskVisible(t))
+        .sort((a, b) => rank[reason(a)] - rank[reason(b)] || taskCmp(true)(a, b))
+      return Promise.resolve({
+        data: { count: mine.length, new: mine.filter((t) => reason(t) === 'new').length, items: mine.slice(0, 20).map((t) => ({ ...taskOut(t, me.id), reason: reason(t) })) },
+        error: null,
+      })
+    }
+    if (!['mine', 'all'].includes(String(args.p_scope ?? 'mine'))) return taskErr('22023', 'Filtro no válido')
+    const status = args.p_status ?? 'pendiente'
+    const limit = Math.min(Math.max(Number(args.p_limit ?? 50), 1), 100)
+    const offset = Math.max(Number(args.p_offset ?? 0), 0)
+    const rows = fakeDb.tasks
+      .filter((t) => t.tenant_id === args.p_tenant && t.status === status && ((args.p_scope ?? 'mine') === 'all' || t.assigned_to === me.id)
+        && (!args.p_until || String(t.due_date) <= String(args.p_until)) && (!args.p_patient || t.patient_id === args.p_patient)
+        && (!args.p_quote || t.quote_id === args.p_quote) && taskVisible(t))
+      .sort(taskCmp(status === 'pendiente'))
+    return Promise.resolve({ data: { total: rows.length, items: rows.slice(offset, offset + limit).map((t) => taskOut(t, me.id)) }, error: null })
+  }
+  return null
+}
+
 function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   const override = rpcOverrides[fn]
   if (override) return override(args)
+  const task = taskRpc(fn, args)
+  if (task) return task
   const commission = commissionRpc(fn, args)
   if (commission) return commission
   if (fn === 'am_i_platform_admin') return Promise.resolve({ data: false, error: null })
@@ -637,6 +770,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
         allocate(row, q, Number(row.amount), 'pago', row.paid_at)
         if (q.status === 'presentado' || q.status === 'en_duda') {
           q.status = 'aceptado'
+          closeQuoteTasks(q.id, 'aceptado')
           applyCredit(q.patient_id)
         }
       } else applyCredit(row.patient_id)
@@ -737,6 +871,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       }
       q.status = args.p_status
       q.lost_reason = args.p_status === 'perdido' ? args.p_reason : null
+      if (['borrador', 'presentado', 'en_duda'].includes(before)) closeQuoteTasks(q.id, args.p_status)
       // 0024: al aceptarse (o pasar a tratamiento) se le aplica el saldo a favor.
       if (['aceptado', 'en_tratamiento'].includes(String(args.p_status)) && !WON.includes(before)) applyCredit(q.patient_id)
       if (args.p_status === 'presentado') q.sent_at ??= '2026-11-18T12:45:00Z'

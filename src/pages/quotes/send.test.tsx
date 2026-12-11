@@ -60,7 +60,27 @@ describe('M4-B · enviar presupuesto', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir en WhatsApp y enviar' }))
     expect(nav.share).toHaveBeenCalledWith({ files: [expect.objectContaining({ name: 'Presupuesto P-0142 Laura Mendez Prueba.pdf', type: 'application/pdf' })], text: expect.stringContaining('12 mensualidades de $2,750') })
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_quote_status', { p_quote: 'q-1', p_status: 'presentado' })
-    expect(await screen.findByText('Listo. Marcamos el presupuesto como presentado.')).toBeInTheDocument()
+    expect(await screen.findByText(/Listo\. Marcamos el presupuesto como presentado\. Te lo recordamos el .+ si no responde\./)).toBeInTheDocument()
+  })
+
+  it('«Recordarme si no responde» crea la tarea a 3 días; sin marcar, no', async () => {
+    nav.canShare = vi.fn(() => true)
+    nav.share = vi.fn(() => Promise.resolve())
+    seed({ status: 'presentado' })
+    const user = userEvent.setup()
+    await renderApp('/presupuestos/q-1/enviar')
+    const remind = await screen.findByRole('checkbox', { name: /Recordarme si no responde/ })
+    expect(remind).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Abrir en WhatsApp y enviar' }))
+    await screen.findByText(/Te lo recordamos el .+ si no responde\./)
+    expect(fakeDb.tasks).toHaveLength(1)
+    expect(fakeDb.tasks[0]).toMatchObject({ title: 'Dar seguimiento al presupuesto P-0142', quote_id: 'q-1', patient_id: 'p-1', assigned_to: DOCTOR })
+    // Ya hay un recordatorio: lo avisa y queda sin marcar, así no se duplica.
+    expect(await screen.findByText(/Ya tienes un recordatorio para el/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Recordarme si no responde/ })).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Abrir en WhatsApp y enviar' }))
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_quote_followup', { p_quote: 'q-1' }))
+    expect(fakeDb.tasks).toHaveLength(1)
   })
 
   it('si cancela el menú de compartir no cambia la etapa', async () => {

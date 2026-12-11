@@ -554,6 +554,11 @@ function PdfActions({ quote, items }: { quote: QuoteCard; items: QuoteItemWithPl
       <Link to={`/presupuestos/${quote.id}/enviar`} className={buttonClasses('primary', 'sm')}>
         Enviar por WhatsApp
       </Link>
+      {['borrador', 'presentado', 'en_duda'].includes(quote.status) && (
+        <Link to={`/seguimientos/nueva?presupuesto=${quote.id}`} className={buttonClasses('secondary', 'sm')}>
+          Crear tarea de seguimiento
+        </Link>
+      )}
     </>
   )
 }

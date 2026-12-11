@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0038 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (M8-A, 0039 sin aplicar): tabla tasks, enum task_status y sus RPC escritos a mano.
 export type Json =
   | string
   | number
@@ -2432,6 +2433,73 @@ export type Database = {
         }
         Relationships: []
       }
+      // ⚠️ PROVISIONAL (0039)
+      tasks: {
+        Row: {
+          assigned_to: string
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_date: string
+          due_time: string | null
+          id: string
+          lead_id: string | null
+          note: string | null
+          origin: string
+          patient_id: string | null
+          quote_id: string | null
+          seen_at: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          status_note: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_date?: string
+          due_time?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          origin?: string
+          patient_id?: string | null
+          quote_id?: string | null
+          seen_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          status_note?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_date?: string
+          due_time?: string | null
+          id?: string
+          lead_id?: string | null
+          note?: string | null
+          origin?: string
+          patient_id?: string | null
+          quote_id?: string | null
+          seen_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          status_note?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       treatments: {
         Row: {
           category: string
@@ -3014,6 +3082,55 @@ export type Database = {
           id: string
           phone_e164: string
         }[]
+      }
+      // ⚠️ PROVISIONAL (0039)
+      create_task: {
+        Args: {
+          p_assigned_to?: string
+          p_due_date: string
+          p_due_time?: string
+          p_lead?: string
+          p_note?: string
+          p_patient?: string
+          p_quote?: string
+          p_tenant: string
+          p_title: string
+        }
+        Returns: Database["public"]["Tables"]["tasks"]["Row"]
+      }
+      list_tasks: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_patient?: string
+          p_quote?: string
+          p_scope?: string
+          p_status?: Database["public"]["Enums"]["task_status"]
+          p_tenant: string
+          p_until?: string
+        }
+        Returns: Json
+      }
+      mark_tasks_seen: { Args: { p_tenant: string }; Returns: number }
+      set_task_status: {
+        Args: {
+          p_reason?: string
+          p_status: Database["public"]["Enums"]["task_status"]
+          p_task: string
+        }
+        Returns: Database["public"]["Tables"]["tasks"]["Row"]
+      }
+      task_bell: { Args: { p_tenant: string }; Returns: Json }
+      update_task: {
+        Args: {
+          p_assigned_to?: string
+          p_due_date?: string
+          p_due_time?: string
+          p_note?: string
+          p_task: string
+          p_title?: string
+        }
+        Returns: Database["public"]["Tables"]["tasks"]["Row"]
       }
       lead_stats: { Args: { p_since: string; p_tenant: string }; Returns: Json }
       list_appointments: {
@@ -4104,6 +4221,7 @@ export type Database = {
         | "en_tratamiento"
         | "terminado"
         | "perdido"
+      task_status: "pendiente" | "hecha" | "anulada"
       tenant_kind: "independent" | "clinic"
       tenant_role:
         | "owner"
@@ -4298,6 +4416,7 @@ export const Constants = {
         "terminado",
         "perdido",
       ],
+      task_status: ["pendiente", "hecha", "anulada"],
       tenant_kind: ["independent", "clinic"],
       tenant_role: [
         "owner",

@@ -257,6 +257,11 @@ function StatusActions({ lead, onRun }: { lead: Lead; onRun: Run }) {
             Convertir en paciente
           </Link>
         )}
+        {lead.status !== 'perdido' && (
+          <Link to={`/seguimientos/nueva?lead=${lead.id}`} className={buttonClasses('secondary')}>
+            Crear tarea
+          </Link>
+        )}
         {lead.status === 'perdido' && (
           <Button variant="secondary" onClick={() => void move('contactado', 'Reabrimos el lead.')}>
             Reabrir

@@ -1,4 +1,5 @@
 import { useId, type FormEvent } from 'react'
+import { TaskBell } from '@/components/tasks/TaskBell'
 import { Icon } from '@/components/ui/Icon'
 import { useClinic } from '@/lib/clinic-context'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -71,18 +72,6 @@ function MenuButton({ onClick, open }: { onClick: () => void; open: boolean }) {
   )
 }
 
-function NotificationsButton() {
-  return (
-    <button
-      type="button"
-      aria-label="Notificaciones"
-      className="flex h-10 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-surface-raised text-ink hover:bg-lavender"
-    >
-      <Icon name="notificaciones" />
-    </button>
-  )
-}
-
 /** Barra superior. Réplica de `Barra.dc.html` (escritorio) y del encabezado de `Movil-MiDia.dc.html` (móvil). */
 export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => void; menuOpen?: boolean }) {
   const clinic = useClinic()
@@ -101,7 +90,7 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
         <div className="grow" />
         <ClinicSwitcher />
         <BranchSelect />
-        <NotificationsButton />
+        <TaskBell />
         <div data-tour="nuevo" className="hidden lg:block">
           <NewMenu variant="button" />
         </div>
@@ -116,7 +105,7 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
             <span className="truncate font-display text-ui font-bold">{clinic.displayName}</span>
             <span className="truncate text-label font-normal text-ink-muted">{branchName}</span>
           </div>
-          <NotificationsButton />
+          <TaskBell />
         </div>
         <SearchField />
       </div>
