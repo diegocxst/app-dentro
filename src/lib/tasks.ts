@@ -76,7 +76,18 @@ export function linkPath(t: Pick<TaskItem, 'patient_id' | 'lead_id' | 'quote_id'
   return null
 }
 
-export type TaskDraft = { title: string; dueDate: string; dueTime: string; note: string; assignedTo: string }
+export type TaskDraft = { title: string; dueDate: string; dueTime: string; note: string; assignedTo: string; /** Minutos antes ('' = sin recordatorio). */ remind?: string }
+
+/** Recordatorio previo (0041): solo para tareas con hora. */
+export const REMINDER_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: '', label: 'Sin recordatorio' },
+  { value: '0', label: 'A la hora de la tarea' },
+  { value: '10', label: '10 minutos antes' },
+  { value: '30', label: '30 minutos antes' },
+  { value: '60', label: '1 hora antes' },
+  { value: '120', label: '2 horas antes' },
+  { value: '1440', label: '1 día antes' },
+]
 
 /** Errores del formulario (mismos límites que la base). */
 export function validateTask(d: TaskDraft): Partial<Record<keyof TaskDraft, string>> {

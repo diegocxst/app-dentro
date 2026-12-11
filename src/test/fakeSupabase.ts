@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
-import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
+import { DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
@@ -660,6 +660,19 @@ const taskCmp = (pending: boolean) => (a: Row, b: Row) =>
 
 function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   const today = todayIn(DEFAULT_TZ)
+  if (fn === 'set_task_reminder') {
+    const t = fakeDb.tasks.find((x) => x.id === args.p_task)
+    if (!t || !taskVisible(t)) return taskErr('P0002', 'Tarea no encontrada')
+    const min = args.p_minutes ?? null
+    if (t.status !== 'pendiente') return taskErr('22023', 'Solo se edita una tarea pendiente')
+    if (min !== null && ![0, 10, 30, 60, 120, 1440].includes(Number(min))) return taskErr('22023', 'Ese recordatorio no es válido')
+    if (min !== null && !t.due_time) return taskErr('22023', 'Ponle hora a la tarea para recordarte antes')
+    if (min !== (t.remind_minutes ?? null)) {
+      t.remind_minutes = min
+      fakeDb.notifications = fakeDb.notifications.filter((n) => !(n.task_id === t.id && n.kind === 'task_reminder' && !n.opened_at))
+    }
+    return Promise.resolve({ data: structuredClone(t), error: null })
+  }
   if (fn === 'delete_task') {
     const t = fakeDb.tasks.find((x) => x.id === args.p_task)
     if (!t || !taskVisible(t)) return taskErr('P0002', 'Tarea no encontrada')
@@ -696,6 +709,13 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente' && String(x.due_date) <= today)) {
       const kind = t.due_date === today ? 'task_due' : 'task_overdue'
       if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n.task_id === t.id && n.ref_date === t.due_date)) notify(t.tenant_id, me.id, kind, { task_id: t.id, ref_date: t.due_date })
+    }
+    // Recordatorio previo (0041): fecha y hora de la clínica − minutos elegidos.
+    for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente' && x.due_time && x.remind_minutes != null)) {
+      const at = new Date(zonedToUtc(String(t.due_date), String(t.due_time).slice(0, 5), DEFAULT_TZ)).getTime() - Number(t.remind_minutes) * 60000
+      if (at <= now && !fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'task_reminder' && n.task_id === t.id && n.ref_date === t.due_date)) {
+        notify(t.tenant_id, me.id, 'task_reminder', { task_id: t.id, ref_date: t.due_date })
+      }
     }
     if (me.role !== 'doctor_intern') {
       for (const q of fakeDb.quotes.filter((x) => x.tenant_id === args.p_tenant && x.created_by === me.user_id && ['presentado', 'en_duda'].includes(String(x.status)))) {
@@ -774,6 +794,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       if (args.p_title !== undefined) t.title = String(args.p_title).trim()
       if (args.p_due_date !== undefined) t.due_date = args.p_due_date
       if (args.p_due_time !== undefined) t.due_time = String(args.p_due_time).trim() || null
+      if (!t.due_time) t.remind_minutes = null
       if (args.p_note !== undefined) t.note = String(args.p_note).trim() || null
       if (assigned !== t.assigned_to) {
         t.seen_at = assigned === me?.id ? '2026-11-18T13:00:00Z' : null

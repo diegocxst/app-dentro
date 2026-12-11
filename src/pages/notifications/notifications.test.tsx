@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { addDays, DEFAULT_TZ, todayIn } from '@/lib/agenda'
+import { addDays, DEFAULT_TZ, todayIn, zonedParts } from '@/lib/agenda'
 import { ago, describe as describeNotice, type NotificationItem } from '@/lib/notifications'
 import { quoteTaskDraft } from '@/lib/tasks'
 import { fakeDb, fakeSupabase, fakeUser, TENANT_ID } from '@/test/fakeSupabase'
@@ -179,5 +179,58 @@ describe('M8-A · ajustes de tareas', () => {
     const quotes = await screen.findByRole('list', { name: 'Presupuestos recientes' })
     expect(within(quotes).getByText('Ortodoncia · $24,000')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Crear tarea' })).toHaveAttribute('href', '/seguimientos/nueva?paciente=p-1')
+  })
+})
+
+describe('M8-A · recordatorio previo y menú', () => {
+  it('el recordatorio pide hora; al crear la tarea se guarda', async () => {
+    seed()
+    const user = userEvent.setup()
+    await renderApp('/seguimientos/nueva')
+    const remind = await screen.findByLabelText('Recordatorio')
+    expect(remind).toBeDisabled()
+    expect(screen.getByText('Ponle hora a la tarea para recordarte antes.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Tarea'), 'Llamar a Laura')
+    await user.type(screen.getByLabelText('Hora (opcional)'), '17:30')
+    expect(remind).toBeEnabled()
+    await user.selectOptions(remind, '30 minutos antes')
+    await user.click(screen.getByRole('button', { name: 'Crear tarea' }))
+    expect(await screen.findByText('Creamos la tarea.')).toBeInTheDocument()
+    expect(fakeDb.tasks[0]).toMatchObject({ title: 'Llamar a Laura', remind_minutes: 30 })
+  })
+
+  it('al quitar la hora se quita el recordatorio', async () => {
+    seed()
+    task({ title: 'Con recordatorio', due_time: '17:30:00', remind_minutes: 60 })
+    const user = userEvent.setup()
+    await renderApp('/seguimientos/t-1')
+    const remind = await screen.findByLabelText('Recordatorio')
+    expect(remind).toHaveValue('60')
+    await user.clear(screen.getByLabelText('Hora (opcional)'))
+    expect(remind).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Guardamos la tarea.')).toBeInTheDocument()
+    expect(fakeDb.tasks[0]).toMatchObject({ due_time: null, remind_minutes: null })
+  })
+
+  it('llega a la campana cuando falta el tiempo elegido', async () => {
+    seed()
+    const soon = zonedParts(new Date(Date.now() + 20 * 60000), DEFAULT_TZ)
+    task({ title: 'Llamada en 20 minutos', due_date: soon.date, due_time: `${soon.time}:00`, remind_minutes: 30 })
+    task({ title: 'Recordar 10 antes', due_date: soon.date, due_time: `${soon.time}:00`, remind_minutes: 10 })
+    const user = userEvent.setup()
+    await renderApp('/seguimientos')
+    const [bell] = await screen.findAllByRole('button', { name: /Notificaciones: \d+ sin abrir/ })
+    await user.click(bell!)
+    const panel = await screen.findByRole('dialog', { name: 'Notificaciones' })
+    const reminder = within(panel).getAllByRole('link').filter((l) => l.textContent?.startsWith('Recordatorio'))
+    expect(reminder).toHaveLength(1)
+    expect(reminder[0]).toHaveTextContent('Llamada en 20 minutos')
+  })
+
+  it('Notificaciones está en el menú', async () => {
+    await renderApp('/')
+    const links = await screen.findAllByRole('link', { name: 'Notificaciones' })
+    expect(links[0]).toHaveAttribute('href', '/notificaciones')
   })
 })

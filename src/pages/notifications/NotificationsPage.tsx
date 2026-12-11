@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listNotifications, openNotifications } from '@/data/notifications'
 import { type NotificationItem, type NotificationPage } from '@/lib/notifications'
+import { sectionById } from '@/app/navigation'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -73,7 +74,7 @@ export function NotificationsPage() {
       ) : !data ? (
         <Skeleton className="h-40" />
       ) : data.items.length === 0 ? (
-        <EmptyState icon="notificaciones" title="No tienes notificaciones" description="Aquí verás las tareas que te asignen, las de hoy, las vencidas y los presupuestos sin respuesta." />
+        <EmptyState icon="notificaciones" title={sectionById('notificaciones').empty.title} description={sectionById('notificaciones').empty.description} />
       ) : (
         <Card className="flex flex-col gap-3 p-2 sm:p-3">
           <p className="m-0 px-2 text-caption text-ink-muted">

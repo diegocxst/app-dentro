@@ -1,4 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
+// ⚠️ PROVISIONAL: tasks.remind_minutes y set_task_reminder (0041) escritos a mano hasta aplicar la migración.
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0040 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
@@ -2434,6 +2435,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          remind_minutes: number | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -2456,6 +2458,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          remind_minutes?: number | null
           assigned_to: string
           created_at?: string
           created_by?: string | null
@@ -2477,6 +2480,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          remind_minutes?: number | null
           assigned_to?: string
           created_at?: string
           created_by?: string | null
@@ -3921,6 +3925,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_task_reminder: {
+        Args: { p_minutes?: number; p_task: string }
+        Returns: Database["public"]["Tables"]["tasks"]["Row"]
       }
       set_task_status: {
         Args: {

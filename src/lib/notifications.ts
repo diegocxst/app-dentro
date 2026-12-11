@@ -3,7 +3,7 @@ import { dueLabel } from './tasks'
 
 /** Reglas puras de las notificaciones (M8-A). */
 
-export type NotificationKind = 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'quote_no_reply' | 'event'
+export type NotificationKind = 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
 export type NotificationScope = 'recent' | 'all'
 
 /** Una notificación (lo que devuelve `list_notifications`). */
@@ -38,6 +38,7 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   task_due: 'Tarea para hoy',
   task_overdue: 'Tarea vencida',
   task_closed: 'Tarea terminada',
+  task_reminder: 'Recordatorio',
   quote_no_reply: 'Presupuesto sin respuesta',
   event: 'Evento en el calendario',
 }

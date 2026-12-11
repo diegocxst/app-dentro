@@ -10,12 +10,12 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { openNotifications } from '@/data/notifications'
-import { createTask, deleteTask, getTask, setTaskStatus, taskLinkInfo, updateTask, type Task } from '@/data/tasks'
+import { createTask, deleteTask, getTask, setTaskReminder, setTaskStatus, taskLinkInfo, updateTask, type Task } from '@/data/tasks'
 import { fetchTeam, type TeamMember } from '@/data/team'
 import { useClinicToday } from '@/hooks/useClinicToday'
 import { ROLE_LABEL } from '@/lib/roles'
 import { canReceive } from '@/lib/taskAssignees'
-import { linkLabel, linkPath, NOTE_MAX, quoteTaskDraft, taskErrorMessage, TITLE_MAX, validateTask, type TaskDraft } from '@/lib/tasks'
+import { linkLabel, linkPath, NOTE_MAX, quoteTaskDraft, REMINDER_OPTIONS, taskErrorMessage, TITLE_MAX, validateTask, type TaskDraft } from '@/lib/tasks'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -101,6 +101,7 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
       dueTime: task?.due_time ? task.due_time.slice(0, 5) : '',
       note: task?.note ?? fromQuote?.note ?? '',
       assignedTo: task?.assigned_to ?? active?.id ?? '',
+      remind: task?.remind_minutes != null ? String(task.remind_minutes) : '',
     }
   })
   const [errors, setErrors] = useState<Partial<Record<keyof TaskDraft, string>>>({})
@@ -109,7 +110,9 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
   const [voiding, setVoiding] = useState(false)
   const [reason, setReason] = useState('')
   const [deleting, setDeleting] = useState(false)
-  const set = (k: keyof TaskDraft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }))
+  // Sin hora no hay recordatorio: al quitar la hora se quita también.
+  const set = (k: keyof TaskDraft) => (v: string) => setDraft((d) => ({ ...d, [k]: v, ...(k === 'dueTime' && !v ? { remind: '' } : {}) }))
+  const remindValue = (r: string | undefined) => (r ? Number(r) : null)
 
   const options = team
     .filter((m) => m.hasAccess && (m.id === draft.assignedTo || canReceive(m, link)))
@@ -136,9 +139,10 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
           note: draft.note,
           ...(draft.assignedTo !== task.assigned_to ? { assignedTo: draft.assignedTo } : {}),
         })
+        if (draft.dueTime && remindValue(draft.remind) !== task.remind_minutes) await setTaskReminder(task.id, remindValue(draft.remind))
         done(draft.assignedTo !== task.assigned_to && delegated ? `Guardamos la tarea y le avisamos a ${name}.` : 'Guardamos la tarea.')
       } else {
-        await createTask({
+        const created = await createTask({
           tenantId: active?.tenant_id ?? '',
           title: draft.title,
           dueDate: draft.dueDate,
@@ -148,6 +152,7 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
           ...(link.quote_id ? { quoteId: link.quote_id } : link.patient_id ? { patientId: link.patient_id } : {}),
           ...(link.lead_id ? { leadId: link.lead_id } : {}),
         })
+        if (draft.dueTime && draft.remind) await setTaskReminder(created.id, remindValue(draft.remind))
         done(delegated && name ? `Creamos la tarea y le avisamos a ${name}.` : 'Creamos la tarea.')
       }
     } catch (err) {
@@ -238,6 +243,14 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
               disabled={!editable}
             />
           </div>
+          <Select
+            label="Recordatorio"
+            hint={draft.dueTime ? 'Le llega a la campana de quien tenga la tarea, en el momento que elijas.' : 'Ponle hora a la tarea para recordarte antes.'}
+            options={[...REMINDER_OPTIONS]}
+            value={draft.dueTime ? (draft.remind ?? '') : ''}
+            onChange={(e) => set('remind')(e.target.value)}
+            disabled={!editable || !draft.dueTime}
+          />
           <Select
             label="Responsable"
             hint="Si se la asignas a otra persona, le llega a su campana."

@@ -17,9 +17,9 @@ const menuLinks = async () => {
 describe('Ajustes-D · reglas de acceso', () => {
   it('cada rol ve su menú', () => {
     expect(menuFor('owner').map((s) => s.label)).toContain('Crece tu clínica')
-    expect(menuFor('doctor').map((s) => s.label)).toEqual(['Inicio', 'Agenda', 'Pacientes', 'Presupuestos', 'Cobros', 'Seguimientos', 'Tu equipo', 'Configuración'])
+    expect(menuFor('doctor').map((s) => s.label)).toEqual(['Inicio', 'Agenda', 'Pacientes', 'Presupuestos', 'Cobros', 'Seguimientos', 'Notificaciones', 'Tu equipo', 'Configuración'])
     expect(menuFor('doctor_collab').find((s) => s.label === 'Tu equipo')?.path).toBe('/equipo')
-    expect(menuFor('reception').map((s) => s.id)).toEqual(['inicio', 'agenda', 'leads', 'pacientes', 'presupuestos', 'cobros', 'seguimientos', 'doctores', 'configuracion'])
+    expect(menuFor('reception').map((s) => s.id)).toEqual(['inicio', 'agenda', 'leads', 'pacientes', 'presupuestos', 'cobros', 'seguimientos', 'notificaciones', 'doctores', 'configuracion'])
     expect(mobileTabsFor('doctor')).toEqual(['inicio', 'agenda', 'pacientes', 'presupuestos'])
     expect(mobileTabsFor('reception')).toEqual(['inicio', 'agenda', 'pacientes', 'leads'])
     expect(canSeeSection(undefined, 'inicio')).toBe(false)

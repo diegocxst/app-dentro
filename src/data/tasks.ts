@@ -77,6 +77,13 @@ export async function setTaskStatus(id: string, status: TaskStatus, reason?: str
   if (error) throw error
 }
 
+/** Recordatorio previo en minutos (null lo quita). Requiere que la tarea tenga hora. */
+export async function setTaskReminder(id: string, minutes: number | null): Promise<void> {
+  // El generador de tipos marca p_minutes como number aunque acepta NULL.
+  const { error } = await supabase.rpc('set_task_reminder', { p_task: id, p_minutes: minutes as number })
+  if (error) throw error
+}
+
 /** Elimina para siempre una tarea anulada (con sus avisos). */
 export async function deleteTask(id: string): Promise<void> {
   const { error } = await supabase.rpc('delete_task', { p_task: id })

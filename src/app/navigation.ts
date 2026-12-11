@@ -8,6 +8,7 @@ export type SectionId =
   | 'presupuestos'
   | 'cobros'
   | 'seguimientos'
+  | 'notificaciones'
   | 'doctores'
   | 'crece'
   | 'configuracion'
@@ -21,7 +22,7 @@ export type Section = {
   empty: { title: string; description: string }
 }
 
-/** Las 10 secciones del menú, en el orden del mockup `Menu.dc.html`. */
+/** Las 11 secciones del menú, en el orden del mockup `Menu.dc.html`. */
 export const SECTIONS: readonly Section[] = [
   {
     id: 'inicio',
@@ -91,6 +92,16 @@ export const SECTIONS: readonly Section[] = [
     empty: {
       title: 'No tienes seguimientos pendientes',
       description: 'Aquí aparecerán las tareas para que ningún presupuesto se pierda y ningún paciente se olvide.',
+    },
+  },
+  {
+    id: 'notificaciones',
+    label: 'Notificaciones',
+    path: '/notificaciones',
+    icon: 'notificaciones',
+    empty: {
+      title: 'No tienes notificaciones',
+      description: 'Aquí verás las tareas que te asignen, las de hoy, las vencidas, tus recordatorios y los presupuestos sin respuesta.',
     },
   },
   {

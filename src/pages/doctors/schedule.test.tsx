@@ -39,7 +39,7 @@ describe('M6-B2a · reglas de horario y pasante', () => {
     expect(canSeeSection('doctor_intern', 'presupuestos')).toBe(false)
     expect(canSeeSection('doctor_intern', 'cobros')).toBe(false)
     expect(canSeeCommissions('doctor_intern')).toBe(false)
-    expect(menuFor('doctor_intern').map((s) => s.label)).toEqual(['Inicio', 'Agenda', 'Pacientes', 'Seguimientos', 'Tu equipo', 'Configuración'])
+    expect(menuFor('doctor_intern').map((s) => s.label)).toEqual(['Inicio', 'Agenda', 'Pacientes', 'Seguimientos', 'Notificaciones', 'Tu equipo', 'Configuración'])
     expect(mobileTabsFor('doctor_intern')).toEqual(['inicio', 'agenda', 'pacientes', 'seguimientos'])
   })
 })

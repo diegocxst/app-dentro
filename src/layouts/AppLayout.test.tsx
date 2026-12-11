@@ -99,7 +99,7 @@ describe('navegación', () => {
   it('cada sección tiene su página vacía con estado explicativo', async () => {
     // Inicio muestra la guía de primer uso (ver pages/home.test.tsx).
     // Las demás secciones (Configuración, Pacientes, Agenda, Leads, Presupuestos, Cobros, Doctores, Seguimientos) ya tienen contenido propio.
-    for (const s of SECTIONS.filter((x) => !['inicio', 'configuracion', 'pacientes', 'agenda', 'leads', 'presupuestos', 'cobros', 'doctores', 'seguimientos'].includes(x.id))) {
+    for (const s of SECTIONS.filter((x) => !['inicio', 'configuracion', 'pacientes', 'agenda', 'leads', 'presupuestos', 'cobros', 'doctores', 'seguimientos', 'notificaciones'].includes(x.id))) {
       const { unmount } = await renderApp(s.path)
       expect(screen.getByRole('heading', { level: 1, name: s.label })).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 2, name: s.empty.title })).toBeInTheDocument()

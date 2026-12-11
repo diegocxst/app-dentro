@@ -3,8 +3,14 @@ import { listNotifications, openNotifications } from '@/data/notifications'
 import type { NotificationItem, NotificationPage } from '@/lib/notifications'
 import { useWorkspace } from '@/workspace/workspace-context'
 
-/** Notificaciones recientes (campana e Inicio). Se recargan con `reloadKey` (p. ej. al cambiar de pantalla). */
-export function useRecentNotifications(reloadKey: unknown, perPage = 20) {
+const POLL_MS = 60_000
+
+/**
+ * Notificaciones recientes (campana e Inicio). Se recargan con `reloadKey` (p. ej. al cambiar
+ * de pantalla) y, con `poll`, cada minuto mientras la pestaña está visible (así llegan los
+ * recordatorios a su hora).
+ */
+export function useRecentNotifications(reloadKey: unknown, perPage = 20, poll = false) {
   const { active } = useWorkspace()
   const tenantId = active?.tenant_id
   const [data, setData] = useState<NotificationPage | null>(null)
@@ -26,6 +32,14 @@ export function useRecentNotifications(reloadKey: unknown, perPage = 20) {
       current = false
     }
   }, [tenantId, perPage, reloadKey, attempt])
+
+  useEffect(() => {
+    if (!poll) return
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setAttempt((n) => n + 1)
+    }, POLL_MS)
+    return () => window.clearInterval(id)
+  }, [poll])
 
   const open = useCallback(
     (n: NotificationItem) => {

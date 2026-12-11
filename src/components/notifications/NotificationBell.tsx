@@ -9,11 +9,11 @@ import { cn } from '@/lib/cn'
 /**
  * Campana (M8-A): tus notificaciones guardadas. Mientras haya sin abrir, el número va en
  * violeta y la campana se mueve. Abrir el panel no las marca: se marcan al tocarlas.
- * Las abiertas se quedan 48 h; las no abiertas, hasta que las abras.
+ * Las abiertas se quedan 48 h; las no abiertas, hasta que las abras. Se revisa cada minuto.
  */
 export function NotificationBell() {
   const { pathname } = useLocation()
-  const { data, open: openOne } = useRecentNotifications(pathname)
+  const { data, open: openOne } = useRecentNotifications(pathname, 20, true)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
@@ -52,7 +52,7 @@ export function NotificationBell() {
             {unread > 0 && <span className="text-caption text-ink-muted">{unread === 1 ? '1 sin abrir' : `${unread} sin abrir`}</span>}
           </div>
           {items.length === 0 ? (
-            <p className="m-0 px-2 py-3 text-ui text-ink-muted">No tienes avisos. Aquí verás las tareas que te asignen, las de hoy y los presupuestos sin respuesta.</p>
+            <p className="m-0 px-2 py-3 text-ui text-ink-muted">No tienes avisos. Aquí verás las tareas que te asignen, las de hoy, tus recordatorios y los presupuestos sin respuesta.</p>
           ) : (
             <div className="max-h-96 overflow-y-auto">
               <NotificationList
