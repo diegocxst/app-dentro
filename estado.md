@@ -25,7 +25,8 @@
 1. **HC-D2b** publicada (cerrar M7-B: pasar su detalle a `docs/historial.md`). Preguntas abiertas de HC-D1 (no bloquean): sugerir la cita más reciente cuando no hay una hoy; ventana para editar después de firmar (recomendado: no).
 2. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
 3. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
-4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
+4. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
+5. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)
 - **P5** revisión legal (aviso de privacidad, contrato, **firmas en pantalla antes de usarlas con pacientes reales**). Pacientes reales solo después de P5 y con un proyecto de Supabase de producción de pago (ver `docs/despliegue.md`).

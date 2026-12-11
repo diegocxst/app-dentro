@@ -1,6 +1,6 @@
 # Roadmap — dentro
 
-## MVP (congelado el 2026-11-05; cambio aprobado por Diego el 2026-11-26: entra M7-B)
+## MVP (congelado el 2026-11-05; cambios aprobados por Diego: 2026-11-26 entra M7-B; 2026-12-11 entran M14 y M15 y dos ajustes)
 
 **Base `core-base`:** auth · multiempresa (`tenant_id`, RLS, RPC) · privacidad LFPDPPP/ARCO a nivel datos de salud · captación pública blindada · layout, tokens y mobile first · paginación en servidor · notificaciones internas · analítica sin cookies · Soporte V1 · feature flags · billing con Stripe (se activa con la empresa propia) · pruebas.
 
@@ -20,6 +20,10 @@
 | M11 | Captación | Meta Lead Ads + formulario web → M1 |
 | M12 | Crece tu clínica | Catálogo propio de servicios + solicitud + estados |
 | M13 | Perfil público de la clínica | Mini-sitio + agendar / dejar datos → M1 |
+| M14 | Página de inicio de dentro (agregado el 2026-12-11) | Qué es dentro, cómo funciona y sus herramientas; elegir plan Clínica o Consultorio; registro con **30 días de prueba sin tarjeta** y campo «¿Quién te recomendó?». El cobro de la membresía entra con B6 (Stripe y empresa propia). Antes del lanzamiento |
+| M15 | Panel de la plataforma (agregado el 2026-12-11) | Para Diego y Lalo (superadmin, sin datos clínicos): clínicas y usuarios con plan, días de prueba y estatus (activar o suspender con motivo); uso por clínica (pacientes, citas, espacio de documentos); **anuncios y notificaciones** a todos o a una clínica (observación 8). Monitoreo de Supabase y Hostinger con enlaces a sus paneles. Cobros a clínicas con B6. Antes del lanzamiento |
+
+**Ajustes aprobados el 2026-12-11 (dentro del MVP):** ajustar el logo al subirlo (acercar, mover y llenar el recuadro; M10) y el campo de referido al registrarse (M14).
 
 ## Fase 2+ (después del MVP, en orden sugerido)
 1. Seguimiento Ninja automático + WhatsApp API
@@ -33,5 +37,8 @@
 9. Contratación y pago de servicios en línea; proveedores externos
 10. Directorio / marketplace de clínicas
 11. Facturación CFDI integrada
+12. **Programa de referidos con premio** (por cada 3 clínicas referidas, 1 mes gratis): necesita el cobro de membresías (B6); el MVP ya guarda quién recomendó (2026-12-11)
+13. **Finanzas ligeras:** gastos por categoría y utilidad del mes, sumando Cobros (M5) y Comisiones (M6); junto con CFDI. Entra antes si un piloto lo pide (2026-12-11)
+14. **Portal del paciente** (detalle del punto 2, sugerencias del 2026-12-11): citas próximas con confirmar o cancelar, presupuestos y aceptarlos, saldo, pagos y recibos, indicaciones y recetas de sus notas, pedir cita o tratamiento nuevo en su clínica, antecedentes antes de la cita, recordatorios, encuesta y recomendar la clínica. Acceso con enlace seguro, bitácora y revisión legal P5
 
 > Regla: una idea nueva se anota aquí y se evalúa al terminar el MVP. Entra antes solo si un piloto la pide o paga por ella.
