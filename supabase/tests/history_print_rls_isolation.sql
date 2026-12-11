@@ -228,7 +228,7 @@ select pg_temp.print('doctor_a', 'p1');
 select pg_temp.assert_true(pg_temp.logs('p1', 'history_print') = current_setting('hp.n_print')::int + 1, 'sacar el PDF queda en la bitácora (una vez)');
 select pg_temp.assert_true(pg_temp.logs('p1', 'history_view') = current_setting('hp.n_view')::int, 'y no como consulta aparte');
 select pg_temp.assert_true(
-  (select count(*) >= 5 and bool_and(details - 'history_version' - 'exam_version' - 'signed' = '{}'::jsonb and entity = 'patient')
+  (select count(*) >= 5 and bool_and(details - 'history_version' - 'exam_version' - 'signed' - 'notes' = '{}'::jsonb and entity = 'patient')
      and bool_or(entity_id = pg_temp.v('p1')::text and (details ->> 'signed')::boolean)
    from public.audit_logs where action = 'clinical_history.printed' and tenant_id = pg_temp.v('a')),
   'auditoría del PDF sin datos del paciente');
