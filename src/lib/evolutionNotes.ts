@@ -146,3 +146,43 @@ export function keepPending(chosen: readonly string[] | null | undefined, pendin
   const plan = list.filter((id) => pendingIds.includes(id))
   return { plan, dropped: list.length - plan.length }
 }
+
+/** Lo que una nota firmada marcó como realizado (y si se reabrió). */
+export type PlanDoneLike = {
+  tooth: number
+  surface: Surface | null
+  condition: Condition
+  treatment_name?: string | null
+  status: 'done' | 'reopened'
+  reopened_at?: string | null
+  reopened_by?: string | null
+  reopen_reason?: string | null
+}
+
+/** Una línea de lo realizado, con la reapertura si la hubo. */
+export function planDoneLine(p: PlanDoneLike, date: (iso: string) => string): string {
+  if (p.status !== 'reopened') return planItemLabel(p)
+  return `${planItemLabel(p)} · Reabierto${p.reopened_by ? ` por ${p.reopened_by}` : ''}${p.reopened_at ? ` el ${date(p.reopened_at)}` : ''}${p.reopen_reason ? `: ${p.reopen_reason}` : ''}`
+}
+
+/** Resumen por sección de una nota (PDF de la historia, HC-D2b). Sin secciones vacías. */
+export function summarizeNote(
+  c: NoteContent,
+  treatmentName: string | null | undefined,
+  planDone: readonly PlanDoneLike[],
+  date: (iso: string) => string,
+): { title: string; lines: string[] }[] {
+  const out: { title: string; lines: string[] }[] = []
+  const proc = [treatmentName, c.procedimiento].filter((x) => !blank(x)).join(' · ')
+  out.push({ title: 'Procedimiento', lines: [proc || 'Sin procedimiento'] })
+  if (c.piezas?.length) out.push({ title: 'Piezas', lines: [c.piezas.join(', ')] })
+  if (!blank(c.evolucion)) out.push({ title: 'Evolución clínica', lines: [c.evolucion as string] })
+  const vit = VITALS.filter((v) => c.vitales?.[v.key] != null).map((v) => `${v.label}: ${c.vitales?.[v.key]} ${v.unit}`)
+  if (vit.length) out.push({ title: 'Signos vitales', lines: vit })
+  if (planDone.length) out.push({ title: 'Plan realizado', lines: planDone.map((p) => planDoneLine(p, date)) })
+  if (!blank(c.diagnostico)) out.push({ title: 'Diagnóstico', lines: [c.diagnostico as string] })
+  if (!blank(c.pronostico)) out.push({ title: 'Pronóstico', lines: [c.pronostico as string] })
+  if (!blank(c.indicaciones)) out.push({ title: 'Indicaciones', lines: [c.indicaciones as string] })
+  if (c.medicamentos?.length) out.push({ title: 'Medicamentos', lines: c.medicamentos.map(medLine) })
+  return out
+}

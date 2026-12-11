@@ -34,6 +34,7 @@ import {
   NOTE_LIMITS,
   noteProblem,
   parseTeeth,
+  planDoneLine,
   planItemLabel,
   signProblem,
   suggestedAppointment,
@@ -244,11 +245,7 @@ function NoteCard({
         {signed && note.plan_done.length ? (
           <ListItem
             label="Plan realizado"
-            items={note.plan_done.map(
-              (p) =>
-                planItemLabel(p) +
-                (p.status === 'reopened' ? ` · Reabierto${p.reopened_by ? ` por ${p.reopened_by}` : ''}${p.reopened_at ? ` el ${fmt(p.reopened_at)}` : ''}${p.reopen_reason ? `: ${p.reopen_reason}` : ''}` : ''),
-            )}
+            items={note.plan_done.map((p) => planDoneLine(p, fmt))}
           />
         ) : null}
         {c.diagnostico && <Item label="Diagnóstico" value={c.diagnostico} />}

@@ -1,8 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- módulo de PDF (no es UI de la app; no usa recarga en caliente) */
 // PDF de la historia clínica con la identidad de la clínica (HC-B2b). Se carga solo al usarlo.
 import { Document, Image, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
-import type { HistoryPrint, PrintSignature } from '@/data/historyPrint'
+import type { HistoryPrint, PrintNote, PrintSignature } from '@/data/historyPrint'
 import { summarizeExam } from '@/lib/clinicalExam'
+import { summarizeNote } from '@/lib/evolutionNotes'
 import { MARITAL_OPTIONS, recordLabel, SEX_OPTIONS, summarizeHistory } from '@/lib/clinicalHistory'
 import { CONDITIONS, LAYER_LABEL, MOBILITY_LABELS, SURFACE_NAMES } from '@/lib/odontogram'
 import { formatPhone } from '@/lib/phone'
@@ -36,6 +37,8 @@ const s = StyleSheet.create({
   signImage: { height: 60, objectFit: 'contain', marginBottom: 2 },
   signBlank: { height: 60 },
   signLine: { borderTopWidth: 1, borderTopColor: C.ink, paddingTop: 3 },
+  note: { marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.soft },
+  addendum: { marginTop: 3, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: C.border },
 })
 
 function Field({ k, v }: { k: string; v: string | null | undefined }) {
@@ -84,6 +87,44 @@ function SignBox({ label, sig, name }: { label: string; sig: PrintSignature | nu
   )
 }
 
+const dateOnly = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
+/** Fecha local de un momento (no la fecha UTC). */
+const dayOnly = (v: string) => dateOnly.format(new Date(v))
+
+/** Una nota firmada: contenido, quién la firmó (con cédula), huella y adendas. */
+function NoteBlock({ n }: { n: PrintNote }) {
+  return (
+    <View style={s.note}>
+      <View wrap={false}>
+        <Text style={s.bold}>
+          {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_name)}
+        </Text>
+        <Text style={s.muted}>{n.appointment_starts_at ? `Cita del ${dt(n.appointment_starts_at)}` : 'Sin cita'}</Text>
+      </View>
+      {/* Cada línea ya usa «·» por dentro (tratamiento · pieza): se separan con «;». */}
+      {summarizeNote(n.content, n.treatment_name, n.plan_done, dt).map((sec) => (
+        <Text key={sec.title} style={s.line}>
+          <Text style={s.muted}>{sec.title}: </Text>
+          {pdfText(sec.lines.join('; '))}
+        </Text>
+      ))}
+      <Text style={s.muted}>
+        Firmada por {pdfText(n.signer_name)}
+        {n.signer_license ? ` · Céd. Prof. ${n.signer_license}` : ''} el {dt(n.signed_at)} · huella {shortHash(n.content_sha256)}
+      </Text>
+      {n.addenda.map((a, i) => (
+        <View key={i} style={s.addendum} wrap={false}>
+          <Text style={s.muted}>
+            Adenda · {dt(a.created_at)}
+            {a.author ? ` · ${pdfText(a.author)}` : ''}
+          </Text>
+          <Text>{pdfText(a.body)}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 function HistoryDocument({ clinic, data }: HistoryPdfData) {
   const p = data.patient
   const sig = data.signature
@@ -91,8 +132,11 @@ function HistoryDocument({ clinic, data }: HistoryPdfData) {
   const patientLabel = data.is_minor ? 'Firma de la madre, padre o tutor' : 'Firma del paciente'
   const patientName = data.is_minor ? (p.guardian_name ?? 'Nombre: ______________________') : p.full_name
   const docName = (id: string) => data.exam?.documents.find((d) => d.id === id)?.name
-  const findings = data.chart.filter((c) => c.layer === 'finding')
-  const plan = data.chart.filter((c) => c.layer === 'plan')
+  // Lo realizado (0037) es trabajo existente: va con los hallazgos, con su fecha y doctor.
+  const isDone = (c: HistoryPrint['chart'][number]) => c.status === 'done'
+  const findings = data.chart.filter((c) => c.layer === 'finding' || isDone(c))
+  const plan = data.chart.filter((c) => c.layer === 'plan' && !isDone(c))
+  const notes = data.notes ?? []
   return (
     <Document title={`Historia clínica · ${p.full_name}`} author={clinic.name} creator="dentro" language="es-MX">
       <Page size="LETTER" style={s.page}>
@@ -169,10 +213,13 @@ function HistoryDocument({ clinic, data }: HistoryPdfData) {
                 {[...findings, ...plan].map((c, i) => (
                   <View key={i} style={s.tr} wrap={false}>
                     <Text style={{ width: 40 }}>{c.tooth}</Text>
-                    <Text style={{ width: 60 }}>{LAYER_LABEL[c.layer]}</Text>
+                    <Text style={{ width: 60 }}>{isDone(c) ? 'Realizado' : LAYER_LABEL[c.layer]}</Text>
                     <Text style={{ width: 90 }}>{CONDITIONS[c.condition]?.label ?? c.condition}</Text>
                     <Text style={{ width: 80 }}>{c.surface ? SURFACE_NAMES[c.surface] : 'Pieza completa'}</Text>
-                    <Text style={{ flex: 1 }}>{c.treatment ? pdfText(c.treatment) : '—'}</Text>
+                    <Text style={{ flex: 1 }}>
+                      {c.treatment ? pdfText(c.treatment) : isDone(c) ? '' : '—'}
+                      {isDone(c) && c.done_at ? `${c.treatment ? ' · ' : ''}el ${dayOnly(c.done_at)}${c.done_by ? ` (${pdfText(c.done_by)})` : ''}` : ''}
+                    </Text>
                   </View>
                 ))}
               </>
@@ -215,6 +262,17 @@ function HistoryDocument({ clinic, data }: HistoryPdfData) {
               <SignBox label={patientLabel} sig={signed?.patient ?? null} name={patientName} />
               <SignBox label="Firma del odontólogo" sig={signed?.doctor ?? null} name="Nombre y cédula profesional: ______________" />
             </View>
+          </View>
+
+          <View style={s.section}>
+            <Text style={s.h2}>Notas de evolución</Text>
+            {data.notes_included === false ? (
+              <Text style={s.warn}>Las notas de evolución no se incluyen: no tienes permiso para verlas.</Text>
+            ) : notes.length === 0 ? (
+              <Text style={s.muted}>Sin notas de evolución firmadas.</Text>
+            ) : (
+              notes.map((n) => <NoteBlock key={n.id} n={n} />)
+            )}
           </View>
         </View>
 

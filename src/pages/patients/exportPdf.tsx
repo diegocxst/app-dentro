@@ -4,6 +4,7 @@ import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from '@react
 import { ARCO_STATUS, channelLabel, rightLabel, type PatientExport } from '@/lib/arco'
 import { MARITAL_OPTIONS, recordLabel, SEX_OPTIONS, summarizeHistory, type HistoryContent } from '@/lib/clinicalHistory'
 import { summarizeExam, type ExamContent } from '@/lib/clinicalExam'
+import { summarizeNote } from '@/lib/evolutionNotes'
 import { kindLabel } from '@/lib/documents'
 import { CONDITIONS, LAYER_LABEL, MOBILITY_LABELS, SURFACE_NAMES, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 import type { DocumentKind, PatientSource } from '@/lib/db'
@@ -35,7 +36,7 @@ const s = StyleSheet.create({
   footer: { position: 'absolute', top: 756, left: 40, right: 40, fontSize: 8, lineHeight: 1, color: C.muted },
 })
 
-const STATUS: Record<string, string> = { active: 'vigente', done: 'realizado', voided: 'anulado' }
+const STATUS: Record<string, string> = { active: 'vigente', done: 'realizado', voided: 'anulado', reopened: 'reabierto' }
 const SIGNER: Record<string, string> = { paciente: 'Paciente', tutor: 'Madre, padre o tutor', odontologo: 'Odontólogo' }
 
 const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -151,7 +152,42 @@ function ExportDocument({ data }: { data: PatientExport }) {
                 Pieza {o.tooth} · {LAYER_LABEL[o.layer as Layer] ?? o.layer} · {CONDITIONS[o.condition as Condition]?.label ?? o.condition}
                 {o.surface ? ` · ${SURFACE_NAMES[o.surface as Surface] ?? o.surface}` : ''} · {STATUS[o.status] ?? o.status} · {dt(o.recorded_at)} · {o.recorded_by ?? 'Equipo'}
                 {o.voided_at ? ` · anuló ${o.voided_by ?? 'el equipo'} el ${d(o.voided_at)}: ${o.void_reason ?? ''}` : ''}
+                {o.done_at ? ` · realizado el ${d(o.done_at)}${o.done_by ? ` (${o.done_by})` : ''}, en una nota de evolución` : ''}
+                {o.reopened_at ? ` · reabrió ${o.reopened_by ?? 'el equipo'} el ${d(o.reopened_at)}: ${o.reopen_reason ?? ''}` : ''}
               </Text>
+            ))}
+          </View>
+        )}
+
+        {data.evolution_notes && (
+          <View style={s.section}>
+            <Text style={s.h2}>Notas de evolución ({data.evolution_notes.length} {data.evolution_notes.length === 1 ? 'firmada' : 'firmadas'})</Text>
+            {data.evolution_notes.length === 0 && <Text style={s.muted}>Sin notas de evolución firmadas.</Text>}
+            {data.evolution_notes.map((n) => (
+              <View key={n.id} style={s.item}>
+                <Text style={{ fontFamily: 'Helvetica-Bold' }}>
+                  {dt(n.attended_at)} · {pdfText(n.author ?? n.signer_name)}
+                </Text>
+                {summarizeNote(n.content, n.treatment_name, n.plan_done, dt).map((sec) => (
+                  <Text key={sec.title}>
+                    <Text style={s.muted}>{sec.title}: </Text>
+                    {pdfText(sec.lines.join('; '))}
+                  </Text>
+                ))}
+                <Text style={s.muted}>
+                  Firmada por {pdfText(n.signer_name)}
+                  {n.signer_license ? ` · cédula ${n.signer_license}` : ''} el {dt(n.signed_at)} · huella {shortHash(n.content_sha256)}
+                </Text>
+                {n.addenda.map((a, i) => (
+                  <Text key={i}>
+                    <Text style={s.muted}>
+                      Adenda · {dt(a.created_at)}
+                      {a.author ? ` · ${pdfText(a.author)}` : ''}:{' '}
+                    </Text>
+                    {pdfText(a.body)}
+                  </Text>
+                ))}
+              </View>
             ))}
           </View>
         )}

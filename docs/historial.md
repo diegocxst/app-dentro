@@ -154,7 +154,7 @@ Uno por uno, según el roadmap: 1) M10 Configuración · 2) M2 Pacientes + M7 Do
 - **Pruebas guiadas de Diego: aprobadas (2026-12-10).** Permiso de lectura (activar recepción → leer en solo lectura → apagar → ya no ve la pestaña) y recorrido de HC-D1 desde el paso 1.
 
 
-## E3 · M7-B · HC-D2a — Plan realizado desde la nota y «Reabrir» (INTEGRADA 2026-12-10)
+## E3 · M7-B · HC-D2a — Plan realizado desde la nota y «Reabrir» (CERRADA y publicada 2026-12-10, `59010ed`)
 - Decisiones del 2026-12-10 en `docs/decisiones.md` (HC-D2 en dos: **D2a** realizado y reabrir; **D2b** notas en el PDF y ARCO).
 - **Base (0036, aplicada en dev el 2026-12-10):** la nota guarda en su contenido el plan que realiza (`plan`); al **firmar** pasa a «realizado» (fecha y doctor de la firma); `reopen_odontogram_entry` lo regresa a pendiente con motivo (lo realizado queda «reabierto», se agrega una marca pendiente igual y sigue en los mismos presupuestos); el odontograma dibuja lo realizado como trabajo hecho (también por fecha); `save_quote` acepta marcas ya realizadas que ya estaban en ese presupuesto. Suite `plan_follow_up` + 3 mutaciones detectadas.
 - **Interfaz:** casillas «Plan del odontograma que hiciste en esta atención» en la nota; la nota firmada dice «Plan realizado» (y si se reabrió); en el odontograma, «Realizado · fecha · doctor» y botón «Reabrir» con motivo; el plan y «Crear presupuesto» ya no toman lo realizado.

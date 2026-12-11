@@ -1,3 +1,4 @@
+import type { PrintNote } from '@/data/historyPrint'
 import type { Enums } from '@/lib/database.types'
 
 export type ArcoRight = Enums<'arco_right'>
@@ -97,7 +98,16 @@ export type PatientExport = {
     voided_at: string | null
     voided_by: string | null
     void_reason: string | null
+    /** HC-D2b: realizado desde una nota y, si se reabrió, quién, cuándo y por qué. */
+    done_at?: string | null
+    done_by?: string | null
+    evolution_note_id?: string | null
+    reopened_at?: string | null
+    reopened_by?: string | null
+    reopen_reason?: string | null
   }[]
+  /** HC-D2b: las notas de evolución firmadas con sus adendas (siempre; borradores no). */
+  evolution_notes?: PrintNote[]
   /** HC-B2b: todas las capturas del periodonto. */
   perio?: { tooth: number; probing_max_mm: number; bleeding: boolean; mobility: number; recorded_at: string; recorded_by: string | null }[]
   /** HC-B2b: firmas en pantalla con su imagen (PNG en base64). */

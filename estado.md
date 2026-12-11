@@ -5,19 +5,21 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-10)
-- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D1 cerrada** y **HC-D2a publicada**; sigue **HC-D2b**.
+- **Fase E3 · Módulos esenciales.** M7-B · Historia clínica: **HC-D2a cerrada y publicada**; **HC-D2b en revisión** (rama `feature/e3-hc-d2b`).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D2a · Plan realizado desde la nota y «Reabrir»**.
 - **En línea** (`app.dentro.mx`): publicado **`59010ed`** (HC-D2a plan realizado desde la nota y «Reabrir»).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0036 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 36 migraciones, 505 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 36 migraciones aplicadas (+0037 en revisión), 511 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## PUBLICADA — HC-D2a · Plan realizado desde la nota y «Reabrir»
-- En `main` y en GitHub; 0036 aplicada. La nota marca el plan como realizado al firmar; «Reabrir» con motivo en el odontograma. Detalle en `docs/historial.md`.
-- **Publicada** el 2026-12-10 (`59010ed`). El PDF aún no muestra lo realizado: entra en D2b.
+## EN REVISIÓN — HC-D2b · Notas firmadas y lo realizado en el PDF y en ARCO
+- Rama `feature/e3-hc-d2b`. Migración **0037 `notes_in_print`** (sin aplicar): `private.signed_notes` (firmadas con adendas y lo realizado, de la más antigua a la más reciente; sin borradores). `clinical_history_print` lleva las notas **solo si quien lo saca puede verlas** (`notes_included`; si no, el PDF avisa) y el odontograma actual con lo realizado (fecha y doctor). `export_patient_data` lleva **siempre** las notas y, en cada marca, lo realizado y lo reabierto. Auditoría del PDF: solo si llevó notas.
+- Suite `notes_in_print_rls_isolation.sql`; 3 mutaciones detectadas (PDF siempre con notas, borradores en las notas, PDF sin lo realizado). Ajuste en `history_print_rls_isolation.sql` (la auditoría ahora trae `notes`).
+- Interfaz: sección «Notas de evolución» en el PDF de la historia y en el de ARCO; «Realizado» en el odontograma del PDF; `summarizeNote`/`planDoneLine` en `src/lib/evolutionNotes.ts`. Sin cambios de tipos (las RPC no cambian de firma).
+- **Falta:** «Sí, apruébalo y aplica» (0037 en el proyecto, revisión visual y pruebas guiadas de Diego).
 - Preguntas abiertas de HC-D1 (no bloquean): sugerir la cita más reciente cuando no hay una hoy (hoy: solo la de hoy); ventana para editar después de firmar (recomendado: no).
 
 ## Lo próximo, en orden
-1. **HC-D2b:** notas firmadas con adendas y lo realizado en el PDF de la historia y en ARCO.
+1. **HC-D2b** (en revisión). Preguntas abiertas de HC-D1 (no bloquean): sugerir la cita más reciente cuando no hay una hoy; ventana para editar después de firmar (recomendado: no).
 2. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
 3. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

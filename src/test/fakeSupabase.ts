@@ -578,6 +578,26 @@ function attachConsentSignature(pt: Row & { consent?: Row }, args: Record<string
 const chartMark = (patientId: unknown) =>
   `${fakeDb.odontogram_entries.filter((e) => e.patient_id === patientId).map((e) => `${e.id}:${e.status}`).join(',')}|${fakeDb.perio_entries.filter((e) => e.patient_id === patientId).length}`
 
+const labelOf = (id: unknown) => {
+  const m = fakeDb.memberships.find((x) => x.id === id)
+  return m ? memberLabel(m) || 'Sin nombre' : null
+}
+/** Como private.signed_notes (0037): notas firmadas con adendas y lo realizado, de la más antigua a la más reciente. */
+const signedNotes = (patientId: unknown) =>
+  fakeDb.evolution_notes
+    .filter((n) => n.patient_id === patientId && n.status === 'signed')
+    .sort((a, b) => String(a.attended_at).localeCompare(String(b.attended_at)) || Number(a.seq) - Number(b.seq))
+    .map((n) => ({
+      id: n.id, attended_at: n.attended_at, content: n.content ?? {},
+      treatment_name: fakeDb.treatments.find((t) => t.id === n.treatment_id)?.name ?? null,
+      appointment_starts_at: fakeDb.appointments.find((a) => a.id === n.appointment_id)?.starts_at ?? null,
+      author: labelOf(n.author_member), signed_at: n.signed_at, signer_name: n.signer_name, signer_license: n.signer_license ?? null, content_sha256: n.content_sha256,
+      plan_done: fakeDb.odontogram_entries.filter((o) => o.evolution_note_id === n.id).map((o) => ({ tooth: o.tooth, surface: o.surface ?? null, condition: o.condition,
+        treatment_name: fakeDb.treatments.find((t) => t.id === o.treatment_id)?.name ?? null, status: o.status, reopened_at: o.reopened_at ?? null,
+        reopened_by: labelOf(o.reopened_member), reopen_reason: o.reopen_reason ?? null })),
+      addenda: fakeDb.evolution_note_addenda.filter((d) => d.note_id === n.id).map((d) => ({ body: d.body, author: labelOf(d.author_member), created_at: d.created_at })),
+    }))
+
 function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   const override = rpcOverrides[fn]
   if (override) return override(args)
@@ -892,7 +912,11 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
         consents: p.consent ? [{ ...(p.consent as Row), signature_id: (p.consent as Row).signature_id ?? null }] : [],
         // 0033: odontograma, periodonto y firmas (con imagen).
         odontogram: fakeDb.odontogram_entries.filter((e) => e.patient_id === p.id).map((e) => ({ tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer,
-          status: e.status, recorded_at: e.recorded_at ?? '2026-12-01T10:00:00Z', recorded_by: null, voided_at: e.voided_at ?? null, voided_by: null, void_reason: e.void_reason ?? null })),
+          status: e.status, recorded_at: e.recorded_at ?? '2026-12-01T10:00:00Z', recorded_by: null, voided_at: e.voided_at ?? null, voided_by: null, void_reason: e.void_reason ?? null,
+          done_at: e.done_at ?? null, done_by: labelOf(e.done_member), evolution_note_id: e.evolution_note_id ?? null,
+          reopened_at: e.reopened_at ?? null, reopened_by: labelOf(e.reopened_member), reopen_reason: e.reopen_reason ?? null })),
+        // 0037: siempre las notas firmadas (derecho de acceso).
+        evolution_notes: signedNotes(p.id),
         perio: fakeDb.perio_entries.filter((e) => e.patient_id === p.id).map((e) => ({ tooth: e.tooth, probing_max_mm: e.probing_max_mm, bleeding: e.bleeding, mobility: e.mobility, recorded_at: e.recorded_at, recorded_by: null })),
         signatures: fakeDb.signatures.filter((g) => g.patient_id === p.id).map((g) => ({ id: g.id, purpose: g.purpose, signer_kind: g.signer_kind, signer_name: g.signer_name,
           signer_license: g.signer_license ?? null, signed_at: g.signed_at ?? '2026-12-02T12:00:00Z', device: g.device ?? null, ip: g.ip ?? null, sha256: g.sha256, png: g.png })),
@@ -1170,10 +1194,11 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const g = fakeDb.signatures.find((x) => x.id === id)
       return g ? { signer_kind: g.signer_kind, signer_name: g.signer_name, signer_license: g.signer_license ?? null, signed_at: g.signed_at, sha256: g.sha256, png: g.png } : null
     }
-    // Como 0033: solo lo pendiente o vigente (lo realizado entra al PDF en HC-D2b).
-    const entries = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id && e.status === 'active') as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
+    // Como 0037: lo vigente con lo realizado (cuenta como trabajo existente desde su fecha).
+    const entries = fakeDb.odontogram_entries.filter((e) => e.patient_id === pt.id && (e.status === 'active' || e.status === 'done')) as (Row & { seq: number; status: string; tooth: number; surface: Surface | null; layer: Layer; condition: Condition })[]
     const latest = new Map<number, Row>()
     for (const e of fakeDb.perio_entries.filter((x) => x.patient_id === pt.id).sort((a, b) => Number(b.seq) - Number(a.seq))) if (!latest.has(Number(e.tooth))) latest.set(Number(e.tooth), e)
+    const notesOk = canSeeNotes(String(me.role), fakeDb.tenants.find((t) => t.id === pt.tenant_id) as NotesAccess | undefined)
     fakeDb.patient_access_log.push({ patient_id: pt.id, action: 'history_print' })
     return Promise.resolve({
       data: structuredClone({
@@ -1184,7 +1209,11 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
           validated_at: hist.validated_at ?? null, content: hist.content, alerts: [] } : null,
         exam: exam ? { version: exam.version, created_at: exam.created_at, captured_by: label(exam.captured_member), content: exam.content, documents: [] } : null,
         chart: currentFrom(entries).filter((e) => e.condition !== 'sano').map((e) => ({ tooth: e.tooth, surface: e.surface ?? null, condition: e.condition, layer: e.layer,
-          treatment: fakeDb.treatments.find((t) => t.id === e.treatment_id)?.name ?? null, recorded_at: e.recorded_at })),
+          treatment: fakeDb.treatments.find((t) => t.id === e.treatment_id)?.name ?? null, recorded_at: e.recorded_at,
+          status: e.status, done_at: e.status === 'done' ? (e.done_at ?? null) : null, done_by: e.status === 'done' ? labelOf(e.done_member) : null })),
+        // 0037: las notas, solo si quien saca el PDF puede verlas.
+        notes_included: notesOk,
+        notes: notesOk ? signedNotes(pt.id) : null,
         perio: [...latest.values()].sort((a, b) => Number(a.tooth) - Number(b.tooth)).map((e) => ({ tooth: e.tooth, probing_max_mm: e.probing_max_mm, bleeding: e.bleeding, mobility: e.mobility, recorded_at: e.recorded_at })),
         statement: { version: 'declaracion-2026-12', text: 'Declaro que la información que proporcioné para esta historia clínica es verdadera y completa hasta donde sé.' },
         signature: last ? { signed_at: last.signed_at, has_changes: changes, history_version: last.history_version, exam_version: last.exam_version,

@@ -1,5 +1,6 @@
 import type { HistoryContent } from '@/lib/clinicalHistory'
 import type { ExamContent } from '@/lib/clinicalExam'
+import type { NoteContent, PlanDoneLike } from '@/lib/evolutionNotes'
 import type { Condition, Layer, PerioEntry, Surface } from '@/lib/odontogram'
 import type { SignerKind } from '@/lib/signatures'
 import { supabase } from '@/lib/supabase'
@@ -12,6 +13,22 @@ export type PrintSignature = {
   signed_at: string
   sha256: string
   png: string
+}
+
+/** Una nota firmada con sus adendas, tal como va en el PDF y en ARCO (0037). */
+export type PrintNote = {
+  id: string
+  attended_at: string
+  content: NoteContent
+  treatment_name: string | null
+  appointment_starts_at: string | null
+  author: string | null
+  signed_at: string
+  signer_name: string
+  signer_license: string | null
+  content_sha256: string
+  plan_done: PlanDoneLike[]
+  addenda: { body: string; author: string | null; created_at: string }[]
 }
 
 /** Todo lo que lleva el PDF de la historia clínica (lo vigente). Sacarlo queda en la bitácora. */
@@ -46,8 +63,23 @@ export type HistoryPrint = {
     alerts: string[]
   } | null
   exam: { version: number; created_at: string; captured_by: string | null; content: ExamContent; documents: { id: string; name: string }[] } | null
-  chart: { tooth: number; surface: Surface | null; condition: Condition; layer: Layer; treatment: string | null; recorded_at: string }[]
+  /** Lo vigente; lo realizado (0037) trae su fecha y el doctor de la nota. */
+  chart: {
+    tooth: number
+    surface: Surface | null
+    condition: Condition
+    layer: Layer
+    treatment: string | null
+    recorded_at: string
+    status?: 'active' | 'done'
+    done_at?: string | null
+    done_by?: string | null
+  }[]
   perio: Omit<PerioEntry, 'recorded_by'>[]
+  /** 0037: false si quien saca el PDF no puede ver las notas (entonces `notes` viene vacío). */
+  notes_included?: boolean
+  /** Notas firmadas con sus adendas, de la más antigua a la más reciente. */
+  notes?: PrintNote[] | null
   statement: { version: string; text: string }
   /** Última firma. Sin cambios desde entonces trae las dos firmas; con cambios, solo la fecha. */
   signature: {
