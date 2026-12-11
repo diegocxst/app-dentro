@@ -1,4 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
+// ⚠️ PROVISIONAL: notifications, list_notifications, open_notifications y delete_task (0040) escritos a mano hasta aplicar la migración.
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0039 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
@@ -1365,6 +1366,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notifications: {
+        Row: {
+          actor: string | null
+          created_at: string
+          id: string
+          kind: string
+          opened_at: string | null
+          quote_id: string | null
+          recipient: string
+          ref_date: string | null
+          task_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          opened_at?: string | null
+          quote_id?: string | null
+          recipient: string
+          ref_date?: string | null
+          task_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          opened_at?: string | null
+          quote_id?: string | null
+          recipient?: string
+          ref_date?: string | null
+          task_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
       }
       odontogram_entries: {
         Row: {
@@ -3118,6 +3158,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_task: { Args: { p_task: string }; Returns: undefined }
       discard_evolution_note: {
         Args: { p_note: string; p_reason: string }
         Returns: undefined
@@ -3190,6 +3231,10 @@ export type Database = {
           treatment_name: string
         }[]
       }
+      list_notifications: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string; p_tenant: string }
+        Returns: Json
+      }
       list_tasks: {
         Args: {
           p_limit?: number
@@ -3238,6 +3283,10 @@ export type Database = {
       odontogram: {
         Args: { p_at?: string; p_patient: string; p_tz?: string }
         Returns: Json
+      }
+      open_notifications: {
+        Args: { p_id?: string; p_task?: string; p_tenant: string }
+        Returns: number
       }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }

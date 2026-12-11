@@ -8,6 +8,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from './PageHeader'
 import { sectionById } from '@/app/navigation'
 import { MyDay } from '@/components/agenda/MyDay'
+import { HomeNotices } from '@/components/notifications/HomeNotices'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { DoctorSummary } from '@/components/home/DoctorSummary'
 import { canSeeGuide, isTreating } from '@/lib/access'
@@ -36,6 +37,7 @@ export function HomePage() {
       <>
         <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
+          <HomeNotices />
           <MyDay />
           <DoctorSummary />
         </div>
@@ -49,6 +51,7 @@ export function HomePage() {
       <>
         <PageHeader title={section.label} />
         <div className="flex flex-col gap-8">
+          <HomeNotices />
           <MyDay />
           <EmptyState icon={section.icon} title={section.empty.title} description={section.empty.description} />
         </div>
@@ -91,6 +94,7 @@ export function HomePage() {
           </aside>
         </div>
 
+        <HomeNotices />
         <MyDay />
 
         <section className="flex flex-col gap-3">

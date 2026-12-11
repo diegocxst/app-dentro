@@ -26,6 +26,7 @@ import { usePatientAppointments } from '@/hooks/usePatientAppointments'
 import { AppointmentsTab, NextAppointment } from './PatientAppointments'
 import { AccountSummary, PatientPayments } from './PatientPayments'
 import { PatientQuotes } from './PatientQuotes'
+import { PatientQuotesCard, PatientTasksCard } from './PatientSummaryLists'
 import { PrivacyCard } from './PrivacyCard'
 
 type Tab = 'resumen' | 'historia' | 'citas' | 'presupuestos' | 'pagos' | 'documentos' | 'notas'
@@ -196,6 +197,8 @@ export function PatientPage() {
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'resumen' && (
           <Summary record={record} onNotes={() => setTab('notas')} money={money} next={<NextAppointment items={appts.items} />}>
+            <PatientTasksCard patientId={p.id} canCreate={active?.tenant.status === 'active' && !p.archived_at} />
+            {money && <PatientQuotesCard patientId={p.id} onAll={() => setTab('presupuestos')} />}
             <PrivacyCard patientId={p.id} patientName={p.full_name} role={active?.role} tenantActive={active?.tenant.status === 'active'} />
           </Summary>
         )}

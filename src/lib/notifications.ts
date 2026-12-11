@@ -1,0 +1,83 @@
+import { folioLabel } from './quotes'
+import { dueLabel } from './tasks'
+
+/** Reglas puras de las notificaciones (M8-A). */
+
+export type NotificationKind = 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'quote_no_reply' | 'event'
+export type NotificationScope = 'recent' | 'all'
+
+/** Una notificación (lo que devuelve `list_notifications`). */
+export type NotificationItem = {
+  id: string
+  kind: NotificationKind
+  created_at: string
+  opened_at: string | null
+  actor: string | null
+  actor_name: string | null
+  task_id: string | null
+  task_title: string | null
+  task_status: 'pendiente' | 'hecha' | 'anulada' | null
+  due_date: string | null
+  due_time: string | null
+  quote_id: string | null
+  quote_folio: number | null
+  patient_id: string | null
+  patient_name: string | null
+  lead_id: string | null
+  lead_name: string | null
+}
+
+export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
+
+export const NOTIFICATIONS_PER_PAGE = 25
+/** En Inicio se muestran hasta 5. */
+export const HOME_NOTICES = 5
+
+export const KIND_LABEL: Record<NotificationKind, string> = {
+  task_assigned: 'Te asignaron una tarea',
+  task_due: 'Tarea para hoy',
+  task_overdue: 'Tarea vencida',
+  task_closed: 'Tarea terminada',
+  quote_no_reply: 'Presupuesto sin respuesta',
+  event: 'Evento en el calendario',
+}
+
+/** Texto y enlace de una notificación. */
+export function describe(n: NotificationItem, today: string) {
+  const who = n.actor_name ?? undefined
+  const about = n.patient_name ?? (n.lead_name ? `Lead · ${n.lead_name}` : null)
+  if (n.kind === 'quote_no_reply') {
+    return {
+      label: KIND_LABEL[n.kind],
+      title: `Presupuesto ${n.quote_folio !== null ? folioLabel(n.quote_folio) : ''} lleva 3 días sin respuesta`.replace('  ', ' '),
+      detail: about ?? '',
+      href: n.quote_id ? `/presupuestos/${n.quote_id}` : '/presupuestos',
+    }
+  }
+  const title = n.task_title ?? 'Tarea'
+  const when = n.due_date ? dueLabel(n.due_date, n.due_time, today) : null
+  let label = KIND_LABEL[n.kind]
+  if (n.kind === 'task_assigned' && who) label = `${who} te asignó una tarea`
+  if (n.kind === 'task_closed') label = `${who ?? 'Alguien'} ${n.task_status === 'anulada' ? 'anuló' : 'terminó'} tu encargo`
+  return {
+    label,
+    title,
+    detail: [n.kind === 'task_closed' ? null : when, about].filter(Boolean).join(' · '),
+    href: n.task_id ? `/seguimientos/${n.task_id}` : '/seguimientos',
+  }
+}
+
+const TIME = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false })
+const DAY = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
+
+/** «Hace un momento», «Hace 3 h», «Ayer · 10:30» o «4 dic». */
+export function ago(iso: string, now: number): string {
+  const d = new Date(iso)
+  const min = Math.floor((now - d.getTime()) / 60000)
+  if (min < 1) return 'Hace un momento'
+  if (min < 60) return `Hace ${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `Hace ${h} h`
+  if (h < 48) return `Ayer · ${TIME.format(d)}`
+  return DAY.format(d).replace(/\./g, '')
+}

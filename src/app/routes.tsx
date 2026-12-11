@@ -36,6 +36,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SectionPage } from '@/pages/SectionPage'
 import { TaskFormPage } from '@/pages/tasks/TaskFormPage'
 import { TasksPage } from '@/pages/tasks/TasksPage'
+import { NotificationsPage } from '@/pages/notifications/NotificationsPage'
 import { AgendaPage } from '@/pages/agenda/AgendaPage'
 import { CobrosPage } from '@/pages/payments/CobrosPage'
 import { CommissionsPage } from '@/pages/doctors/CommissionsPage'
@@ -117,6 +118,7 @@ export const routes: RouteObject[] = [
           { path: 'presupuestos/:id', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><QuotePage /></Allow> },
           { path: 'presupuestos/:id/enviar', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><SendQuotePage /></Allow> },
           { path: 'seguimientos', element: <TasksPage /> },
+          { path: 'notificaciones', element: <NotificationsPage /> },
           { path: 'seguimientos/nueva', element: <TaskFormPage /> },
           { path: 'seguimientos/:id', element: <TaskFormPage /> },
           { path: 'cobros', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><CobrosPage /></Allow> },

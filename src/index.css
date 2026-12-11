@@ -121,3 +121,23 @@
     display: block;
   }
 }
+
+/* Campana con avisos sin abrir (M8-A): se mueve un instante cada pocos segundos. */
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  6% { transform: rotate(14deg); }
+  12% { transform: rotate(-12deg); }
+  18% { transform: rotate(9deg); }
+  24% { transform: rotate(-6deg); }
+  30% { transform: rotate(3deg); }
+  36% { transform: rotate(0); }
+}
+@keyframes bell-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--violet) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 8px transparent; }
+}
+.bell-ringing { animation: bell-ring 4s ease-in-out infinite; transform-origin: 50% 10%; }
+.bell-dot-pulse { animation: bell-dot 2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bell-ringing, .bell-dot-pulse { animation: none; }
+}

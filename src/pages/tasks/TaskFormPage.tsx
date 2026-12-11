@@ -9,12 +9,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { createTask, getTask, setTaskStatus, taskLinkInfo, updateTask, type Task } from '@/data/tasks'
+import { openNotifications } from '@/data/notifications'
+import { createTask, deleteTask, getTask, setTaskStatus, taskLinkInfo, updateTask, type Task } from '@/data/tasks'
 import { fetchTeam, type TeamMember } from '@/data/team'
 import { useClinicToday } from '@/hooks/useClinicToday'
 import { ROLE_LABEL } from '@/lib/roles'
 import { canReceive } from '@/lib/taskAssignees'
-import { linkLabel, linkPath, NOTE_MAX, taskErrorMessage, TITLE_MAX, validateTask, type TaskDraft } from '@/lib/tasks'
+import { linkLabel, linkPath, NOTE_MAX, quoteTaskDraft, taskErrorMessage, TITLE_MAX, validateTask, type TaskDraft } from '@/lib/tasks'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -47,6 +48,8 @@ export function TaskFormPage() {
         task ? { patientId: task.patient_id, leadId: task.lead_id, quoteId: task.quote_id } : { patientId: patientParam, leadId: leadParam, quoteId: quoteParam },
       )
       const team = await fetchTeam(tenantId)
+      // Abrir una tarea tuya abre sus avisos (deja de ser «Nueva»).
+      if (task && task.assigned_to === active?.id) await openNotifications(tenantId, { task: task.id }).catch(() => undefined)
       return { task, link, team }
     }
     load().then(
@@ -60,7 +63,7 @@ export function TaskFormPage() {
     return () => {
       current = false
     }
-  }, [id, tenantId, patientParam, quoteParam, leadParam, attempt])
+  }, [id, tenantId, active?.id, patientParam, quoteParam, leadParam, attempt])
 
   if (!active) return null
   if (failed) return <LoadError title="No pudimos abrir la tarea" onRetry={() => setAttempt((n) => n + 1)} />
@@ -89,18 +92,23 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
   const today = useClinicToday()
   const canWrite = active?.tenant.status === 'active'
   const editable = canWrite && (!task || task.status === 'pendiente')
-  const [draft, setDraft] = useState<TaskDraft>(() => ({
-    title: task?.title ?? '',
-    dueDate: task?.due_date ?? today,
-    dueTime: task?.due_time ? task.due_time.slice(0, 5) : '',
-    note: task?.note ?? '',
-    assignedTo: task?.assigned_to ?? active?.id ?? '',
-  }))
+  const [draft, setDraft] = useState<TaskDraft>(() => {
+    // Desde un presupuesto, la tarea llega llena con sus datos.
+    const fromQuote = !task && link.quote && link.quote_folio !== null ? quoteTaskDraft(link.quote_folio, link.quote, today) : null
+    return {
+      title: task?.title ?? fromQuote?.title ?? '',
+      dueDate: task?.due_date ?? fromQuote?.dueDate ?? today,
+      dueTime: task?.due_time ? task.due_time.slice(0, 5) : '',
+      note: task?.note ?? fromQuote?.note ?? '',
+      assignedTo: task?.assigned_to ?? active?.id ?? '',
+    }
+  })
   const [errors, setErrors] = useState<Partial<Record<keyof TaskDraft, string>>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [voiding, setVoiding] = useState(false)
   const [reason, setReason] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const set = (k: keyof TaskDraft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }))
 
   const options = team
@@ -160,6 +168,20 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
     try {
       await setTaskStatus(task.id, status, status === 'anulada' ? reason : undefined)
       done(status === 'hecha' ? 'Listo. Marcamos la tarea como hecha.' : 'Anulamos la tarea.')
+    } catch (err) {
+      setError(taskErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    if (!task) return
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteTask(task.id)
+      done('Eliminamos la tarea.')
     } catch (err) {
       setError(taskErrorMessage(err))
     } finally {
@@ -266,6 +288,27 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
               Confirmar anulación
             </Button>
           </Card>
+        )}
+        {task && task.status === 'anulada' && canWrite && (
+          <div className="flex flex-col gap-3">
+            {!deleting ? (
+              <Button type="button" variant="ghost" className="self-start" onClick={() => setDeleting(true)}>
+                Eliminar tarea
+              </Button>
+            ) : (
+              <Card className="flex flex-col gap-3">
+                <p className="m-0 text-ui">La tarea y sus avisos se eliminan para siempre. No se puede deshacer.</p>
+                <div className="flex flex-wrap gap-3">
+                  <Button type="button" variant="danger" loading={busy} onClick={() => void remove()}>
+                    Sí, eliminarla
+                  </Button>
+                  <Button type="button" variant="ghost" disabled={busy} onClick={() => setDeleting(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </Card>
+            )}
+          </div>
         )}
       </form>
     </>

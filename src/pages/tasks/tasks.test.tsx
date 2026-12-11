@@ -176,23 +176,6 @@ describe('M8-A · Mi día y campana', () => {
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Tareas de hoy' })).getAllByRole('listitem')).toHaveLength(1))
   })
 
-  it('la campana cuenta las nuevas, vencidas y de hoy; al abrirla marca vistas las nuevas', async () => {
-    task({ title: 'Te la asignaron', due_date: addDays(today, 5), seen_at: null, created_by: 'u-rec' })
-    task({ title: 'Vencida', due_date: addDays(today, -1) })
-    task({ title: 'Futura', due_date: addDays(today, 5) })
-    const user = userEvent.setup()
-    await renderApp('/seguimientos')
-    const [bell] = await screen.findAllByRole('button', { name: 'Notificaciones: 2 pendientes' })
-    await user.click(bell!)
-    const panel = await screen.findByRole('dialog', { name: 'Notificaciones' })
-    const links = within(panel).getAllByRole('link')
-    expect(links[0]).toHaveTextContent('NuevaTe la asignaron')
-    expect(links[1]).toHaveTextContent('VencidaVencida')
-    expect(within(panel).queryByText('Futura')).not.toBeInTheDocument()
-    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_tasks_seen', { p_tenant: TENANT_ID }))
-    expect(fakeDb.tasks[0]!.seen_at).not.toBeNull()
-  })
-
   it('al aceptar el presupuesto, su recordatorio se cierra solo', async () => {
     seedTeam()
     fakeDb.quotes.push({

@@ -1,6 +1,6 @@
 import type { Tables } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
-import { TASKS_PER_PAGE, type Bell, type TaskItem, type TaskScope, type TaskStatus } from '@/lib/tasks'
+import { TASKS_PER_PAGE, type TaskItem, type TaskScope, type TaskStatus } from '@/lib/tasks'
 
 export type Task = Tables<'tasks'>
 
@@ -77,15 +77,9 @@ export async function setTaskStatus(id: string, status: TaskStatus, reason?: str
   if (error) throw error
 }
 
-export async function taskBell(tenantId: string): Promise<Bell> {
-  const { data, error } = await supabase.rpc('task_bell', { p_tenant: tenantId })
-  if (error) throw error
-  const b = (data ?? {}) as unknown as Partial<Bell>
-  return { count: b.count ?? 0, new: b.new ?? 0, items: b.items ?? [] }
-}
-
-export async function markTasksSeen(tenantId: string): Promise<void> {
-  const { error } = await supabase.rpc('mark_tasks_seen', { p_tenant: tenantId })
+/** Elimina para siempre una tarea anulada (con sus avisos). */
+export async function deleteTask(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_task', { p_task: id })
   if (error) throw error
 }
 
@@ -94,6 +88,8 @@ export async function getTask(id: string): Promise<Task | null> {
   if (error) throw error
   return (data as Task | null) ?? null
 }
+
+export type QuoteBrief = { title: string; total: number; down_payment: number; installments: number }
 
 /** Nombre de lo ligado (paciente, lead o presupuesto) para mostrarlo en el formulario. */
 export async function taskLinkInfo(link: { patientId?: string | null; leadId?: string | null; quoteId?: string | null }): Promise<{
@@ -105,14 +101,18 @@ export async function taskLinkInfo(link: { patientId?: string | null; leadId?: s
   quote_folio: number | null
   /** Doctor tratante del paciente (para ofrecer solo a quien puede verlo). */
   patient_doctor_id: string | null
+  /** Datos del presupuesto para llenar la tarea (M8-A). */
+  quote: QuoteBrief | null
 }> {
   let patientId = link.patientId ?? null
   let quoteFolio: number | null = null
+  let quote: QuoteBrief | null = null
   if (link.quoteId) {
-    const { data } = await supabase.from('quotes').select('folio, patient_id').eq('id', link.quoteId).maybeSingle()
-    const q = data as { folio: number; patient_id: string } | null
+    const { data } = await supabase.from('quotes').select('folio, patient_id, title, total, down_payment, installments').eq('id', link.quoteId).maybeSingle()
+    const q = data as (QuoteBrief & { folio: number; patient_id: string }) | null
     quoteFolio = q?.folio ?? null
     patientId = q?.patient_id ?? patientId
+    quote = q ? { title: q.title, total: Number(q.total), down_payment: Number(q.down_payment), installments: q.installments } : null
   }
   let patientName: string | null = null
   let doctorId: string | null = null
@@ -127,5 +127,5 @@ export async function taskLinkInfo(link: { patientId?: string | null; leadId?: s
     const { data } = await supabase.from('leads').select('full_name').eq('id', link.leadId).maybeSingle()
     leadName = (data as { full_name: string } | null)?.full_name ?? null
   }
-  return { patient_id: patientId, patient_name: patientName, lead_id: link.leadId ?? null, lead_name: leadName, quote_id: link.quoteId ?? null, quote_folio: quoteFolio, patient_doctor_id: doctorId }
+  return { patient_id: patientId, patient_name: patientName, lead_id: link.leadId ?? null, lead_name: leadName, quote_id: link.quoteId ?? null, quote_folio: quoteFolio, patient_doctor_id: doctorId, quote }
 }

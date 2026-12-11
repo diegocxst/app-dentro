@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -627,6 +627,16 @@ const taskVisible = (t: Row) => {
   if (t.patient_id && fakeDb.patients.find((p) => p.id === t.patient_id)?.primary_doctor_id !== me.id) return false
   return t.assigned_to === me.id || t.created_by === current?.user.id
 }
+// ── Notificaciones (0040, M8-A): mismos avisos que los triggers y list_notifications ──
+const notify = (tenant: unknown, recipient: unknown, kind: string, extra: Row = {}) => {
+  fakeDb.notifications.push({ id: `n-${fakeDb.notifications.length + 1}`, tenant_id: tenant, recipient, kind, task_id: null, quote_id: null, actor: null, ref_date: null, opened_at: null, created_at: new Date().toISOString(), ...extra })
+}
+/** Como private.notify_task_change al cerrar: avisa a quien la creó, si no fue quien la cerró ni la tiene. */
+const notifyClosed = (t: Row) => {
+  const actor = taskMe(t.tenant_id)
+  const creator = fakeDb.memberships.find((m) => m.tenant_id === t.tenant_id && m.user_id === t.created_by && m.status === 'active')
+  if (creator && creator.id !== actor?.id && creator.id !== t.assigned_to) notify(t.tenant_id, creator.id, 'task_closed', { task_id: t.id, actor: actor?.id ?? null })
+}
 const taskOut = (t: Row, meId: unknown) => ({
   id: t.id, title: t.title, note: t.note ?? null, due_date: t.due_date, due_time: t.due_time ? String(t.due_time).slice(0, 5) : null, assigned_to: t.assigned_to,
   status: t.status, status_note: t.status_note ?? null, origin: t.origin, done_at: t.done_at ?? null, created_at: t.created_at,
@@ -640,6 +650,7 @@ function closeQuoteTasks(quoteId: unknown, status: unknown) {
   if (!['aceptado', 'en_tratamiento', 'terminado', 'perdido'].includes(String(status))) return
   for (const t of fakeDb.tasks.filter((x) => x.quote_id === quoteId && x.status === 'pendiente')) {
     Object.assign(t, { status: 'hecha', done_at: '2026-11-18T13:05:00Z', status_note: status === 'perdido' ? 'Presupuesto perdido' : 'Presupuesto aceptado' })
+    notifyClosed(t)
   }
 }
 const taskCmp = (pending: boolean) => (a: Row, b: Row) =>
@@ -649,6 +660,79 @@ const taskCmp = (pending: boolean) => (a: Row, b: Row) =>
 
 function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   const today = todayIn(DEFAULT_TZ)
+  if (fn === 'delete_task') {
+    const t = fakeDb.tasks.find((x) => x.id === args.p_task)
+    if (!t || !taskVisible(t)) return taskErr('P0002', 'Tarea no encontrada')
+    if (t.status !== 'anulada') return taskErr('22023', 'Primero anula la tarea')
+    fakeDb.tasks = fakeDb.tasks.filter((x) => x.id !== t.id)
+    fakeDb.notifications = fakeDb.notifications.filter((n) => n.task_id !== t.id)
+    return Promise.resolve({ data: null, error: null })
+  }
+  if (fn === 'list_notifications' || fn === 'open_notifications') {
+    const me = taskMe(args.p_tenant)
+    if (!me) return taskErr('42501', 'Sin acceso')
+    const now = Date.now()
+    const visible = (n: Row) => {
+      if (n.task_id) {
+        const t = fakeDb.tasks.find((x) => x.id === n.task_id)
+        if (!t || !taskVisible(t)) return false
+      }
+      if (n.quote_id && me.role === 'doctor_intern') return false
+      return true
+    }
+    if (fn === 'open_notifications') {
+      if (args.p_id && !fakeDb.notifications.some((n) => n.id === args.p_id && n.recipient === me.id)) return taskErr('P0002', 'Notificación no encontrada')
+      const rows = fakeDb.notifications.filter((n) => n.tenant_id === args.p_tenant && n.recipient === me.id && !n.opened_at
+        && (!args.p_id || n.id === args.p_id) && (!args.p_task || n.task_id === args.p_task))
+      for (const n of rows) {
+        n.opened_at = new Date(now).toISOString()
+        const t = n.kind === 'task_assigned' ? fakeDb.tasks.find((x) => x.id === n.task_id && x.assigned_to === me.id) : undefined
+        if (t && !t.seen_at) t.seen_at = n.opened_at
+      }
+      return Promise.resolve({ data: rows.length, error: null })
+    }
+    if (!['recent', 'all'].includes(String(args.p_scope ?? 'recent'))) return taskErr('22023', 'Filtro no válido')
+    // Como ensure_due_notifications: hoy / vencida / presupuesto sin respuesta, una sola vez.
+    for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente' && String(x.due_date) <= today)) {
+      const kind = t.due_date === today ? 'task_due' : 'task_overdue'
+      if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n.task_id === t.id && n.ref_date === t.due_date)) notify(t.tenant_id, me.id, kind, { task_id: t.id, ref_date: t.due_date })
+    }
+    if (me.role !== 'doctor_intern') {
+      for (const q of fakeDb.quotes.filter((x) => x.tenant_id === args.p_tenant && x.created_by === me.user_id && ['presentado', 'en_duda'].includes(String(x.status)))) {
+        const since = String(q.last_followup_at ?? q.sent_at ?? q.status_changed_at)
+        if (now - new Date(since).getTime() < 3 * 86400000) continue
+        const ref = since.slice(0, 10)
+        if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'quote_no_reply' && n.quote_id === q.id && n.ref_date === ref)) notify(q.tenant_id, me.id, 'quote_no_reply', { quote_id: q.id, ref_date: ref })
+      }
+    }
+    const mine = fakeDb.notifications.filter((n) => n.tenant_id === args.p_tenant && n.recipient === me.id && visible(n))
+    const shown = mine
+      .filter((n) =>
+        !n.opened_at ||
+        ((args.p_scope ?? 'recent') === 'recent'
+          ? now - new Date(String(n.opened_at)).getTime() < 48 * 3600000
+          : now - new Date(String(n.created_at)).getTime() < 15 * 86400000))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || String(b.id).localeCompare(String(a.id)))
+    const limit = Math.min(Math.max(Number(args.p_limit ?? 20), 1), 100)
+    const offset = Math.max(Number(args.p_offset ?? 0), 0)
+    const items = shown.slice(offset, offset + limit).map((n) => {
+      const t = fakeDb.tasks.find((x) => x.id === n.task_id)
+      const qid = n.quote_id ?? t?.quote_id ?? null
+      const q = fakeDb.quotes.find((x) => x.id === qid)
+      const pid = t?.patient_id ?? q?.patient_id ?? null
+      const am = fakeDb.memberships.find((m) => m.id === n.actor)
+      const ap = fakeDb.profiles.find((p) => p.id === am?.user_id)
+      return {
+        id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, actor: n.actor,
+        actor_name: (String(am?.display_name ?? '').trim() || String(ap?.full_name ?? '').trim()) || null,
+        task_id: n.task_id, task_title: t?.title ?? null, task_status: t?.status ?? null, due_date: t?.due_date ?? null,
+        due_time: t?.due_time ? String(t.due_time).slice(0, 5) : null, quote_id: qid, quote_folio: q?.folio ?? null,
+        patient_id: pid, patient_name: fakeDb.patients.find((p) => p.id === pid)?.full_name ?? null,
+        lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
+      }
+    })
+    return Promise.resolve({ data: { total: shown.length, unread: mine.filter((n) => !n.opened_at).length, items }, error: null })
+  }
   if (fn === 'create_task') {
     const me = taskMe(args.p_tenant)
     if (!me) return taskErr('42501', 'No tienes permiso para crear tareas')
@@ -674,6 +758,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       created_by: current?.user.id ?? null, created_at: '2026-11-18T12:00:00Z', updated_at: '2026-11-18T12:00:00Z',
     }
     fakeDb.tasks.push(row)
+    if (assigned !== me.id) notify(args.p_tenant, assigned, 'task_assigned', { task_id: row.id, actor: me.id })
     return Promise.resolve({ data: structuredClone(row), error: null })
   }
   if (fn === 'update_task' || fn === 'set_task_status') {
@@ -690,7 +775,10 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       if (args.p_due_date !== undefined) t.due_date = args.p_due_date
       if (args.p_due_time !== undefined) t.due_time = String(args.p_due_time).trim() || null
       if (args.p_note !== undefined) t.note = String(args.p_note).trim() || null
-      if (assigned !== t.assigned_to) t.seen_at = assigned === me?.id ? '2026-11-18T13:00:00Z' : null
+      if (assigned !== t.assigned_to) {
+        t.seen_at = assigned === me?.id ? '2026-11-18T13:00:00Z' : null
+        if (assigned !== me?.id) notify(t.tenant_id, assigned, 'task_assigned', { task_id: t.id, actor: me?.id ?? null })
+      }
       t.assigned_to = assigned
     } else {
       const from = t.status
@@ -699,6 +787,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         if (!((from === 'pendiente' && (to === 'hecha' || to === 'anulada')) || (from === 'hecha' && to === 'pendiente'))) return taskErr('22023', 'Ese cambio no es posible')
         if (to === 'anulada' && !String(args.p_reason ?? '').trim()) return taskErr('22023', 'Escribe por qué la anulas')
         Object.assign(t, { status: to, status_note: to === 'anulada' ? String(args.p_reason).trim() : null, done_at: to === 'hecha' ? '2026-11-18T13:00:00Z' : null })
+        if (from === 'pendiente') notifyClosed(t)
       }
     }
     t.updated_at = '2026-11-18T13:00:00Z'

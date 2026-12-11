@@ -11,6 +11,7 @@ export function TaskRow({
   onToggle,
   busy = false,
   canWrite = true,
+  hideLink = false,
 }: {
   task: TaskItem
   today: string
@@ -19,6 +20,8 @@ export function TaskRow({
   onToggle?: (task: TaskItem) => void
   busy?: boolean
   canWrite?: boolean
+  /** En la ficha del paciente no se repite su nombre. */
+  hideLink?: boolean
 }) {
   const overdue = isOverdue(task, today)
   const link = linkLabel(task)
@@ -45,6 +48,11 @@ export function TaskRow({
             <Link to={`/seguimientos/${task.id}`} className="text-ui font-semibold text-ink hover:text-violet">
               {task.title}
             </Link>
+          ) : task.status === 'anulada' ? (
+            // Abrirla permite eliminarla.
+            <Link to={`/seguimientos/${task.id}`} className="text-ui font-semibold text-ink-muted hover:text-violet">
+              {task.title}
+            </Link>
           ) : (
             <span className={cn('text-ui font-semibold', done ? 'text-ink-muted line-through' : 'text-ink-muted')}>{task.title}</span>
           )}
@@ -55,7 +63,7 @@ export function TaskRow({
             {overdue ? 'Vencida · ' : ''}
             {dueLabel(task.due_date, task.due_time, today)}
           </span>
-          {link && path && (
+          {link && path && !hideLink && (
             <Link to={path} className="text-violet">
               {link}
             </Link>

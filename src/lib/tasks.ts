@@ -1,6 +1,6 @@
 import { addDays } from './agenda'
 import type { Enums } from './database.types'
-import { folioLabel } from './quotes'
+import { folioLabel, money, planText } from './quotes'
 
 /** Reglas puras de las tareas y seguimientos (M8-A). */
 
@@ -41,18 +41,6 @@ export type TaskItem = {
   lead_name: string | null
   quote_id: string | null
   quote_folio: number | null
-}
-
-export type BellReason = 'new' | 'overdue' | 'today'
-export type BellItem = Pick<TaskItem, 'id' | 'title' | 'due_date' | 'due_time' | 'patient_id' | 'patient_name' | 'lead_id' | 'lead_name' | 'quote_id' | 'quote_folio'> & {
-  reason: BellReason
-}
-export type Bell = { count: number; new: number; items: BellItem[] }
-
-export const BELL_REASON_LABEL: Record<BellReason, string> = {
-  new: 'Nueva',
-  overdue: 'Vencida',
-  today: 'Hoy',
 }
 
 /** Fecha de «Recordarme si no responde»: hoy + 3 días (fecha de la clínica). */
@@ -118,4 +106,17 @@ export function taskErrorMessage(error: unknown): string {
 export function onDayPhrase(date: string, today: string): string {
   const d = dueLabel(date, null, today)
   return ['Hoy', 'Mañana', 'Ayer'].includes(d) ? d.toLowerCase() : `el ${d}`
+}
+
+/** Tarea sugerida al crearla desde un presupuesto: folio, a 3 días y su resumen en la nota. */
+export function quoteTaskDraft(
+  folio: number,
+  q: { title: string; total: number; down_payment: number; installments: number },
+  today: string,
+): { title: string; dueDate: string; note: string } {
+  return {
+    title: `Dar seguimiento al presupuesto ${folioLabel(folio)}`,
+    dueDate: followUpDate(today),
+    note: [q.title, `Total ${money(q.total)}`, planText(q.total, q.down_payment, q.installments)].filter(Boolean).join(' · '),
+  }
 }

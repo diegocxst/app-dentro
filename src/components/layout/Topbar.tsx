@@ -1,5 +1,5 @@
 import { useId, type FormEvent } from 'react'
-import { TaskBell } from '@/components/tasks/TaskBell'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { Icon } from '@/components/ui/Icon'
 import { useClinic } from '@/lib/clinic-context'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -90,7 +90,7 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
         <div className="grow" />
         <ClinicSwitcher />
         <BranchSelect />
-        <TaskBell />
+        <NotificationBell />
         <div data-tour="nuevo" className="hidden lg:block">
           <NewMenu variant="button" />
         </div>
@@ -105,7 +105,7 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
             <span className="truncate font-display text-ui font-bold">{clinic.displayName}</span>
             <span className="truncate text-label font-normal text-ink-muted">{branchName}</span>
           </div>
-          <TaskBell />
+          <NotificationBell />
         </div>
         <SearchField />
       </div>
