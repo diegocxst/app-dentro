@@ -143,7 +143,7 @@ select pg_temp.login_as('owner_b');
 select pg_temp.expect_error(format($$select public.set_task_reminder(%L, 30)$$, pg_temp.v('t1')), 'P0002', 'otra clínica no la toca');
 select pg_temp.logout();
 select pg_temp.assert_true(
-  (select count(*) = 0 from public.tasks where remind_minutes is not null), 'los intentos fallidos no cambian nada');
+  (select count(*) = 0 from public.tasks where tenant_id = pg_temp.v('a') and remind_minutes is not null), 'los intentos fallidos no cambian nada');
 
 -- ------------------------------------------------------------- momento ----
 select pg_temp.login_as('reception_a');
@@ -159,14 +159,14 @@ select pg_temp.backdate('t1');
 select pg_temp.assert_true(pg_temp.reminders('doctor_a') = 1, '30 min antes: ya llegó a quien tiene la tarea');
 select pg_temp.assert_true(pg_temp.reminders('reception_a') = 0, 'a quien la creó no le llega');
 select pg_temp.notes('doctor_a');
-select pg_temp.assert_true((select count(*) = 1 from public.notifications where kind = 'task_reminder'), 'una sola vez');
+select pg_temp.assert_true((select count(*) = 1 from public.notifications where tenant_id = pg_temp.v('a') and kind = 'task_reminder'), 'una sola vez');
 
 -- Cambiarlo quita el aviso sin abrir para que vuelva a llegar.
 select pg_temp.login_as('doctor_a');
 select public.set_task_reminder(pg_temp.v('t1'), 10);
 select pg_temp.logout();
 select pg_temp.backdate('t1');
-select pg_temp.assert_true((select count(*) = 0 from public.notifications where kind = 'task_reminder'), 'cambiarlo quita el aviso sin abrir');
+select pg_temp.assert_true((select count(*) = 0 from public.notifications where tenant_id = pg_temp.v('a') and kind = 'task_reminder'), 'cambiarlo quita el aviso sin abrir');
 select pg_temp.login_as('doctor_a');
 select public.set_task_reminder(pg_temp.v('t1'), 60);
 select pg_temp.logout();
@@ -200,7 +200,7 @@ select pg_temp.logout();
 select pg_temp.notes('doctor_a');
 select pg_temp.assert_true(not exists (select 1 from public.notifications where task_id = pg_temp.v('t3') and kind = 'task_reminder'),
   'una tarea hecha no recuerda');
-select pg_temp.assert_true((select count(*) >= 3 and bool_and(details ?| array['set'] and not details ? 'title') from public.audit_logs where action = 'task.reminder'),
+select pg_temp.assert_true((select count(*) >= 3 and bool_and(details ?| array['set'] and not details ? 'title') from public.audit_logs where tenant_id = pg_temp.v('a') and action = 'task.reminder'),
   'auditoría sin contenido');
 
 select 'recordatorios: todas las pruebas pasaron' as resultado;

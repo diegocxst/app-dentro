@@ -141,7 +141,7 @@ select pg_temp.assert_true((select schedule_set_at = now() from public.tasks whe
 select pg_temp.assert_true(pg_temp.kinds_of('doctor_a', 't_now') = '', 'crear una tarea cuya hora ya pasó no avisa');
 select pg_temp.assert_true(pg_temp.kinds_of('doctor_a', 't_late') = '', 'crear una tarea atrasada no avisa');
 select pg_temp.assert_true(pg_temp.kinds_of('doctor_a', 't_soon') = '', 'el recordatorio que ya había pasado al elegirlo no avisa');
-select pg_temp.assert_true((select count(*) = 0 from public.notifications), 'crear tus tareas no deja ningún aviso');
+select pg_temp.assert_true((select count(*) = 0 from public.notifications where tenant_id = pg_temp.v('a')), 'crear tus tareas no deja ningún aviso');
 
 -- ------------------------------------------------- a la hora y vencida ----
 select pg_temp.ago('t_now', interval '1 day');
