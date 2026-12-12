@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { OverdueAsk } from '@/components/tasks/OverdueAsk'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/cn'
 import { dueLabel, isOverdue, linkLabel, linkPath, type TaskItem } from '@/lib/tasks'
@@ -12,6 +13,8 @@ export function TaskRow({
   busy = false,
   canWrite = true,
   hideLink = false,
+  now,
+  onResolved,
 }: {
   task: TaskItem
   today: string
@@ -22,14 +25,22 @@ export function TaskRow({
   canWrite?: boolean
   /** En la ficha del paciente no se repite su nombre. */
   hideLink?: boolean
+  /** Hora de la clínica («HH:MM»): una de hoy cuya hora ya pasó también está vencida. */
+  now?: string
+  /** Si se da, una vencida pregunta «¿Qué pasó?» y avisa aquí al resolverla. */
+  onResolved?: (message: string) => void
 }) {
-  const overdue = isOverdue(task, today)
+  const overdue = isOverdue(task, today, now)
+  const ask = overdue && canWrite && Boolean(onResolved)
   const link = linkLabel(task)
   const path = linkPath(task)
   const done = task.status === 'hecha'
   const canToggle = Boolean(onToggle) && canWrite && task.status !== 'anulada'
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3">
+    <li
+      data-overdue={overdue || undefined}
+      className={cn('flex items-start gap-3 rounded-lg border px-4 py-3', overdue ? 'border-error/25 border-l-4 border-l-error/60 bg-error-soft/40' : 'border-border bg-surface-raised')}
+    >
       {canToggle ? (
         <input
           type="checkbox"
@@ -72,6 +83,7 @@ export function TaskRow({
         </span>
         {task.note && <span className="text-caption text-ink">{task.note}</span>}
         {task.status_note && <span className="text-caption text-ink-muted">{task.status === 'anulada' ? `Anulada: ${task.status_note}` : task.status_note}</span>}
+        {ask && onResolved && <OverdueAsk task={task} today={today} now={now ?? '00:00'} onResolved={onResolved} />}
       </div>
     </li>
   )

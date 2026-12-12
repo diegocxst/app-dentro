@@ -46,8 +46,20 @@ export type TaskItem = {
 /** Fecha de «Recordarme si no responde»: hoy + 3 días (fecha de la clínica). */
 export const followUpDate = (today: string) => addDays(today, FOLLOW_UP_DAYS)
 
-/** ¿Vencida? Solo una pendiente con fecha anterior a hoy. */
-export const isOverdue = (t: Pick<TaskItem, 'status' | 'due_date'>, today: string) => t.status === 'pendiente' && t.due_date < today
+/**
+ * ¿Vencida? Una pendiente de un día anterior, o de hoy con una hora que ya pasó
+ * (`now` = «HH:MM» de la clínica). El aviso «Tarea vencida» llega 1 hora después (0043).
+ */
+export const isOverdue = (t: Pick<TaskItem, 'status' | 'due_date' | 'due_time'>, today: string, now?: string) =>
+  t.status === 'pendiente' && (t.due_date < today || (t.due_date === today && Boolean(t.due_time && now && t.due_time.slice(0, 5) < now)))
+
+/** Problema al reagendar una vencida, o null: la fecha y hora nuevas no pueden haber pasado. */
+export function rescheduleProblem(date: string, time: string, today: string, now: string): string | null {
+  if (!date) return 'Elige la nueva fecha.'
+  if (date < today) return 'Elige hoy o una fecha posterior.'
+  if (date === today && time && time <= now) return 'Elige una hora que no haya pasado.'
+  return null
+}
 
 const SHORT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { addDays, DEFAULT_TZ, todayIn } from '@/lib/agenda'
-import { dueLabel, followUpDate, linkLabel, onDayPhrase, validateTask } from '@/lib/tasks'
+import { dueLabel, followUpDate, isOverdue, linkLabel, onDayPhrase, rescheduleProblem, validateTask } from '@/lib/tasks'
 import { fakeDb, fakeSupabase, fakeUser, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -84,7 +84,7 @@ describe('M8-A · Seguimientos', () => {
     expect(within(list).getByText('Pedir coronas al laboratorio')).toBeInTheDocument()
     expect(within(list).getByText('Para Rosa Recepción Prueba')).toBeInTheDocument()
     expect(within(list).getByText('Son dos, color A2')).toBeInTheDocument()
-    expect(within(list).getByText('Hoy · 10:30')).toBeInTheDocument()
+    expect(within(list).getByText(/Hoy · 10:30$/)).toBeInTheDocument()
   })
 
   it('marca hecha, se ve en «Hechas» y se reabre; anular pide motivo', async () => {
@@ -159,6 +159,82 @@ describe('M8-A · Seguimientos', () => {
     expect(within(list).getByText('La mía')).toBeInTheDocument()
     expect(screen.queryByText('De recepción')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'De toda la clínica' })).not.toBeInTheDocument()
+  })
+})
+
+describe('M8-A · tareas vencidas', () => {
+  const yesterday = addDays(today, -1)
+  const tomorrow = addDays(today, 1)
+
+  it('vencida: día anterior, o de hoy con la hora ya pasada', () => {
+    const t = { status: 'pendiente' as const, due_date: '2026-12-11', due_time: '10:00' }
+    expect(isOverdue(t, '2026-12-11', '09:59')).toBe(false)
+    expect(isOverdue(t, '2026-12-11', '10:01')).toBe(true)
+    expect(isOverdue({ ...t, due_time: null }, '2026-12-11', '23:00')).toBe(false)
+    expect(isOverdue({ ...t, due_time: null }, '2026-12-12', '00:01')).toBe(true)
+    expect(isOverdue({ ...t, status: 'hecha' as const }, '2026-12-12', '08:00')).toBe(false)
+    expect(rescheduleProblem('2026-12-10', '', '2026-12-11', '09:00')).toMatch(/hoy o una fecha posterior/)
+    expect(rescheduleProblem('2026-12-11', '08:00', '2026-12-11', '09:00')).toMatch(/no haya pasado/)
+    expect(rescheduleProblem('2026-12-11', '', '2026-12-11', '09:00')).toBeNull()
+  })
+
+  it('se marca con color y pregunta qué pasó; «Sí, la hice» la cierra', async () => {
+    const user = userEvent.setup()
+    task({ title: 'Llamar a Laura', due_date: yesterday })
+    task({ title: 'Mañana sin prisa', due_date: tomorrow })
+    await renderApp('/seguimientos')
+    const ask = await screen.findByRole('group', { name: '¿Qué pasó con «Llamar a Laura»?' })
+    expect(ask.closest('li')).toHaveAttribute('data-overdue', 'true')
+    expect(screen.queryByRole('group', { name: '¿Qué pasó con «Mañana sin prisa»?' })).not.toBeInTheDocument()
+    await user.click(within(ask).getByRole('button', { name: 'Sí, la hice' }))
+    expect(await screen.findByText('Listo. Marcamos la tarea como hecha.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_task_status', { p_task: 't-1', p_status: 'hecha' })
+    await waitFor(() => expect(screen.queryByText('Llamar a Laura')).not.toBeInTheDocument())
+  })
+
+  it('«Cambiar fecha» no acepta una fecha pasada y reagenda', async () => {
+    const user = userEvent.setup()
+    task({ title: 'Mandar radiografía', due_date: yesterday, due_time: '10:00' })
+    await renderApp('/seguimientos')
+    const ask = await screen.findByRole('group', { name: '¿Qué pasó con «Mandar radiografía»?' })
+    await user.click(within(ask).getByRole('button', { name: 'Cambiar fecha' }))
+    const date = within(ask).getByLabelText('Nueva fecha')
+    await user.clear(date)
+    await user.type(date, yesterday)
+    await user.click(within(ask).getByRole('button', { name: 'Guardar fecha' }))
+    expect(await within(ask).findByText('Elige hoy o una fecha posterior.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('update_task', expect.anything())
+    await user.clear(date)
+    await user.type(date, tomorrow)
+    await user.type(within(ask).getByLabelText('Hora (opcional)'), '11:30')
+    await user.click(within(ask).getByRole('button', { name: 'Guardar fecha' }))
+    expect(await screen.findByText('Listo. Cambiamos la fecha de la tarea.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('update_task', { p_task: 't-1', p_due_date: tomorrow, p_due_time: '11:30' })
+    await waitFor(() => expect(screen.queryByRole('group', { name: '¿Qué pasó con «Mandar radiografía»?' })).not.toBeInTheDocument())
+    expect(screen.getByText('Mandar radiografía').closest('li')).not.toHaveAttribute('data-overdue')
+  })
+
+  it('«No se hará» pide el motivo y la anula', async () => {
+    const user = userEvent.setup()
+    task({ title: 'Confirmar pago', due_date: yesterday })
+    await renderApp('/seguimientos')
+    const ask = await screen.findByRole('group', { name: '¿Qué pasó con «Confirmar pago»?' })
+    await user.click(within(ask).getByRole('button', { name: 'No se hará' }))
+    await user.click(within(ask).getByRole('button', { name: 'Anular tarea' }))
+    expect(await within(ask).findByText('Escribe por qué no se hará.')).toBeInTheDocument()
+    await user.type(within(ask).getByLabelText('¿Por qué no se hará?'), 'El paciente ya pagó en recepción')
+    await user.click(within(ask).getByRole('button', { name: 'Anular tarea' }))
+    expect(await screen.findByText('Listo. Anulamos la tarea.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_task_status', { p_task: 't-1', p_status: 'anulada', p_reason: 'El paciente ya pagó en recepción' })
+  })
+
+  it('en Inicio también pregunta qué pasó', async () => {
+    const user = userEvent.setup()
+    task({ title: 'Revisar presupuesto', due_date: yesterday })
+    await renderApp('/')
+    const ask = await screen.findByRole('group', { name: '¿Qué pasó con «Revisar presupuesto»?' })
+    await user.click(within(ask).getByRole('button', { name: 'Sí, la hice' }))
+    expect(await screen.findByText('Listo. Marcamos la tarea como hecha.')).toBeInTheDocument()
   })
 })
 

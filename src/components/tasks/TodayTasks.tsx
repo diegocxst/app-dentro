@@ -5,6 +5,7 @@ import { TaskRow } from '@/components/tasks/TaskRow'
 import { Alert } from '@/components/ui/Alert'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listTasks, setTaskStatus } from '@/data/tasks'
+import { useClinicNow } from '@/hooks/useClinicNow'
 import { taskErrorMessage, type TaskItem } from '@/lib/tasks'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -20,6 +21,8 @@ export function TodayTasks({ today }: { today: string }) {
   const [attempt, setAttempt] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const { now } = useClinicNow()
 
   useEffect(() => {
     if (!tenantId) return
@@ -40,6 +43,7 @@ export function TodayTasks({ today }: { today: string }) {
   const done = async (t: TaskItem) => {
     setBusyId(t.id)
     setError(null)
+    setNotice(null)
     try {
       await setTaskStatus(t.id, 'hecha')
       setAttempt((n) => n + 1)
@@ -59,6 +63,7 @@ export function TodayTasks({ today }: { today: string }) {
         </Link>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
       {failed ? (
         <LoadError title="No pudimos cargar tus tareas" onRetry={() => setAttempt((n) => n + 1)} />
       ) : data === null ? (
@@ -69,7 +74,19 @@ export function TodayTasks({ today }: { today: string }) {
         <>
           <ul aria-label="Tareas de hoy" className="m-0 flex list-none flex-col gap-2 p-0">
             {data.items.map((t) => (
-              <TaskRow key={t.id} task={t} today={today} onToggle={(x) => void done(x)} busy={busyId === t.id} canWrite={canWrite} />
+              <TaskRow
+                key={t.id}
+                task={t}
+                today={today}
+                now={now}
+                onToggle={(x) => void done(x)}
+                onResolved={(text) => {
+                  setNotice(text)
+                  setAttempt((n) => n + 1)
+                }}
+                busy={busyId === t.id}
+                canWrite={canWrite}
+              />
             ))}
           </ul>
           {data.total > data.items.length && (

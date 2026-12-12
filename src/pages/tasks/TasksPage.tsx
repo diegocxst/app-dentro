@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { sectionById } from '@/app/navigation'
 import { listTasks, setTaskStatus } from '@/data/tasks'
-import { useClinicToday } from '@/hooks/useClinicToday'
+import { useClinicNow } from '@/hooks/useClinicNow'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { cn } from '@/lib/cn'
@@ -25,7 +25,7 @@ export function TasksPage() {
   const tenantId = active?.tenant.id
   const role = active?.role
   const canWrite = active?.tenant.status === 'active'
-  const today = useClinicToday()
+  const { today, now } = useClinicNow()
   const members = useTeamMembers(tenantId)
   const [scope, setScope] = useState<TaskScope>('mine')
   const [status, setStatus] = useState<TaskStatus>('pendiente')
@@ -153,6 +153,11 @@ export function TasksPage() {
                   key={t.id}
                   task={t}
                   today={today}
+                  now={now}
+                  onResolved={(text) => {
+                    setNotice({ tone: 'success', text })
+                    reload()
+                  }}
                   assigneeName={t.mine ? '' : nameOf(t.assigned_to)}
                   onToggle={(x) => void toggle(x)}
                   busy={busyId === t.id}
