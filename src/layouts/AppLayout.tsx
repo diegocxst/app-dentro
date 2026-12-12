@@ -8,6 +8,7 @@ import { NewMenu } from '@/components/layout/NewMenu'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { Alert } from '@/components/ui/Alert'
+import { useRevalidateOnNavigate } from '@/hooks/useRevalidateOnNavigate'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 /**
@@ -16,8 +17,11 @@ import { useWorkspace } from '@/workspace/workspace-context'
  * - Móvil y tablet: barra superior compacta con ☰ (menú completo) + barra inferior + botón flotante "+ Nuevo".
  */
 export function AppLayout() {
-  const { active } = useWorkspace()
+  const { active, revalidate } = useWorkspace()
   const { pathname } = useLocation()
+  // Si alguien guardó un cambio (horario, sucursales, datos de la clínica), al entrar a otra
+  // sección se ve sin refrescar el navegador.
+  useRevalidateOnNavigate(pathname, revalidate)
   const suspended = active?.tenant.status === 'suspended'
   // El menú móvil queda abierto solo en la ruta donde se abrió: al navegar se cierra solo.
   const [menuAt, setMenuAt] = useState<string | null>(null)

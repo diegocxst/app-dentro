@@ -42,6 +42,21 @@ describe('M10 · horario de atención', () => {
     expect(await within(branch).findByText('Lun 09:00–14:00, 16:00–20:00 · Sáb 09:00–18:00')).toBeInTheDocument()
   })
 
+  it('después de guardar el horario, la agenda ya lo usa sin refrescar el navegador', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/agenda?fecha=2030-01-07')
+    expect(await screen.findByText('La sucursal no abre este día.')).toBeInTheDocument()
+    await router.navigate('/configuracion/sucursales')
+    const branch = await screen.findByRole('region', { name: 'Sucursal Sucursal principal' })
+    await user.click(within(branch).getByRole('button', { name: 'Editar horario' }))
+    await user.click(within(branch).getByRole('checkbox', { name: 'Lunes' }))
+    await user.click(within(branch).getByRole('button', { name: 'Guardar horario' }))
+    expect(await within(branch).findByText('Lun 09:00–18:00')).toBeInTheDocument()
+    await router.navigate('/agenda?fecha=2030-01-07')
+    expect((await screen.findAllByRole('button', { name: /^Agendar a las/ })).length).toBeGreaterThan(0)
+    expect(screen.queryByText('La sucursal no abre este día.')).not.toBeInTheDocument()
+  })
+
   it('no guarda un horario que termina antes de empezar', async () => {
     const user = userEvent.setup()
     await renderApp('/configuracion/sucursales')

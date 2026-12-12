@@ -1728,9 +1728,10 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     return Promise.resolve({ data: pt ?? null, error: null })
   }
   if (fn === 'set_branch_hours') {
-    const b = fakeDb.branches.find((x) => x.id === args.p_branch)
-    if (b) b.opening_hours = args.p_hours
-    return Promise.resolve({ data: b ?? null, error: null })
+    // Fila nueva (como el servidor: cada lectura trae objetos nuevos).
+    const i = fakeDb.branches.findIndex((x) => x.id === args.p_branch)
+    if (i >= 0) fakeDb.branches[i] = { ...fakeDb.branches[i]!, opening_hours: args.p_hours }
+    return Promise.resolve({ data: fakeDb.branches[i] ?? null, error: null })
   }
   if (fn === 'update_my_profile') {
     const p = fakeDb.profiles.find((x) => x.id === current?.user.id)

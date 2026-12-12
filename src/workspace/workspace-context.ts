@@ -17,7 +17,10 @@ export type WorkspaceValue = {
   setActiveBranch: (branchId: string) => void
   /** URL firmada del logo de la clínica activa (o `null`). */
   logoUrl: string | null
+  /** Recarga la clínica y sus sucursales (después de guardar). */
   refresh: () => Promise<void>
+  /** Revisa en segundo plano si algo cambió (al entrar a una sección o volver a la pestaña). */
+  revalidate: () => void
 }
 
 export const WorkspaceContext = createContext<WorkspaceValue | null>(null)

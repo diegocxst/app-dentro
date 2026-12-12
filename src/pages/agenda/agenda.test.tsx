@@ -102,6 +102,20 @@ describe('M3-A · agenda del día', () => {
     expect(screen.queryByRole('button', { name: /^Agendar a las/ })).not.toBeInTheDocument()
   })
 
+  it('si alguien cambia el horario, al volver a la agenda se ve sin refrescar el navegador', async () => {
+    seedAgenda()
+    const { router } = await renderApp('/agenda?fecha=2030-01-06', { branch: BRANCH })
+    expect(await screen.findByText('La sucursal no abre este día.')).toBeInTheDocument()
+    // Otra pantalla (o persona) guarda que ahora también abre el domingo.
+    // (fila nueva, como la que devuelve Supabase en cada lectura)
+    fakeDb.branches[0] = { ...fakeDb.branches[0]!, opening_hours: { ...BRANCH.opening_hours, sun: [['09:00', '14:00']] } }
+    await router.navigate('/pacientes')
+    await screen.findByRole('heading', { level: 1, name: 'Pacientes' })
+    await router.navigate('/agenda?fecha=2030-01-06')
+    expect((await screen.findAllByRole('button', { name: /^Agendar a las/ })).length).toBeGreaterThan(0)
+    expect(screen.queryByText('La sucursal no abre este día.')).not.toBeInTheDocument()
+  })
+
   it('cancelar pide confirmación y guarda el motivo', async () => {
     seedAgenda()
     seedAppointment()
