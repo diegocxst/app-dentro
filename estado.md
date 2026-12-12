@@ -5,7 +5,7 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-11)
-- **Fase E3 · Módulos esenciales.** **M7-B · Historia clínica cerrada** (HC-D2b publicada el 2026-12-11; detalle en `docs/historial.md`). **En curso: M8-A · Tareas** en la rama `feature/e3-m8a-tareas` (decisiones del 2026-12-11 en `docs/decisiones.md`; M8-B · Calendario después).
+- **Fase E3 · Módulos esenciales.** **M8-A · Tareas cerrada y publicada** (2026-12-12, `9f7f591`). **En curso: M8-B1 · Eventos** en la rama `feature/e3-m8b-eventos` (decisiones del 2026-12-12 en `docs/decisiones.md`); después M8-B2 (tareas con hora en la agenda y «Confirmar cita»).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **HC-D2b · Notas firmadas y lo realizado en el PDF y en ARCO**.
 - **En línea** (`app.dentro.mx`): publicado **`825fceb`** (HC-D2b notas firmadas y lo realizado en el PDF y en ARCO, títulos Dr./Dra.).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0043 aplicadas** (0039–0043 en la rama M8-A, sin publicar). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
