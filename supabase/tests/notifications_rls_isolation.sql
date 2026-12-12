@@ -175,9 +175,14 @@ select pg_temp.assert_true((select (a ->> 'total')::int = 1 and (r ->> 'total'):
 
 -- ------------------------------------------------- hoy, vencida y una sola vez ----
 select pg_temp.login_as('doctor_a');
-select set_config('qa.t_today', (public.create_task(pg_temp.v('a'), 'Para hoy', current_setting('qa.today')::date)).id::text, true);
+-- «Para hoy»: su hora fue hace 1 minuto (fecha y hora de la clínica); «Vencida»: hace 2 días.
+select set_config('qa.past', ((now() at time zone 'America/Mexico_City') - interval '1 minute')::text, true);
+select set_config('qa.t_today', (public.create_task(pg_temp.v('a'), 'Para hoy', current_setting('qa.past')::timestamp::date,
+  date_trunc('minute', current_setting('qa.past')::timestamp)::time)).id::text, true);
 select set_config('qa.t_late', (public.create_task(pg_temp.v('a'), 'Vencida', current_setting('qa.today')::date - 2)).id::text, true);
 select pg_temp.logout();
+-- Se agendaron hace días (crear una tarea no avisa al instante; ver 0042).
+update public.tasks set schedule_set_at = now() - interval '3 days' where id in (pg_temp.v('t_today'), pg_temp.v('t_late'));
 select pg_temp.assert_true(pg_temp.kinds(pg_temp.notes('doctor_a')) = 'task_assigned,task_due,task_overdue', 'avisa la de hoy y la vencida');
 select pg_temp.notes('doctor_a');
 select pg_temp.assert_true((select count(*) = 3 from public.notifications where recipient = pg_temp.v('d1')), 'leer otra vez no las repite');

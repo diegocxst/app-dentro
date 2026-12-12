@@ -1,4 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
+// ⚠️ PROVISIONAL: tasks.schedule_set_at (0042) escrito a mano hasta aplicar la migración.
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0041 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
@@ -2434,6 +2435,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          schedule_set_at: string
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -2457,6 +2459,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          schedule_set_at?: string
           assigned_to: string
           created_at?: string
           created_by?: string | null
@@ -2479,6 +2482,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          schedule_set_at?: string
           assigned_to?: string
           created_at?: string
           created_by?: string | null

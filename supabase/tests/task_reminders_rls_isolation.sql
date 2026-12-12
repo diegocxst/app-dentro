@@ -117,6 +117,10 @@ select set_config('qa.today', (now() at time zone 'America/Mexico_City')::date::
 select set_config('qa.due', ((now() at time zone 'America/Mexico_City') + interval '20 minutes')::text, true);
 create function pg_temp.due_date() returns date language sql stable as $$ select current_setting('qa.due')::timestamp::date $$;
 create function pg_temp.due_time() returns time language sql stable as $$ select date_trunc('minute', current_setting('qa.due')::timestamp)::time $$;
+-- Lo agendado «hace una hora» (crear o cambiar el recordatorio no avisa al instante; ver 0042).
+create function pg_temp.backdate(k text) returns void language sql as $$
+  update public.tasks set schedule_set_at = now() - interval '1 hour' where id = pg_temp.v(k)
+$$;
 create function pg_temp.reminders(k text) returns integer language plpgsql as $$
 declare j jsonb;
 begin
@@ -145,11 +149,13 @@ select pg_temp.assert_true(
 select pg_temp.login_as('reception_a');
 select public.set_task_reminder(pg_temp.v('t1'), 10);
 select pg_temp.logout();
+select pg_temp.backdate('t1');
 select pg_temp.assert_true((pg_temp.t('t1')).remind_minutes = 10, 'se guarda el recordatorio');
 select pg_temp.assert_true(pg_temp.reminders('doctor_a') = 0, '10 min antes: aún no llega (faltan 20)');
 select pg_temp.login_as('reception_a');
 select public.set_task_reminder(pg_temp.v('t1'), 30);
 select pg_temp.logout();
+select pg_temp.backdate('t1');
 select pg_temp.assert_true(pg_temp.reminders('doctor_a') = 1, '30 min antes: ya llegó a quien tiene la tarea');
 select pg_temp.assert_true(pg_temp.reminders('reception_a') = 0, 'a quien la creó no le llega');
 select pg_temp.notes('doctor_a');
@@ -159,10 +165,12 @@ select pg_temp.assert_true((select count(*) = 1 from public.notifications where 
 select pg_temp.login_as('doctor_a');
 select public.set_task_reminder(pg_temp.v('t1'), 10);
 select pg_temp.logout();
+select pg_temp.backdate('t1');
 select pg_temp.assert_true((select count(*) = 0 from public.notifications where kind = 'task_reminder'), 'cambiarlo quita el aviso sin abrir');
 select pg_temp.login_as('doctor_a');
 select public.set_task_reminder(pg_temp.v('t1'), 60);
 select pg_temp.logout();
+select pg_temp.backdate('t1');
 select pg_temp.assert_true(pg_temp.reminders('doctor_a') = 1, 'vuelve a llegar con el nuevo tiempo');
 
 -- Si deja de ver al paciente, tampoco ve el recordatorio.

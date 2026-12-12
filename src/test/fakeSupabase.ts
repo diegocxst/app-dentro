@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
-import { DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
+import { addDays, DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
@@ -637,6 +637,11 @@ const notifyClosed = (t: Row) => {
   const creator = fakeDb.memberships.find((m) => m.tenant_id === t.tenant_id && m.user_id === t.created_by && m.status === 'active')
   if (creator && creator.id !== actor?.id && creator.id !== t.assigned_to) notify(t.tenant_id, creator.id, 'task_closed', { task_id: t.id, actor: actor?.id ?? null })
 }
+/** Como el trigger task_schedule_changed (0042): cuenta desde ahora y quita los avisos de horario sin abrir. */
+const rescheduled = (t: Row) => {
+  t.schedule_set_at = new Date().toISOString()
+  fakeDb.notifications = fakeDb.notifications.filter((n) => !(n.task_id === t.id && ['task_due', 'task_overdue', 'task_reminder'].includes(String(n.kind)) && !n.opened_at))
+}
 const taskOut = (t: Row, meId: unknown) => ({
   id: t.id, title: t.title, note: t.note ?? null, due_date: t.due_date, due_time: t.due_time ? String(t.due_time).slice(0, 5) : null, assigned_to: t.assigned_to,
   status: t.status, status_note: t.status_note ?? null, origin: t.origin, done_at: t.done_at ?? null, created_at: t.created_at,
@@ -669,7 +674,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     if (min !== null && !t.due_time) return taskErr('22023', 'Ponle hora a la tarea para recordarte antes')
     if (min !== (t.remind_minutes ?? null)) {
       t.remind_minutes = min
-      fakeDb.notifications = fakeDb.notifications.filter((n) => !(n.task_id === t.id && n.kind === 'task_reminder' && !n.opened_at))
+      rescheduled(t)
     }
     return Promise.resolve({ data: structuredClone(t), error: null })
   }
@@ -705,16 +710,19 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       return Promise.resolve({ data: rows.length, error: null })
     }
     if (!['recent', 'all'].includes(String(args.p_scope ?? 'recent'))) return taskErr('22023', 'Filtro no válido')
-    // Como ensure_due_notifications: hoy / vencida / presupuesto sin respuesta, una sola vez.
-    for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente' && String(x.due_date) <= today)) {
-      const kind = t.due_date === today ? 'task_due' : 'task_overdue'
-      if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n.task_id === t.id && n.ref_date === t.due_date)) notify(t.tenant_id, me.id, kind, { task_id: t.id, ref_date: t.due_date })
-    }
-    // Recordatorio previo (0041): fecha y hora de la clínica − minutos elegidos.
-    for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente' && x.due_time && x.remind_minutes != null)) {
-      const at = new Date(zonedToUtc(String(t.due_date), String(t.due_time).slice(0, 5), DEFAULT_TZ)).getTime() - Number(t.remind_minutes) * 60000
-      if (at <= now && !fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'task_reminder' && n.task_id === t.id && n.ref_date === t.due_date)) {
-        notify(t.tenant_id, me.id, 'task_reminder', { task_id: t.id, ref_date: t.due_date })
+    // Como ensure_due_notifications (0042): a la hora (sin hora, 7:00), vencida a las 7:00 del día
+    // siguiente y el recordatorio; solo si el momento llegó después de agendarla.
+    const at = (date: string, time: string) => new Date(zonedToUtc(date, time, DEFAULT_TZ)).getTime()
+    for (const t of fakeDb.tasks.filter((x) => x.tenant_id === args.p_tenant && x.assigned_to === me.id && x.status === 'pendiente')) {
+      const since = new Date(String(t.schedule_set_at ?? t.created_at)).getTime()
+      const dueAt = at(String(t.due_date), t.due_time ? String(t.due_time).slice(0, 5) : '07:00')
+      const overdueAt = at(addDays(String(t.due_date), 1), '07:00')
+      const moments: [string, number][] = [['task_due', dueAt], ['task_overdue', overdueAt]]
+      if (t.due_time && t.remind_minutes != null) moments.push(['task_reminder', dueAt - Number(t.remind_minutes) * 60000])
+      for (const [kind, when] of moments) {
+        if (when > now || when <= since) continue
+        if (kind === 'task_due' && overdueAt <= now) continue
+        if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n.task_id === t.id && n.ref_date === t.due_date)) notify(t.tenant_id, me.id, kind, { task_id: t.id, ref_date: t.due_date })
       }
     }
     if (me.role !== 'doctor_intern') {
@@ -775,6 +783,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       id: `task-${fakeDb.tasks.length + 1}`, tenant_id: args.p_tenant, title, note: String(args.p_note ?? '').trim() || null, due_date: args.p_due_date,
       due_time: args.p_due_time ?? null, assigned_to: assigned, patient_id: patient, lead_id: args.p_lead ?? null, quote_id: args.p_quote ?? null,
       status: 'pendiente', status_note: null, origin: 'manual', seen_at: assigned === me.id ? '2026-11-18T12:00:00Z' : null, done_at: null, done_by: null,
+      schedule_set_at: new Date().toISOString(),
       created_by: current?.user.id ?? null, created_at: '2026-11-18T12:00:00Z', updated_at: '2026-11-18T12:00:00Z',
     }
     fakeDb.tasks.push(row)
@@ -791,10 +800,12 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       if (String(args.p_note ?? '').length > 1000) return taskErr('22023', 'La nota es muy larga')
       const assigned = args.p_assigned_to ?? t.assigned_to
       if (assigned !== t.assigned_to && !memberSees(t.tenant_id, assigned, t.patient_id, t.lead_id, t.quote_id)) return taskErr('22023', 'Esa persona no puede recibir esta tarea')
+      const before = `${t.due_date}|${t.due_time ?? ''}`
       if (args.p_title !== undefined) t.title = String(args.p_title).trim()
       if (args.p_due_date !== undefined) t.due_date = args.p_due_date
       if (args.p_due_time !== undefined) t.due_time = String(args.p_due_time).trim() || null
       if (!t.due_time) t.remind_minutes = null
+      if (`${t.due_date}|${t.due_time ?? ''}` !== before) rescheduled(t)
       if (args.p_note !== undefined) t.note = String(args.p_note).trim() || null
       if (assigned !== t.assigned_to) {
         t.seen_at = assigned === me?.id ? '2026-11-18T13:00:00Z' : null

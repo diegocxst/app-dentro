@@ -59,6 +59,7 @@ export function describe(n: NotificationItem, today: string) {
   const when = n.due_date ? dueLabel(n.due_date, n.due_time, today) : null
   let label = KIND_LABEL[n.kind]
   if (n.kind === 'task_assigned' && who) label = `${who} te asignó una tarea`
+  if (n.kind === 'task_due' && n.due_time) label = 'Es la hora de tu tarea'
   if (n.kind === 'task_closed') label = `${who ?? 'Alguien'} ${n.task_status === 'anulada' ? 'anuló' : 'terminó'} tu encargo`
   return {
     label,
