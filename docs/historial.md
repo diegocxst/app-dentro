@@ -585,3 +585,6 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - Hosting: Hostinger (plan por confirmar).
 - Dominio: `dentro.mx` (disponible, por comprar).
 - Equipo: Diego empieza el desarrollo; después se suma Lalo.
+
+## Publicación anterior movida de estado.md
+- 2026-12-11: **publicado `825fceb`** en `app.dentro.mx` (HC-D2b notas firmadas y lo realizado en el PDF y en ARCO, títulos Dr./Dra., JSON de ARCO con su botón; 0037 y 0038 ya aplicadas). Paquete `publicaciones/dentro-825fceb.zip`; Claude subió los 6 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los archivos idénticos al build (SHA-256, CSS sin cambio), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-BnWDI0GF.js` con sesión.
