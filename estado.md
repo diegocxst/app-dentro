@@ -23,7 +23,7 @@
 - **Cambios sin refrescar el navegador (2026-12-11, reporte de Diego):** al guardar en Configuración se recargan también las sucursales (antes la agenda seguía con el horario viejo), y al entrar a otra sección o volver a la pestaña la app revisa en segundo plano la clínica y sus sucursales; si nada cambió no se redibuja. Sin migración. Pruebas: guardar el horario y abrir la agenda; cambio hecho por otra persona visible al volver a la agenda. 537 pruebas.
 - **Tareas vencidas (2026-12-12, decisión de Diego):** migración **0043 `task_overdue_hour`** (**aplicada** el 2026-12-12: suites vencidas, momentos de aviso, recordatorios, notificaciones y tareas pasan en el proyecto real; advisors sin avisos nuevos; sin cambio de tipos): con hora, «Tarea vencida» 1 hora después; sin hora, 7:00 del día siguiente. En Seguimientos e Inicio la vencida (fecha u hora pasada) se marca en rojo suave y pregunta «¿Qué pasó?»: Sí, la hice / Cambiar fecha / No se hará (con motivo). Suite `task_overdue_hour_rls_isolation.sql` + 3 mutaciones detectadas. 542 pruebas.
 - **Pruebas guiadas de Diego (2026-12-12):** todo bien.
-- **Falta:** «Sí, integra y sube» → publicar. Sin hacer en M8-A: la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
+- **Falta:** publicar en app.dentro.mx (con «Sí, publica»). Sin hacer en M8-A: la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
 
 ## Lo próximo, en orden
 1. **M8 · Tareas y eventos** (alcance ampliado el 2026-12-09): tareas con «Recordarme si no responde» (presupuestos, P20) y «Tareas de hoy» en Mi día, y **eventos en el calendario** que apartan horario (aviso y pregunta al agendar encima; el equipo ve «Ocupado»).
@@ -51,4 +51,5 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-12: E3 · M8-A · **Tareas, notificaciones, recordatorios y vencidas** (0039–0043) integrada en `main` y subida. 542 pruebas, base TODO OK. Sin publicar en app.dentro.mx.
 - 2026-12-11: E3 · M7-B · **HC-D2b Notas firmadas y lo realizado en el PDF y en ARCO** (0037 + 0038 títulos) integrada en `main` y subida.
