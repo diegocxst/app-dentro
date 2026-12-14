@@ -7,7 +7,7 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E3 · Módulos esenciales.** **M8-A · Tareas cerrada y publicada** (2026-12-12, `9f7f591`). **M8-B1 · Eventos cerrada y publicada** (2026-12-14, `c344fe2`). **Sigue: M8-B2** (tareas con hora en la agenda y «Confirmar cita»).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M8-B1 · Eventos** (publicada).
-- **En línea** (`app.dentro.mx`): publicado **`c344fe2`** (M8-B1 · Eventos en el calendario).
+- **En línea** (`app.dentro.mx`): publicado **`83c432c`** (M8-B1 · Eventos + ajuste de ancho en escritorio).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0044 aplicadas** (todas ya publicadas). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 44 migraciones aplicadas, 554 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
@@ -18,7 +18,7 @@
 - **Pendiente menor de M8-A:** la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
 
 ## Ajuste de diseño (rama `feature/diseno-ancho`, desde `main`)
-- **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. Aprobado por Diego («Sí, integra y publica»). La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
+- **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. Integrado y publicado el 2026-12-14 (`83c432c`). La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
 
 ## Lo próximo, en orden
 1. **M8-B2** (tareas con hora en la agenda y «Confirmar cita»).
@@ -42,7 +42,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
-- 2026-12-14: **publicado `c344fe2`** en `app.dentro.mx` (M8-B1: eventos en el calendario, franjas de todo el día; 0044 ya aplicada). Paquete `publicaciones/dentro-c344fe2.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-CYcRS0tm.js` con sesión, con «Nuevo evento» y las franjas en la agenda.
+- 2026-12-14: **publicado `83c432c`** (ajuste de diseño: contenido a todo el ancho en escritorio, formularios centrados). Paquete `publicaciones/dentro-83c432c.zip`; 7 archivos de `assets` y luego `index.html`, todos idénticos al build (SHA-256). En línea la app carga `index-BMZ3dmPS.js` y el contenido mide 1465 px en una ventana de 1728 px. Nota: el Chrome de Diego estaba en el acceso de administrador de otra cuenta de Hostinger; Claude salió con «Salir» antes de subir y no tocó nada de esa cuenta.
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)

@@ -614,3 +614,6 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 
 ## Publicación anterior movida de estado.md
 - 2026-12-12: **publicado `9f7f591`** en `app.dentro.mx` (M8-A: tareas, notificaciones, recordatorios, vencidas con «¿Qué pasó?» y cambios de Configuración sin refrescar; 0039–0043 ya aplicadas). Paquete `publicaciones/dentro-9f7f591.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-BdN_x8cW.js` con sesión.
+
+## Publicación anterior movida de estado.md
+- 2026-12-14: **publicado `c344fe2`** en `app.dentro.mx` (M8-B1: eventos en el calendario, franjas de todo el día; 0044 ya aplicada). Paquete `publicaciones/dentro-c344fe2.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-CYcRS0tm.js` con sesión, con «Nuevo evento» y las franjas en la agenda.
