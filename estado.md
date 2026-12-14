@@ -13,13 +13,10 @@
 
 ## EN CURSO — M8-B2 · Tareas con hora en la agenda y «Confirmar cita»
 - **M8-B1 · Eventos cerrada y publicada** (2026-12-14, `c344fe2`; detalle en `docs/historial.md`).
-- **M8-B2:** rama `feature/e3-m8b2-agenda-tareas` (desde `main` `de02741`). **Decisiones de Diego del 2026-12-14** en `docs/decisiones.md` (tareas con hora solo a quien la tiene; «Confirmar cita» una por cita a la primera de recepción; proceso diario a las 8:00 locales; se cierra al confirmar, cancelar o mover de día). **Siguiente:** migración 0045 (paso 4 del ciclo). Revisar antes si `pg_cron` está habilitado en el proyecto y cómo probarlo en `test:db` (el PG embebido quizá no lo trae: la función diaria debe poder llamarse sola en la suite).
+- **M8-B2:** rama `feature/e3-m8b2-agenda-tareas` (puesta al día con `main` `8c88184`; 1 commit de decisiones, sin push). **Decisiones de Diego del 2026-12-14** en `docs/decisiones.md` (tareas con hora solo a quien la tiene; «Confirmar cita» una por cita a la primera de recepción; proceso diario a las 8:00 locales; se cierra al confirmar, cancelar o mover de día). **Siguiente:** migración 0045 (paso 4 del ciclo). Revisar antes si `pg_cron` está habilitado en el proyecto y cómo probarlo en `test:db` (el PG embebido quizá no lo trae: la función diaria debe poder llamarse sola en la suite).
 - **Pendientes menores de M8-B1:** el enlace de la notificación abre la agenda de la sucursal activa (si el evento es de otra sucursal no se ve); en la vista «Por unidad» no se pintan eventos.
 - **Qué entra en M8-B2:** tareas con hora en la agenda y «Confirmar cita» automática (proceso diario con `pg_cron` que crea la tarea para recepción por cada cita de mañana sin confirmar y la cierra al confirmarla).
 - **Pendiente menor de M8-A:** la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
-
-## Ajuste de diseño (rama `feature/diseno-ancho`, desde `main`)
-- **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. Integrado y publicado el 2026-12-14 (`83c432c`). La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
 
 ## Lo próximo, en orden
 1. **M8-B2** (tareas con hora en la agenda y «Confirmar cita»).

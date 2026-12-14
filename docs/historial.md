@@ -617,3 +617,6 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 
 ## Publicación anterior movida de estado.md
 - 2026-12-14: **publicado `c344fe2`** en `app.dentro.mx` (M8-B1: eventos en el calendario, franjas de todo el día; 0044 ya aplicada). Paquete `publicaciones/dentro-c344fe2.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (sesión de Diego en Chrome). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` responde 200, `.htaccess` sigue protegido (403) y la app carga `index-CYcRS0tm.js` con sesión, con «Nuevo evento» y las franjas en la agenda.
+
+## Ajuste de diseño · contenido a todo el ancho (CERRADO y publicado 2026-12-14, `83c432c`)
+- **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. Integrado y publicado el 2026-12-14 (`83c432c`). La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
