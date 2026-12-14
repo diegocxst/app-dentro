@@ -1,5 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0045 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0046 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -3518,8 +3518,10 @@ export type Database = {
       }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }
-      // ⚠️ PROVISIONAL (0046 sin aplicar): regenerar con supabase gen types al aplicarla.
-      patient_activity: { Args: { p_patient: string; p_limit?: number }; Returns: Json }
+      patient_activity: {
+        Args: { p_limit?: number; p_patient: string }
+        Returns: Json
+      }
       patient_alerts: { Args: { p_patient: string }; Returns: Json }
       pay_commissions: {
         Args: {
