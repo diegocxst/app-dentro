@@ -320,7 +320,7 @@ select pg_temp.assert_true(public.delete_event(pg_temp.v('s_days')) = 1, 'quitar
 select pg_temp.assert_true(public.delete_event((select id from public.calendar_events where series_id = (pg_temp.e('s_week')).series_id order by starts_at desc limit 1), 'series') = 5,
   'quitar toda la serie desde cualquiera de sus eventos');
 select pg_temp.logout();
-select pg_temp.assert_true((select count(*) = 4 from public.calendar_events where series_id is not null), 'quedan 4 del gimnasio');
+select pg_temp.assert_true((select count(*) = 4 from public.calendar_events where tenant_id = pg_temp.v('a') and series_id is not null), 'quedan 4 del gimnasio');
 
 -- --------------------------------------------- choques con citas (avisos) ----
 select pg_temp.login_as('reception_a');

@@ -1,7 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0042 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (2026-12-14): calendar_events, event_kind, notifications.event_id y las RPC de eventos (0044) escritos a mano
-// hasta aplicar la migración 0044 y regenerar.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0044 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -368,7 +366,29 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "calendar_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_tenant_id_member_id_fkey"
+            columns: ["tenant_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
       }
       chairs: {
         Row: {
@@ -1471,6 +1491,13 @@ export type Database = {
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_event_fkey"
+            columns: ["tenant_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "notifications_tenant_id_actor_fkey"
             columns: ["tenant_id", "actor"]
@@ -2733,83 +2760,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      create_event: {
-        Args: {
-          p_all_day?: boolean
-          p_branch: string
-          p_ends_at: string
-          p_for_team?: boolean
-          p_kind?: Database["public"]["Enums"]["event_kind"]
-          p_member?: string
-          p_notes?: string
-          p_repeat?: string
-          p_repeat_until?: string
-          p_starts_at: string
-          p_title: string
-        }
-        Returns: Json
-      }
-      delete_event: {
-        Args: { p_event: string; p_scope?: string }
-        Returns: number
-      }
-      event_appointment_conflicts: {
-        Args: {
-          p_all_day?: boolean
-          p_branch: string
-          p_ends_at: string
-          p_for_team?: boolean
-          p_member?: string
-          p_repeat?: string
-          p_repeat_until?: string
-          p_starts_at: string
-        }
-        Returns: {
-          doctor_name: string
-          ends_at: string
-          id: string
-          patient_name: string
-          starts_at: string
-          status: Database["public"]["Enums"]["appointment_status"]
-        }[]
-      }
-      list_events: {
-        Args: { p_branch: string; p_from: string; p_member?: string; p_to: string }
-        Returns: {
-          all_day: boolean
-          branch_id: string
-          can_edit: boolean
-          can_see: boolean
-          ends_at: string
-          for_team: boolean
-          id: string
-          kind: Database["public"]["Enums"]["event_kind"] | null
-          member_id: string | null
-          member_name: string | null
-          notes: string | null
-          repeat: string
-          repeat_until: string | null
-          series_id: string | null
-          starts_at: string
-          tenant_id: string
-          title: string | null
-        }[]
-      }
-      update_event: {
-        Args: {
-          p_all_day?: boolean
-          p_ends_at: string
-          p_event: string
-          p_for_team?: boolean
-          p_kind?: Database["public"]["Enums"]["event_kind"]
-          p_member?: string
-          p_notes?: string
-          p_scope?: string
-          p_starts_at: string
-          p_title: string
-        }
-        Returns: number
-      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3109,6 +3059,22 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_event: {
+        Args: {
+          p_all_day?: boolean
+          p_branch: string
+          p_ends_at: string
+          p_for_team?: boolean
+          p_kind?: Database["public"]["Enums"]["event_kind"]
+          p_member?: string
+          p_notes?: string
+          p_repeat?: string
+          p_repeat_until?: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: Json
+      }
       create_invitation: {
         Args: {
           p_branch_ids?: string[]
@@ -3345,6 +3311,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_event: {
+        Args: { p_event: string; p_scope?: string }
+        Returns: number
+      }
       delete_task: { Args: { p_task: string }; Returns: undefined }
       discard_evolution_note: {
         Args: { p_note: string; p_reason: string }
@@ -3370,6 +3340,26 @@ export type Database = {
           unfinished_amount: number
           waiting: number
           waiting_amount: number
+        }[]
+      }
+      event_appointment_conflicts: {
+        Args: {
+          p_all_day?: boolean
+          p_branch: string
+          p_ends_at: string
+          p_for_team?: boolean
+          p_member?: string
+          p_repeat?: string
+          p_repeat_until?: string
+          p_starts_at: string
+        }
+        Returns: {
+          doctor_name: string
+          ends_at: string
+          id: string
+          patient_name: string
+          starts_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
         }[]
       }
       evolution_notes: {
@@ -3416,6 +3406,33 @@ export type Database = {
           tenant_id: string
           treatment_id: string
           treatment_name: string
+        }[]
+      }
+      list_events: {
+        Args: {
+          p_branch: string
+          p_from: string
+          p_member?: string
+          p_to: string
+        }
+        Returns: {
+          all_day: boolean
+          branch_id: string
+          can_edit: boolean
+          can_see: boolean
+          ends_at: string
+          for_team: boolean
+          id: string
+          kind: Database["public"]["Enums"]["event_kind"]
+          member_id: string
+          member_name: string
+          notes: string
+          repeat: string
+          repeat_until: string
+          series_id: string
+          starts_at: string
+          tenant_id: string
+          title: string
         }[]
       }
       list_notifications: {
@@ -4317,6 +4334,21 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      update_event: {
+        Args: {
+          p_all_day?: boolean
+          p_ends_at: string
+          p_event: string
+          p_for_team?: boolean
+          p_kind?: Database["public"]["Enums"]["event_kind"]
+          p_member?: string
+          p_notes?: string
+          p_scope?: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: number
+      }
       update_lead: {
         Args: {
           p_assigned_to?: string
@@ -4571,7 +4603,6 @@ export type Database = {
       commission_kind: "percent_collected" | "chair_rent"
       consent_method: "papel" | "digital"
       consent_source: "signup" | "invite" | "renewal"
-      event_kind: "compromiso" | "junta" | "curso" | "comida" | "personal"
       document_kind:
         | "radiografia"
         | "foto"
@@ -4581,6 +4612,7 @@ export type Database = {
         | "formulario"
         | "modelo"
         | "otro"
+      event_kind: "compromiso" | "junta" | "curso" | "comida" | "personal"
       invitation_status: "pending" | "accepted" | "revoked"
       lead_status:
         | "nuevo"
@@ -4762,7 +4794,6 @@ export const Constants = {
       commission_kind: ["percent_collected", "chair_rent"],
       consent_method: ["papel", "digital"],
       consent_source: ["signup", "invite", "renewal"],
-      event_kind: ["compromiso", "junta", "curso", "comida", "personal"],
       document_kind: [
         "radiografia",
         "foto",
@@ -4773,6 +4804,7 @@ export const Constants = {
         "modelo",
         "otro",
       ],
+      event_kind: ["compromiso", "junta", "curso", "comida", "personal"],
       invitation_status: ["pending", "accepted", "revoked"],
       lead_status: [
         "nuevo",
