@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
 import { listEvents, type AgendaEvent } from '@/data/events'
+import { listAgendaTasks, setTaskStatus } from '@/data/tasks'
 import { fetchAlertFlags } from '@/data/clinicalHistory'
 import { fetchChairs, type Chair } from '@/data/catalog'
 import { useDoctors } from '@/hooks/useDoctors'
@@ -33,8 +34,10 @@ import {
 import { isTreating } from '@/lib/access'
 import { cn } from '@/lib/cn'
 import { ALL_DAY_BLOCK, coversDay, EVENT_BLOCK, eventMinutes, eventTitle, eventWhen, eventWho } from '@/lib/events'
+import { taskErrorMessage, type AgendaTask } from '@/lib/tasks'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
+import { MyTasksStrip, TaskBlock } from './AgendaTasks'
 import { AppointmentDetail } from './AppointmentDetail'
 import { EventDetail } from './EventDetail'
 import { MonthView } from './MonthView'
@@ -67,6 +70,11 @@ export function AgendaPage() {
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [chairs, setChairs] = useState<Chair[]>([])
+  // Mis tareas con hora (M8-B2): solo las de quien las tiene.
+  const [tasks, setTasks] = useState<AgendaTask[]>([])
+  const [taskTick, setTaskTick] = useState(0)
+  const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
+  const [taskError, setTaskError] = useState<string | null>(null)
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
   const allDoctors = useDoctors(active?.tenant_id)
   const isDoctor = isTreating(active?.role)
@@ -100,6 +108,33 @@ export function AgendaPage() {
       current = false
     }
   }, [branch, from, days, tz, attempt])
+
+  const tenantId = active?.tenant_id
+  useEffect(() => {
+    if (!tenantId || view === 'mes') return
+    let current = true
+    // Si fallan, la agenda sigue con las citas.
+    listAgendaTasks({ tenantId, from, to: addDays(from, days - 1) }).then(
+      (r) => current && setTasks(r),
+      () => current && setTasks([]),
+    )
+    return () => {
+      current = false
+    }
+  }, [tenantId, view, from, days, attempt, taskTick])
+
+  const toggleTask = async (t: AgendaTask) => {
+    setBusyTaskId(t.id)
+    setTaskError(null)
+    try {
+      await setTaskStatus(t.id, t.status === 'hecha' ? 'pendiente' : 'hecha')
+      setTaskTick((n) => n + 1)
+    } catch (e) {
+      setTaskError(taskErrorMessage(e))
+    } finally {
+      setBusyTaskId(null)
+    }
+  }
 
   useEffect(() => {
     if (!active?.tenant_id) return
@@ -246,6 +281,14 @@ export function AgendaPage() {
           }
   const anyOpen = grid.columns.some((c) => grid.rangesOf(c.id).length > 0)
 
+  // Mis tareas con hora: en mi columna (Día, si tengo columna) o en el día (Semana);
+  // si no, en la franja «Mis tareas». En el celular no hay cuadrícula: siempre la franja.
+  const tasksShown = tasks.filter((t) => t.due_date >= from && t.due_date < rangeEnd && (view === 'semana' || t.due_date === date))
+  const myColumn = view === 'dia' && grid.columns.some((c) => c.id === active.id)
+  const tasksInGrid = anyOpen && grid.columns.length > 0 && (view === 'semana' || myColumn)
+  const gridTasks = tasksInGrid ? tasksShown.map((t) => ({ t, col: view === 'semana' ? t.due_date : active.id, from: toMinutes(t.due_time) })) : []
+  const taskToggle = { onToggle: (t: AgendaTask) => void toggleTask(t), busyId: busyTaskId, canWrite }
+
   return (
     <>
       <PageHeader
@@ -347,6 +390,12 @@ export function AgendaPage() {
                 </span>
               </Card>
             )}
+            {taskError && (
+              <p role="alert" className="m-0 mb-3 text-ui text-error">
+                {taskError}
+              </p>
+            )}
+            <MyTasksStrip tasks={tasksShown} showDay={view === 'semana'} className={tasksInGrid ? 'md:hidden' : undefined} {...taskToggle} />
             {allDayEvents.length > 0 && (
               <ul aria-label="Eventos de todo el día" className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0">
                 {allDayEvents.map((e) => (
@@ -380,6 +429,8 @@ export function AgendaPage() {
                 items={shown.map((a) => ({ a, col: grid.colOf(a), ...localOf(a) }))}
                 events={timedEvents.flatMap((e) => grid.eventCols(e).map((col) => ({ e, col, ...eventMinutes(e, tz) })))}
                 selectedEventId={selectedEventId}
+                tasks={gridTasks}
+                taskToggle={taskToggle}
                 allDayOf={grid.allDayOf}
                 stripLabel={grid.stripLabel}
                 onSelectEvent={(id) => go({ evento: id, cita: null })}
@@ -440,10 +491,15 @@ export function AgendaPage() {
 
 type Placed = { a: AgendaItem; col: string; from: number; to: number }
 type PlacedEvent = { e: AgendaEvent; col: string; from: number; to: number }
+type PlacedTask = { t: AgendaTask; col: string; from: number }
+/** Una tarea ocupa media hora en la cuadrícula (para leerla y encimarla con lo demás). */
+const TASK_MIN = 30
 type GridProps = {
   columns: { id: string; name: string; today: boolean }[]
   items: Placed[]
   events: PlacedEvent[]
+  tasks: PlacedTask[]
+  taskToggle: { onToggle: (t: AgendaTask) => void; busyId: string | null; canWrite: boolean }
   /** Eventos de todo el día de cada columna: franja bajo el nombre o la fecha. */
   allDayOf: (colId: string) => AgendaEvent[]
   stripLabel: (e: AgendaEvent) => string
@@ -459,11 +515,17 @@ type GridProps = {
 }
 
 /** Cuadrícula por columnas (doctores, unidades dentales o días). En celular se usa la lista. */
-function TimeGrid({ columns, items, events, allDayOf, stripLabel, selectedEventId, onSelectEvent, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
+function TimeGrid({ columns, items, events, tasks, taskToggle, allDayOf, stripLabel, selectedEventId, onSelectEvent, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
   const allRanges = columns.flatMap((c) => rangesOf(c.id))
   const shownEvents = events.filter((x) => columns.some((c) => c.id === x.col))
-  const open = Math.min(...allRanges.map(([a]) => toMinutes(a)), ...items.map((x) => x.from), ...shownEvents.map((x) => x.from))
-  const close = Math.max(...allRanges.map(([, b]) => toMinutes(b)), ...items.map((x) => x.to), ...shownEvents.map((x) => x.to))
+  const shownTasks = tasks.filter((x) => columns.some((c) => c.id === x.col))
+  const open = Math.min(...allRanges.map(([a]) => toMinutes(a)), ...items.map((x) => x.from), ...shownEvents.map((x) => x.from), ...shownTasks.map((x) => x.from))
+  const close = Math.max(
+    ...allRanges.map(([, b]) => toMinutes(b)),
+    ...items.map((x) => x.to),
+    ...shownEvents.map((x) => x.to),
+    ...shownTasks.map((x) => Math.min(x.from + TASK_MIN, 24 * 60)),
+  )
   const start = Math.floor(open / 60) * 60
   const end = Math.ceil(close / 60) * 60
   const hours = Array.from({ length: (end - start) / 60 }, (_, i) => start + i * 60)
@@ -525,8 +587,13 @@ function TimeGrid({ columns, items, events, allDayOf, stripLabel, selectedEventI
           const isOpen = (m: number) => ranges.some(([a, b]) => m >= toMinutes(a) && m + 30 <= toMinutes(b))
           const mine = items.filter((x) => x.col === c.id)
           const myEvents = shownEvents.filter((x) => x.col === c.id)
-          // Carriles para lo que se encima: citas entre sí (Semana) y eventos con citas (un evento no impide agendar).
-          const laneMap = assignLanes([...mine.map((x) => ({ id: x.a.id, from: x.from, to: x.to })), ...myEvents.map((x) => ({ id: `ev-${x.e.id}`, from: x.from, to: x.to }))])
+          const myTasks = shownTasks.filter((x) => x.col === c.id)
+          // Carriles para lo que se encima: citas entre sí (Semana), eventos y tareas con citas (no impiden agendar).
+          const laneMap = assignLanes([
+            ...mine.map((x) => ({ id: x.a.id, from: x.from, to: x.to })),
+            ...myEvents.map((x) => ({ id: `ev-${x.e.id}`, from: x.from, to: x.to })),
+            ...myTasks.map((x) => ({ id: `tk-${x.t.id}`, from: x.from, to: x.from + TASK_MIN })),
+          ])
           return (
             <div key={c.id} className="relative border-l border-border" style={{ height }}>
               {slots.map((m) =>
@@ -606,6 +673,22 @@ function TimeGrid({ columns, items, events, allDayOf, stripLabel, selectedEventI
                       {fromMinutes(from)} · {eventWho(e)}
                     </span>
                   </button>
+                )
+              })}
+              {myTasks.map(({ t, from }) => {
+                const lane = laneMap.get(`tk-${t.id}`) ?? { lane: 0, lanes: 1 }
+                return (
+                  <TaskBlock
+                    key={t.id}
+                    t={t}
+                    {...taskToggle}
+                    style={{
+                      top: (from - start) * PX_PER_MIN + 1,
+                      height: TASK_MIN * PX_PER_MIN - 2,
+                      left: `calc(${(lane.lane / lane.lanes) * 100}% + 4px)`,
+                      width: `calc(${100 / lane.lanes}% - 8px)`,
+                    }}
+                  />
                 )
               })}
             </div>

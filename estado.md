@@ -9,13 +9,15 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M8-B1 · Eventos** (publicada).
 - **En línea** (`app.dentro.mx`): publicado **`83c432c`** (M8-B1 · Eventos + ajuste de ancho en escritorio).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0044 aplicadas** (todas ya publicadas). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 44 migraciones aplicadas, 554 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 44 migraciones aplicadas (0045 lista en la rama), 561 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — M8-B2 · Tareas con hora en la agenda y «Confirmar cita»
-- **M8-B1 · Eventos cerrada y publicada** (2026-12-14, `c344fe2`; detalle en `docs/historial.md`).
-- **M8-B2:** rama `feature/e3-m8b2-agenda-tareas` (puesta al día con `main` `8c88184`; 1 commit de decisiones, sin push). **Decisiones de Diego del 2026-12-14** en `docs/decisiones.md` (tareas con hora solo a quien la tiene; «Confirmar cita» una por cita a la primera de recepción; proceso diario a las 8:00 locales; se cierra al confirmar, cancelar o mover de día). **Siguiente:** migración 0045 (paso 4 del ciclo). Revisar antes si `pg_cron` está habilitado en el proyecto y cómo probarlo en `test:db` (el PG embebido quizá no lo trae: la función diaria debe poder llamarse sola en la suite).
-- **Pendientes menores de M8-B1:** el enlace de la notificación abre la agenda de la sucursal activa (si el evento es de otra sucursal no se ve); en la vista «Por unidad» no se pintan eventos.
-- **Qué entra en M8-B2:** tareas con hora en la agenda y «Confirmar cita» automática (proceso diario con `pg_cron` que crea la tarea para recepción por cada cita de mañana sin confirmar y la cierra al confirmarla).
+- Rama `feature/e3-m8b2-agenda-tareas` (sin push). **Pasos 4–7 hechos (2026-12-14)**; falta el paso 8 (aplicar) con «Sí, apruébalo y aplica».
+- **Migración 0045** `20261214000200_agenda_tasks.sql` (+ rollback + suite `agenda_tasks_rls_isolation.sql`, 3 mutaciones): `tasks.appointment_id` + `appointment_day` (una «Confirmar cita» por cita y día), `private.run_confirm_tasks` con `pg_cron` cada 15 min desde las 8:00 locales, trigger en citas (crea al momento después de las 8:00; hecha al confirmar o llegar; anulada al cancelar, no asistir o cambiar de día), las automáticas no mandan «Te asignaron», `list_agenda_tasks` (solo mías, con hora, máx. 62 días) y `list_tasks` con la cita (fecha y hora locales, estado, doctor).
+- **Interfaz:** franja «Mis tareas» arriba de la agenda (recepción/administración, «Por unidad» y celular), bloque en la columna del doctor (Día) y del día (Semana), casilla para marcar hecha; en Seguimientos la tarea muestra «Cita: Mañana · 10:30 con …» con enlace a la cita. Tipos **⚠️ PROVISIONALES** hasta aplicar.
+- **Verificación:** tsc, eslint, 561 pruebas ×3, `test:db` TODO OK, build. Falta la revisión visual (necesita la 0045 aplicada).
+- **Al aplicar:** `pg_cron` 1.6.4 está disponible en el proyecto pero **sin instalar** (revisado el 2026-12-14); la migración la crea (`with schema pg_catalog`) y programa `dentro-confirmar-citas`. Comprobar el trabajo con `select * from cron.job`.
+- **Pendientes menores de M8-B1:** el enlace de la notificación abre la agenda de la sucursal activa; en la vista «Por unidad» no se pintan eventos. **De M8-B2:** en la vista Mes no se pintan tareas; una «Confirmar cita» anulada y luego eliminada se vuelve a crear en la siguiente corrida si la cita sigue programada para mañana.
 - **Pendiente menor de M8-A:** la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
 
 ## Lo próximo, en orden

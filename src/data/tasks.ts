@@ -1,6 +1,6 @@
 import type { Tables } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
-import { TASKS_PER_PAGE, type TaskItem, type TaskScope, type TaskStatus } from '@/lib/tasks'
+import { TASKS_PER_PAGE, type AgendaTask, type TaskItem, type TaskScope, type TaskStatus } from '@/lib/tasks'
 
 export type Task = Tables<'tasks'>
 
@@ -29,6 +29,13 @@ export async function listTasks(opts: {
   if (error) throw error
   const out = (data ?? { total: 0, items: [] }) as unknown as { total: number; items: TaskItem[] }
   return { total: out.total ?? 0, items: out.items ?? [] }
+}
+
+/** Mis tareas con hora entre dos fechas (incluidas) para la agenda (`list_agenda_tasks`, máx. 62 días). */
+export async function listAgendaTasks(opts: { tenantId: string; from: string; to: string }): Promise<AgendaTask[]> {
+  const { data, error } = await supabase.rpc('list_agenda_tasks', { p_tenant: opts.tenantId, p_from: opts.from, p_to: opts.to })
+  if (error) throw error
+  return (data ?? []) as unknown as AgendaTask[]
 }
 
 export type NewTask = {

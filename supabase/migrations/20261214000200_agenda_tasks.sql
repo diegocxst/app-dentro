@@ -327,6 +327,11 @@ begin
         -- Cita de «Confirmar cita» (solo si quien lista puede verla).
         'appointment_id', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id) then ap.id end,
         'appointment_starts_at', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id) then ap.starts_at end,
+        'appointment_date', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id)
+          then to_char(ap.starts_at at time zone ab.timezone, 'YYYY-MM-DD') end,
+        'appointment_time', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id)
+          then to_char(ap.starts_at at time zone ab.timezone, 'HH24:MI') end,
+        'appointment_status', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id) then ap.status end,
         'appointment_doctor', case when ap.id is not null and private.can_see_appointment(ap.tenant_id, ap.branch_id, ap.doctor_id)
           then coalesce(nullif(btrim(dm.display_name), ''), dpr.full_name, '') end
       ) order by
@@ -338,6 +343,7 @@ begin
       left join public.leads l on l.id = p.lead_id
       left join public.quotes q on q.id = p.quote_id
       left join public.appointments ap on ap.tenant_id = p.tenant_id and ap.id = p.appointment_id
+      left join public.branches ab on ab.id = ap.branch_id
       left join public.memberships dm on dm.id = ap.doctor_id
       left join public.profiles dpr on dpr.id = dm.user_id
     ), '[]'::jsonb)

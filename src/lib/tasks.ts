@@ -1,4 +1,4 @@
-import { addDays } from './agenda'
+import { addDays, type AppointmentStatus } from './agenda'
 import type { Enums } from './database.types'
 import { folioLabel, money, planText } from './quotes'
 
@@ -41,7 +41,32 @@ export type TaskItem = {
   lead_name: string | null
   quote_id: string | null
   quote_folio: number | null
+  /** «Confirmar cita» (0045): la cita, si quien lista la puede ver. Fecha y hora locales de la sucursal. */
+  appointment_id?: string | null
+  appointment_date?: string | null
+  appointment_time?: string | null
+  appointment_status?: AppointmentStatus | null
+  appointment_doctor?: string | null
 }
+
+/** Una tarea con hora en la agenda (lo que devuelve `list_agenda_tasks`): solo las de quien la tiene. */
+export type AgendaTask = {
+  id: string
+  title: string
+  due_date: string
+  due_time: string
+  status: Extract<TaskStatus, 'pendiente' | 'hecha'>
+  patient_id: string | null
+  patient_name: string | null
+  lead_id: string | null
+  lead_name: string | null
+}
+
+/** Color de una tarea en la agenda (distinto de citas y eventos). */
+export const TASK_BLOCK = 'border-violet bg-lavender text-ink'
+
+/** Rango máximo de `list_agenda_tasks` (días). El mes se ve en 6 semanas. */
+export const AGENDA_TASK_DAYS = 62
 
 /** Fecha de «Recordarme si no responde»: hoy + 3 días (fecha de la clínica). */
 export const followUpDate = (today: string) => addDays(today, FOLLOW_UP_DAYS)
@@ -78,6 +103,19 @@ export function linkLabel(t: Pick<TaskItem, 'patient_name' | 'lead_name' | 'quot
   if (t.patient_name) return t.patient_name
   if (t.lead_name) return `Lead · ${t.lead_name}`
   return null
+}
+
+/** La cita de «Confirmar cita»: «Cita: Mañana · 10:30 con Dra. Ruiz». */
+export function appointmentLabel(t: Pick<TaskItem, 'appointment_date' | 'appointment_time' | 'appointment_doctor'>, today: string): string | null {
+  if (!t.appointment_date || !t.appointment_time) return null
+  const doctor = t.appointment_doctor?.trim()
+  return `Cita: ${dueLabel(t.appointment_date, t.appointment_time, today)}${doctor ? ` con ${doctor}` : ''}`
+}
+
+/** Abre la cita en la agenda, en su día. */
+export function appointmentPath(t: Pick<TaskItem, 'appointment_id' | 'appointment_date'>): string | null {
+  if (!t.appointment_id || !t.appointment_date) return null
+  return `/agenda?${new URLSearchParams({ fecha: t.appointment_date, cita: t.appointment_id }).toString()}`
 }
 
 /** A dónde lleva tocar lo ligado. */

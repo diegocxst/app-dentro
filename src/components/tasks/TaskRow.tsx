@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { OverdueAsk } from '@/components/tasks/OverdueAsk'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/lib/cn'
-import { dueLabel, isOverdue, linkLabel, linkPath, type TaskItem } from '@/lib/tasks'
+import { appointmentLabel, appointmentPath, dueLabel, isOverdue, linkLabel, linkPath, type TaskItem } from '@/lib/tasks'
 
 /** Una tarea: casilla para marcarla hecha (o reabrirla), cuándo, a qué va ligada y de quién. */
 export function TaskRow({
@@ -34,6 +34,8 @@ export function TaskRow({
   const ask = overdue && canWrite && Boolean(onResolved)
   const link = linkLabel(task)
   const path = linkPath(task)
+  const appt = appointmentLabel(task, today)
+  const apptPath = appointmentPath(task)
   const done = task.status === 'hecha'
   const canToggle = Boolean(onToggle) && canWrite && task.status !== 'anulada'
   return (
@@ -77,6 +79,11 @@ export function TaskRow({
           {link && path && !hideLink && (
             <Link to={path} className="text-violet">
               {link}
+            </Link>
+          )}
+          {appt && apptPath && (
+            <Link to={apptPath} className="text-violet">
+              {appt}
             </Link>
           )}
           {assigneeName && <span>Para {assigneeName}</span>}

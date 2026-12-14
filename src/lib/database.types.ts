@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0044 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: a mano para la 0045 (tasks.appointment_id/appointment_day, list_agenda_tasks) hasta aplicarla y regenerar.
 export type Json =
   | string
   | number
@@ -2527,6 +2528,8 @@ export type Database = {
       }
       tasks: {
         Row: {
+          appointment_day: string | null
+          appointment_id: string | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -2551,6 +2554,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          appointment_day?: string | null
+          appointment_id?: string | null
           assigned_to: string
           created_at?: string
           created_by?: string | null
@@ -2574,6 +2579,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          appointment_day?: string | null
+          appointment_id?: string | null
           assigned_to?: string
           created_at?: string
           created_by?: string | null
@@ -2597,6 +2604,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_appointment_fk"
+            columns: ["tenant_id", "appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "tasks_tenant_id_assigned_to_fkey"
             columns: ["tenant_id", "assigned_to"]
@@ -3407,6 +3421,10 @@ export type Database = {
           treatment_id: string
           treatment_name: string
         }[]
+      }
+      list_agenda_tasks: {
+        Args: { p_from: string; p_tenant: string; p_to: string }
+        Returns: Json
       }
       list_events: {
         Args: {

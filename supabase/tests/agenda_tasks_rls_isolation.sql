@@ -190,10 +190,12 @@ select pg_temp.assert_true(
   (select (i ->> 'appointment_id')::uuid = pg_temp.v('x1')
      and (i ->> 'appointment_starts_at')::timestamptz = pg_temp.at(2, '10:00')
      and i ? 'appointment_doctor'
+     and i ->> 'appointment_date' = pg_temp.day(2)::text and i ->> 'appointment_time' = '10:00'
+     and i ->> 'appointment_status' = 'programada'
    from jsonb_array_elements(pg_temp.as_json('reception_a',
      format($$select public.list_tasks(%L, 'all', 'pendiente', p_patient => %L, p_limit => 100)$$, pg_temp.v('a'), pg_temp.v('p1'))) -> 'items') i
    where (i ->> 'id')::uuid = (select id from pg_temp.ct(pg_temp.v('x1')))),
-  'list_tasks devuelve la hora y el doctor de la cita');
+  'list_tasks devuelve la cita: hora, fecha y hora locales, estado y doctor');
 
 -- La recepción 2 la puede marcar hecha (y reabrir).
 select pg_temp.login_as('reception2_a');

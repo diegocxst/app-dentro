@@ -649,7 +649,27 @@ const taskOut = (t: Row, meId: unknown) => ({
   patient_id: t.patient_id ?? null, patient_name: fakeDb.patients.find((p) => p.id === t.patient_id)?.full_name ?? null,
   lead_id: t.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t.lead_id)?.full_name ?? null,
   quote_id: t.quote_id ?? null, quote_folio: fakeDb.quotes.find((q) => q.id === t.quote_id)?.folio ?? null,
+  ...apptOut(t),
 })
+/** Cita de «Confirmar cita» (0045), en la zona de la sucursal. */
+function apptOut(t: Row) {
+  const a = t.appointment_id ? fakeDb.appointments.find((x) => x.id === t.appointment_id) : undefined
+  if (!a) return { appointment_id: null, appointment_starts_at: null, appointment_date: null, appointment_time: null, appointment_status: null, appointment_doctor: null }
+  const tz = String(fakeDb.branches.find((b) => b.id === a.branch_id)?.timezone ?? DEFAULT_TZ)
+  const at = zonedParts(new Date(String(a.starts_at)), tz)
+  const doc = fakeDb.memberships.find((m) => m.id === a.doctor_id)
+  return { appointment_id: a.id, appointment_starts_at: a.starts_at, appointment_date: at.date, appointment_time: at.time, appointment_status: a.status, appointment_doctor: doc ? memberLabel(doc) : '' }
+}
+/** Como el trigger appointments_confirm_task (0045): cierra «Confirmar cita» sola. */
+function closeAppointmentTasks(a: Row, prevDay?: string) {
+  const open = fakeDb.tasks.filter((t) => t.appointment_id === a.id && t.status === 'pendiente')
+  for (const t of open) {
+    if (a.status === 'confirmada' || a.status === 'llego') Object.assign(t, { status: 'hecha', status_note: null, done_at: '2026-11-18T13:00:00Z' })
+    else if (a.status === 'cancelada' || a.status === 'no_asistio') Object.assign(t, { status: 'anulada', done_at: null, status_note: a.status === 'cancelada' ? 'La cita se canceló' : 'El paciente no asistió' })
+    else if (prevDay && t.appointment_day !== zonedParts(new Date(String(a.starts_at)), String(fakeDb.branches.find((b) => b.id === a.branch_id)?.timezone ?? DEFAULT_TZ)).date)
+      Object.assign(t, { status: 'anulada', done_at: null, status_note: 'La cita cambió de día' })
+  }
+}
 /** Como el trigger quotes_close_tasks: al aceptarse o perderse, sus tareas abiertas se cierran. */
 function closeQuoteTasks(quoteId: unknown, status: unknown) {
   if (!['aceptado', 'en_tratamiento', 'terminado', 'perdido'].includes(String(status))) return
@@ -1003,6 +1023,26 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     t.updated_at = '2026-11-18T13:00:00Z'
     return Promise.resolve({ data: structuredClone(t), error: null })
   }
+  if (fn === 'list_agenda_tasks') {
+    const me = taskMe(args.p_tenant)
+    if (!me) return taskErr('42501', 'Sin acceso')
+    const from = String(args.p_from ?? '')
+    const to = String(args.p_to ?? '')
+    // Mismo límite que la base: hasta 62 días.
+    if (!from || !to || to < from || (Date.parse(to) - Date.parse(from)) / 86400000 > 62) return taskErr('22023', 'Rango de fechas inválido')
+    const rows = fakeDb.tasks
+      .filter((t) => t.tenant_id === args.p_tenant && t.assigned_to === me.id && t.due_time && ['pendiente', 'hecha'].includes(String(t.status))
+        && String(t.due_date) >= from && String(t.due_date) <= to && taskVisible(t))
+      .sort(taskCmp(true))
+    return Promise.resolve({
+      data: rows.map((t) => ({
+        id: t.id, title: t.title, due_date: t.due_date, due_time: String(t.due_time).slice(0, 5), status: t.status,
+        patient_id: t.patient_id ?? null, patient_name: fakeDb.patients.find((p) => p.id === t.patient_id)?.full_name ?? null,
+        lead_id: t.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t.lead_id)?.full_name ?? null,
+      })),
+      error: null,
+    })
+  }
   if (fn === 'list_tasks' || fn === 'task_bell' || fn === 'mark_tasks_seen') {
     const me = taskMe(args.p_tenant)
     if (!me) return taskErr('42501', 'Sin acceso')
@@ -1305,7 +1345,9 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     if (fn === 'update_appointment') {
       const a = fakeDb.appointments.find((x) => x.id === args.p_appointment)
       if (!a) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })
+      const prev = String(a.starts_at)
       Object.assign(a, fields, { status: 'programada' })
+      closeAppointmentTasks(a, prev)
       return Promise.resolve({ data: a, error: null })
     }
     const row = {
@@ -1320,6 +1362,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     if (!a) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })
     a.status = args.p_status
     if (args.p_status === 'cancelada') a.cancel_reason = args.p_reason ?? null
+    closeAppointmentTasks(a)
     return Promise.resolve({ data: a, error: null })
   }
   if (fn === 'set_branch_timezone') {
