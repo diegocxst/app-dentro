@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Icon } from '@/components/ui/Icon'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
+import { listEvents, type AgendaEvent } from '@/data/events'
 import { fetchAlertFlags } from '@/data/clinicalHistory'
 import { fetchChairs, type Chair } from '@/data/catalog'
 import { useDoctors } from '@/hooks/useDoctors'
@@ -31,9 +32,11 @@ import {
 } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import { cn } from '@/lib/cn'
+import { coversDay, EVENT_BLOCK, eventMinutes, eventTitle, eventWhen, eventWho } from '@/lib/events'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { AppointmentDetail } from './AppointmentDetail'
+import { EventDetail } from './EventDetail'
 import { MonthView } from './MonthView'
 
 const PX_PER_MIN = 1.2
@@ -58,7 +61,9 @@ export function AgendaPage() {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get('fecha') ?? '') ? (params.get('fecha') as string) : today
   const view: View = (['semana', 'mes', 'sillon'] as const).find((v) => v === params.get('vista')) ?? 'dia'
   const selectedId = params.get('cita')
+  const selectedEventId = params.get('evento')
   const [items, setItems] = useState<AgendaItem[] | null>(null)
+  const [events, setEvents] = useState<AgendaEvent[]>([])
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [chairs, setChairs] = useState<Chair[]>([])
@@ -85,6 +90,11 @@ export function AgendaPage() {
         )
       },
       () => current && setFailed(true),
+    )
+    // Eventos (M8-B1): si fallan, la agenda sigue con las citas.
+    listEvents({ branchId: branch.id, from: zonedToUtc(from, '00:00', tz), to: zonedToUtc(addDays(from, days), '00:00', tz) }).then(
+      (r) => current && setEvents(r),
+      () => current && setEvents([]),
     )
     return () => {
       current = false
@@ -113,7 +123,7 @@ export function AgendaPage() {
   }
 
   // Escape cierra la cita abierta (el panel tapa la agenda en pantallas medianas y el celular).
-  const selectedParam = params.get('cita')
+  const selectedParam = params.get('cita') ?? params.get('evento')
   useEffect(() => {
     if (!selectedParam) return
     const onKey = (e: KeyboardEvent) => {
@@ -121,6 +131,7 @@ export function AgendaPage() {
       setParams((prev) => {
         const p = new URLSearchParams(prev)
         p.delete('cita')
+        p.delete('evento')
         return p
       }, { replace: true })
     }
@@ -163,6 +174,13 @@ export function AgendaPage() {
   }
   const shown = (items ?? []).filter((a) => a.status !== 'cancelada' && inRange(a))
   const selected = (items ?? []).find((a) => a.id === selectedId) ?? null
+  const selectedEvent = selected ? null : (events.find((e) => e.id === selectedEventId) ?? null)
+  // Un doctor ve los eventos que le apartan horario (los suyos y los de todo el equipo).
+  const myEvents = isDoctor ? events.filter((e) => e.for_team || e.member_id === active?.id) : events
+  const eventsInRange = myEvents.filter((e) => Array.from({ length: days }, (_, i) => addDays(from, i)).some((d) => coversDay(e, d, tz)))
+  const allDayEvents = eventsInRange.filter((e) => e.all_day)
+  const timedEvents = eventsInRange.filter((e) => !e.all_day)
+  const newEventHref = `/agenda/evento/nuevo?${new URLSearchParams({ fecha: date }).toString()}`
   const newHref = (extra: Record<string, string> = {}) => `/agenda/nueva?${new URLSearchParams({ fecha: date, ...extra }).toString()}`
   const step = view === 'semana' ? 7 : 1
   const shift = (n: number) => (view === 'mes' ? addMonths(date, n) : addDays(date, n * step))
@@ -189,6 +207,7 @@ export function AgendaPage() {
       ? {
           columns: weekDays.map((d) => ({ id: d, name: shortDay.format(new Date(`${d}T12:00:00Z`)).replace('.', ''), today: d === today })),
           colOf: (a: AgendaItem) => localOf(a).date,
+          eventCols: (e: AgendaEvent) => [eventMinutes(e, tz).date],
           // Un doctor ve su semana: también su horario.
           rangesOf: (colId: string) => (isDoctor ? doctorRanges(hours, scheduleOf(active?.id), colId) : hoursFor(hours, colId)),
           slotLabel: (colName: string, time: string) => `Agendar el ${colName} a las ${time}`,
@@ -200,6 +219,8 @@ export function AgendaPage() {
         ? {
             columns: branchChairs.map((c) => ({ id: c.id, name: c.name, today: false })),
             colOf: (a: AgendaItem) => a.chair_id,
+            // Un evento aparta a una persona, no una unidad dental: no se pinta aquí.
+            eventCols: (): string[] => [],
             rangesOf: () => hoursFor(hours, date),
             slotLabel: (colName: string, time: string) => `Agendar a las ${time} en ${colName}`,
             slotHref: (colId: string, time: string) => newHref({ sillon: colId, hora: time }),
@@ -209,6 +230,7 @@ export function AgendaPage() {
         : {
             columns: doctors.map((d) => ({ id: d.id, name: d.name, today: false })),
             colOf: (a: AgendaItem) => a.doctor_id,
+            eventCols: (e: AgendaEvent) => (eventMinutes(e, tz).date !== date ? [] : e.for_team ? doctors.map((d) => d.id) : [e.member_id ?? '']),
             // Cada columna, con el horario de su doctor: fuera de él se sombrea y no se agenda.
             rangesOf: (colId: string) => doctorRanges(hours, scheduleOf(colId), date),
             slotLabel: (colName: string, time: string) => `Agendar a las ${time} con ${colName}`,
@@ -225,9 +247,14 @@ export function AgendaPage() {
         title="Agenda"
         actions={
           canWrite && (
-            <Link to={newHref()} className={buttonClasses('primary')}>
-              Nueva cita
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link to={newEventHref} className={buttonClasses('secondary')}>
+                Nuevo evento
+              </Link>
+              <Link to={newHref()} className={buttonClasses('primary')}>
+                Nueva cita
+              </Link>
+            </div>
           )
         }
       />
@@ -297,6 +324,7 @@ export function AgendaPage() {
           month={date}
           today={today}
           items={shown}
+          events={myEvents}
           doctors={doctors}
           hours={hours}
           tz={tz}
@@ -313,6 +341,25 @@ export function AgendaPage() {
                 </span>
               </Card>
             )}
+            {allDayEvents.length > 0 && (
+              <ul aria-label="Eventos de todo el día" className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0">
+                {allDayEvents.map((e) => (
+                  <li key={e.id}>
+                    <button
+                      type="button"
+                      onClick={() => go({ evento: e.id, cita: null })}
+                      aria-current={e.id === selectedEventId ? 'true' : undefined}
+                      className={cn('flex min-h-9 items-center gap-2 rounded-sm border-l-4 px-3 text-left text-caption', EVENT_BLOCK, e.id === selectedEventId && 'outline-2 outline-violet')}
+                    >
+                      <span className="font-semibold">{eventTitle(e)}</span>
+                      <span className="text-ink-muted">
+                        {eventWhen(e, tz)} · {eventWho(e)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {view === 'sillon' && branchChairs.length === 0 && (
               <Card className="mb-4 flex flex-col gap-1">
                 <span className="text-ui font-semibold">Esta sucursal no tiene unidades dentales.</span>
@@ -325,31 +372,34 @@ export function AgendaPage() {
               <TimeGrid
                 columns={grid.columns}
                 items={shown.map((a) => ({ a, col: grid.colOf(a), ...localOf(a) }))}
+                events={timedEvents.flatMap((e) => grid.eventCols(e).map((col) => ({ e, col, ...eventMinutes(e, tz) })))}
+                selectedEventId={selectedEventId}
+                onSelectEvent={(id) => go({ evento: id, cita: null })}
                 rangesOf={grid.rangesOf}
                 selectedId={selectedId}
                 lanes={view === 'semana'}
                 countLabel={grid.countLabel}
                 onHeader={grid.onHeader}
-                onSelect={(id) => go({ cita: id })}
+                onSelect={(id) => go({ cita: id, evento: null })}
                 slot={canWrite ? { label: grid.slotLabel, onClick: (colId, time) => navigate(grid.slotHref(colId, time)) } : undefined}
               />
             )}
             {view === 'semana' ? (
-              <WeekList days={weekDays} items={shown} tz={tz} selectedId={selectedId} onSelect={(id) => go({ cita: id })} />
+              <WeekList days={weekDays} items={shown} events={timedEvents} tz={tz} selectedId={selectedId ?? selectedEventId} onSelect={(id) => go({ cita: id, evento: null })} onSelectEvent={(id) => go({ evento: id, cita: null })} />
             ) : (
               <>
-                <DayList items={shown} tz={tz} selectedId={selectedId} onSelect={(id) => go({ cita: id })} className={anyOpen ? 'md:hidden' : ''} />
+                <DayList items={shown} events={view === 'dia' ? timedEvents : []} tz={tz} selectedId={selectedId ?? selectedEventId} onSelect={(id) => go({ cita: id, evento: null })} onSelectEvent={(id) => go({ evento: id, cita: null })} className={anyOpen ? 'md:hidden' : ''} />
                 {shown.length === 0 && anyOpen && <p className="m-0 mt-3 text-ui text-ink-muted md:hidden">No hay citas este día.</p>}
               </>
             )}
           </div>
           {/* Sin columna lateral (menos de 1280 px) la cita se abre a la vista: panel a la derecha o
               hoja abajo en el celular, sobre la agenda (decisión del 2026-12-09). */}
-          {selected && <div aria-hidden="true" className="fixed inset-0 z-40 bg-night/40 xl:hidden" onClick={() => go({ cita: null })} />}
+          {(selected || selectedEvent) && <div aria-hidden="true" className="fixed inset-0 z-40 bg-night/40 xl:hidden" onClick={() => go({ cita: null, evento: null })} />}
           <aside
-            aria-label="Cita seleccionada"
+            aria-label={selectedEvent ? 'Evento seleccionado' : 'Cita seleccionada'}
             className={
-              selected
+              selected || selectedEvent
                 ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] min-w-0 overflow-y-auto md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100vh-2rem)] md:w-[420px] xl:static xl:z-auto xl:max-h-none xl:w-auto xl:overflow-visible'
                 : 'min-w-0'
             }
@@ -365,6 +415,8 @@ export function AgendaPage() {
                 onChanged={reload}
                 onClose={() => go({ cita: null })}
               />
+            ) : selectedEvent ? (
+              <EventDetail key={selectedEvent.id} item={selectedEvent} tz={tz} canWrite={canWrite} onChanged={reload} onClose={() => go({ evento: null })} />
             ) : (
               <Card className="hidden flex-col gap-1 xl:flex">
                 <span className="text-ui font-semibold">Elige una cita</span>
@@ -379,9 +431,13 @@ export function AgendaPage() {
 }
 
 type Placed = { a: AgendaItem; col: string; from: number; to: number }
+type PlacedEvent = { e: AgendaEvent; col: string; from: number; to: number }
 type GridProps = {
   columns: { id: string; name: string; today: boolean }[]
   items: Placed[]
+  events: PlacedEvent[]
+  selectedEventId: string | null
+  onSelectEvent: (id: string) => void
   rangesOf: (colId: string) => [string, string][]
   selectedId: string | null
   lanes: boolean
@@ -392,10 +448,11 @@ type GridProps = {
 }
 
 /** Cuadrícula por columnas (doctores, unidades dentales o días). En celular se usa la lista. */
-function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
+function TimeGrid({ columns, items, events, selectedEventId, onSelectEvent, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
   const allRanges = columns.flatMap((c) => rangesOf(c.id))
-  const open = Math.min(...allRanges.map(([a]) => toMinutes(a)), ...items.map((x) => x.from))
-  const close = Math.max(...allRanges.map(([, b]) => toMinutes(b)), ...items.map((x) => x.to))
+  const shownEvents = events.filter((x) => columns.some((c) => c.id === x.col))
+  const open = Math.min(...allRanges.map(([a]) => toMinutes(a)), ...items.map((x) => x.from), ...shownEvents.map((x) => x.from))
+  const close = Math.max(...allRanges.map(([, b]) => toMinutes(b)), ...items.map((x) => x.to), ...shownEvents.map((x) => x.to))
   const start = Math.floor(open / 60) * 60
   const end = Math.ceil(close / 60) * 60
   const hours = Array.from({ length: (end - start) / 60 }, (_, i) => start + i * 60)
@@ -443,7 +500,9 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
           const ranges = rangesOf(c.id)
           const isOpen = (m: number) => ranges.some(([a, b]) => m >= toMinutes(a) && m + 30 <= toMinutes(b))
           const mine = items.filter((x) => x.col === c.id)
-          const laneMap = lanes ? assignLanes(mine.map((x) => ({ id: x.a.id, from: x.from, to: x.to }))) : null
+          const myEvents = shownEvents.filter((x) => x.col === c.id)
+          // Carriles para lo que se encima: citas entre sí (Semana) y eventos con citas (un evento no impide agendar).
+          const laneMap = assignLanes([...mine.map((x) => ({ id: x.a.id, from: x.from, to: x.to })), ...myEvents.map((x) => ({ id: `ev-${x.e.id}`, from: x.from, to: x.to }))])
           return (
             <div key={c.id} className="relative border-l border-border" style={{ height }}>
               {slots.map((m) =>
@@ -466,7 +525,7 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
                 ),
               )}
               {mine.map(({ a, from, to }) => {
-                const lane = laneMap?.get(a.id) ?? { lane: 0, lanes: 1 }
+                const lane = laneMap.get(a.id) ?? { lane: 0, lanes: 1 }
                 return (
                   <button
                     key={a.id}
@@ -497,6 +556,34 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
                   </button>
                 )
               })}
+              {myEvents.map(({ e, from, to }) => {
+                const lane = laneMap.get(`ev-${e.id}`) ?? { lane: 0, lanes: 1 }
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => onSelectEvent(e.id)}
+                    aria-label={`${fromMinutes(from)} ${eventTitle(e)} · Evento${lanes || e.for_team ? ` · ${eventWho(e)}` : ''}`}
+                    aria-current={e.id === selectedEventId ? 'true' : undefined}
+                    className={cn(
+                      'absolute z-10 flex flex-col overflow-hidden rounded-sm border-l-4 border-dashed px-2 py-1 text-left',
+                      EVENT_BLOCK,
+                      e.id === selectedEventId && 'outline-2 outline-violet',
+                    )}
+                    style={{
+                      top: (from - start) * PX_PER_MIN + 1,
+                      height: Math.max((to - from) * PX_PER_MIN - 2, 22),
+                      left: `calc(${(lane.lane / lane.lanes) * 100}% + 4px)`,
+                      width: `calc(${100 / lane.lanes}% - 8px)`,
+                    }}
+                  >
+                    <span className="truncate text-caption font-semibold">{eventTitle(e)}</span>
+                    <span className="truncate text-caption text-ink-muted">
+                      {fromMinutes(from)} · {eventWho(e)}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           )
         })}
@@ -505,40 +592,73 @@ function TimeGrid({ columns, items, rangesOf, selectedId, lanes, countLabel, onH
   )
 }
 
-function DayList({ items, tz, selectedId, onSelect, className }: { items: AgendaItem[]; tz: string; selectedId: string | null; onSelect: (id: string) => void; className?: string }) {
-  if (items.length === 0) return null
+type ListProps = { tz: string; selectedId: string | null; onSelect: (id: string) => void; onSelectEvent: (id: string) => void }
+
+/** Citas y eventos con hora mezclados por hora de inicio. */
+function Entries({ items, events, tz, selectedId, onSelect, onSelectEvent }: ListProps & { items: AgendaItem[]; events: AgendaEvent[] }) {
+  const rows = [...items.map((a) => ({ at: a.starts_at, a, e: null })), ...events.map((e) => ({ at: e.starts_at, a: null, e }))].sort((x, y) => x.at.localeCompare(y.at))
+  return rows.map((r) =>
+    r.a ? (
+      <li key={r.a.id}>
+        <ItemButton a={r.a} tz={tz} selected={r.a.id === selectedId} onSelect={onSelect} />
+      </li>
+    ) : (
+      <li key={r.e.id}>
+        <EventButton e={r.e} tz={tz} selected={r.e.id === selectedId} onSelect={onSelectEvent} />
+      </li>
+    ),
+  )
+}
+
+function DayList({ items, events, className, ...rest }: ListProps & { items: AgendaItem[]; events: AgendaEvent[]; className?: string }) {
+  if (items.length === 0 && events.length === 0) return null
   return (
     <ul aria-label="Citas del día" className={cn('m-0 flex list-none flex-col gap-2 p-0', className)}>
-      {items.map((a) => (
-        <li key={a.id}>
-          <ItemButton a={a} tz={tz} selected={a.id === selectedId} onSelect={onSelect} />
-        </li>
-      ))}
+      <Entries items={items} events={events} {...rest} />
     </ul>
   )
 }
 
 /** Semana en celular: lista agrupada por día. */
-function WeekList({ days, items, tz, selectedId, onSelect }: { days: string[]; items: AgendaItem[]; tz: string; selectedId: string | null; onSelect: (id: string) => void }) {
-  const byDay = days.map((d) => ({ d, list: items.filter((a) => zonedParts(new Date(a.starts_at), tz).date === d) }))
+function WeekList({ days, items, events, ...rest }: ListProps & { days: string[]; items: AgendaItem[]; events: AgendaEvent[] }) {
+  const { tz } = rest
+  const byDay = days.map((d) => ({
+    d,
+    list: items.filter((a) => zonedParts(new Date(a.starts_at), tz).date === d),
+    evs: events.filter((e) => eventMinutes(e, tz).date === d),
+  }))
   return (
     <div className="flex flex-col gap-4 md:hidden">
       {items.length === 0 && <p className="m-0 text-ui text-ink-muted">No hay citas esta semana.</p>}
       {byDay
-        .filter((x) => x.list.length > 0)
-        .map(({ d, list }) => (
+        .filter((x) => x.list.length > 0 || x.evs.length > 0)
+        .map(({ d, list, evs }) => (
           <section key={d} aria-label={dayLabel(d)} className="flex flex-col gap-2">
             <h3 className="m-0 text-ui font-semibold">{dayLabel(d)}</h3>
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {list.map((a) => (
-                <li key={a.id}>
-                  <ItemButton a={a} tz={tz} selected={a.id === selectedId} onSelect={onSelect} />
-                </li>
-              ))}
+              <Entries items={list} events={evs} {...rest} />
             </ul>
           </section>
         ))}
     </div>
+  )
+}
+
+function EventButton({ e, tz, selected, onSelect }: { e: AgendaEvent; tz: string; selected: boolean; onSelect: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(e.id)}
+      aria-current={selected ? 'true' : undefined}
+      className={cn('flex w-full items-center gap-3 rounded-md border-l-4 border-dashed px-3 py-2.5 text-left', EVENT_BLOCK)}
+    >
+      <span className="w-12 shrink-0 text-ui font-semibold">{zonedParts(new Date(e.starts_at), tz).time}</span>
+      <span className="flex min-w-0 grow flex-col">
+        <span className="truncate text-ui font-semibold text-ink">{eventTitle(e)}</span>
+        <span className="truncate text-caption text-ink-muted">{eventWho(e)}</span>
+      </span>
+      <span className="shrink-0 text-caption text-ink-muted">Evento</span>
+    </button>
   )
 }
 

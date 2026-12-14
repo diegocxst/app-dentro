@@ -1,3 +1,4 @@
+import { DEFAULT_TZ, dayLabel, zonedParts } from './agenda'
 import { folioLabel } from './quotes'
 import { dueLabel } from './tasks'
 
@@ -25,6 +26,13 @@ export type NotificationItem = {
   patient_name: string | null
   lead_id: string | null
   lead_name: string | null
+  /** M8-B1: evento en el calendario (kind 'event'). */
+  event_id?: string | null
+  event_title?: string | null
+  event_starts_at?: string | null
+  event_all_day?: boolean | null
+  event_for_team?: boolean | null
+  event_repeat?: string | null
 }
 
 export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
@@ -53,6 +61,15 @@ export function describe(n: NotificationItem, today: string) {
       title: `Presupuesto ${n.quote_folio !== null ? folioLabel(n.quote_folio) : ''} lleva 3 días sin respuesta`.replace('  ', ' '),
       detail: about ?? '',
       href: n.quote_id ? `/presupuestos/${n.quote_id}` : '/presupuestos',
+    }
+  }
+  if (n.kind === 'event') {
+    const at = n.event_starts_at ? zonedParts(new Date(n.event_starts_at), DEFAULT_TZ) : null
+    return {
+      label: n.event_for_team ? 'Evento para todo el equipo' : who ? `${who} te apartó un horario` : KIND_LABEL.event,
+      title: n.event_title ?? 'Evento',
+      detail: at ? `${dayLabel(at.date)}${n.event_all_day ? ' · Todo el día' : ` · ${at.time}`}${n.event_repeat && n.event_repeat !== 'none' ? ' · Se repite' : ''}` : '',
+      href: n.event_id && at ? `/agenda?${new URLSearchParams({ fecha: at.date, evento: n.event_id }).toString()}` : '/agenda',
     }
   }
   const title = n.task_title ?? 'Tarea'

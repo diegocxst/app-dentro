@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
-import { addDays, DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
+import { addDays, DEFAULT_TZ, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -663,6 +663,179 @@ const taskCmp = (pending: boolean) => (a: Row, b: Row) =>
     ? String(a.due_date).localeCompare(String(b.due_date)) || (a.due_time ? (b.due_time ? String(a.due_time).localeCompare(String(b.due_time)) : -1) : b.due_time ? 1 : 0)
     : String(b.updated_at).localeCompare(String(a.updated_at))
 
+// ── Eventos del calendario (0044, M8-B1): mismas reglas y límites que la base ──
+const inBranch = (m: Row, branch: unknown) => {
+  const list = m.branch_ids as unknown[] | undefined
+  return !list || list.length === 0 || list.includes(branch)
+}
+const eventSeen = (e: Row, me: Row) =>
+  e.created_by === me.user_id || e.member_id === me.id || ((me.role === 'owner' || Boolean(e.for_team)) && inBranch(me, e.branch_id))
+const eventEditable = (e: Row, me: Row) =>
+  fakeDb.tenants.find((t) => t.id === e.tenant_id)?.status === 'active' &&
+  (e.created_by === me.user_id || e.member_id === me.id || (me.role === 'owner' && inBranch(me, e.branch_id)) || (Boolean(e.for_team) && ['admin', 'reception'].includes(String(me.role))))
+const eventFields = (id: unknown) => {
+  const e = fakeDb.calendar_events.find((x) => x.id === id)
+  return { event_id: id ?? null, event_title: e?.title ?? null, event_starts_at: e?.starts_at ?? null, event_all_day: e?.all_day ?? null, event_for_team: e?.for_team ?? null, event_repeat: e?.repeat ?? null, event_branch_id: e?.branch_id ?? null }
+}
+const branchTz = (branch: unknown) => String(fakeDb.branches.find((b) => b.id === branch)?.timezone ?? DEFAULT_TZ)
+/** Como private.event_occurrences: valida y genera las repeticiones (hora local de la sucursal). */
+function eventOccurrences(tz: string, allDay: boolean, startsAt: unknown, endsAt: unknown, repeat: string, until: unknown): { error: string } | [string, string][] {
+  const s = Date.parse(String(startsAt))
+  const e = Date.parse(String(endsAt))
+  if (!(e > s)) return { error: 'Revisa la hora del evento' }
+  if (s < Date.now() - 86_400_000) return { error: 'No se agendan eventos en el pasado' }
+  const ls = zonedParts(new Date(s), tz)
+  const le = zonedParts(new Date(e), tz)
+  const days = (Date.parse(`${le.date}T00:00:00Z`) - Date.parse(`${ls.date}T00:00:00Z`)) / 86_400_000
+  if (allDay) {
+    if (ls.time !== '00:00' || le.time !== '00:00' || days > 31) return { error: 'Revisa los días del evento' }
+  } else if (ls.date !== le.date && !(days === 1 && le.time === '00:00')) return { error: 'Un evento con hora empieza y termina el mismo día' }
+  if (repeat === 'none') return until ? { error: 'Revisa la repetición' } : [[new Date(s).toISOString(), new Date(e).toISOString()]]
+  if (!['weekdays', 'weekly'].includes(repeat)) return { error: 'Revisa la repetición' }
+  const u = String(until ?? '')
+  if (!u || u < ls.date || u > addDays(ls.date, 366)) return { error: 'La repetición termina como máximo en un año' }
+  if (allDay && days > 1) return { error: 'Un evento de varios días no se repite' }
+  const out: [string, string][] = []
+  const len = e - s
+  for (let d = ls.date, i = 0; d <= u; d = addDays(d, 1), i++) {
+    const dow = new Date(`${d}T12:00:00Z`).getUTCDay()
+    if ((repeat === 'weekly' && i % 7 === 0) || (repeat === 'weekdays' && dow >= 1 && dow <= 5)) {
+      const start = zonedToUtc(d, ls.time, tz)
+      out.push([start, new Date(Date.parse(start) + len).toISOString()])
+    }
+  }
+  return out.length ? out : { error: 'La repetición no tiene días' }
+}
+/** Como private.check_event: a quién puede apartar quien llama. */
+function checkEvent(me: Row | undefined, branch: Row | undefined, member: unknown, forTeam: boolean): { code: string; message: string } | null {
+  if (!me || fakeDb.tenants.find((t) => t.id === me.tenant_id)?.status !== 'active') return { code: '42501', message: 'No tienes permiso para agendar en esta clínica' }
+  if (!branch || !branch.is_active) return { code: 'P0002', message: 'Sucursal no encontrada' }
+  if (!inBranch(me, branch.id)) return { code: '42501', message: 'Esa sucursal no está asignada a ti' }
+  const mgmt = MGMT.includes(String(me.role))
+  if (forTeam) {
+    if (member) return { code: '22023', message: 'Un evento para todo el equipo no lleva persona' }
+    return mgmt ? null : { code: '42501', message: 'Solo gerencia y recepción crean eventos para todo el equipo' }
+  }
+  if (!member || member === me.id) return null
+  if (!mgmt) return { code: '42501', message: 'Solo puedes apartar tu propio horario' }
+  const m = fakeDb.memberships.find((x) => x.id === member && x.tenant_id === me.tenant_id && x.status === 'active')
+  if (!m || !['doctor', 'doctor_collab', 'doctor_intern'].includes(String(m.role))) return { code: '22023', message: 'Elige un doctor activo de la clínica' }
+  return inBranch(m, branch.id) ? null : { code: '42501', message: 'Esa sucursal no está asignada al doctor' }
+}
+/** Como el EXCLUDE: dos eventos con hora de la misma persona no se enciman. */
+const eventOverlaps = (rows: Row[], ignore: Set<unknown>) =>
+  rows.some((r) => !r.all_day && r.member_id && fakeDb.calendar_events.some((x) => !ignore.has(x.id) && x.id !== r.id && !x.all_day && x.member_id === r.member_id
+    && Date.parse(String(x.starts_at)) < Date.parse(String(r.ends_at)) && Date.parse(String(x.ends_at)) > Date.parse(String(r.starts_at))))
+const notifyEvent = (e: Row, actor: Row) => {
+  if (e.for_team) {
+    for (const m of fakeDb.memberships.filter((x) => x.tenant_id === e.tenant_id && x.status === 'active' && x.user_id && x.id !== actor.id && inBranch(x, e.branch_id))) notify(e.tenant_id, m.id, 'event', { event_id: e.id, actor: actor.id })
+  } else if (e.member_id !== actor.id && fakeDb.memberships.some((x) => x.id === e.member_id && x.user_id)) notify(e.tenant_id, e.member_id, 'event', { event_id: e.id, actor: actor.id })
+}
+
+function eventRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  if (!['create_event', 'update_event', 'delete_event', 'list_events', 'event_appointment_conflicts'].includes(fn)) return null
+  if (fn === 'create_event') {
+    const branch = fakeDb.branches.find((b) => b.id === args.p_branch)
+    if (!branch) return taskErr('P0002', 'Sucursal no encontrada')
+    const me = taskMe(branch.tenant_id)
+    const forTeam = Boolean(args.p_for_team)
+    const bad = checkEvent(me, branch, args.p_member ?? null, forTeam)
+    if (bad) return taskErr(bad.code, bad.message)
+    const title = String(args.p_title ?? '').trim()
+    if (title.length < 1 || title.length > 120) return taskErr('22023', 'Escribe el título del evento (hasta 120 letras)')
+    if (String(args.p_notes ?? '').length > 1000) return taskErr('22023', 'La nota es muy larga')
+    const repeat = String(args.p_repeat ?? 'none')
+    const occ = eventOccurrences(String(branch.timezone ?? DEFAULT_TZ), Boolean(args.p_all_day), args.p_starts_at, args.p_ends_at, repeat, args.p_repeat_until ?? null)
+    if ('error' in occ) return taskErr('22023', occ.error)
+    const series = repeat === 'none' ? null : `serie-${fakeDb.calendar_events.length + 1}`
+    const rows = occ.map(([s, e], i) => ({
+      id: `ev-${fakeDb.calendar_events.length + i + 1}`, tenant_id: branch.tenant_id, branch_id: branch.id, member_id: forTeam ? null : (args.p_member ?? me!.id), for_team: forTeam,
+      kind: args.p_kind ?? 'compromiso', title, notes: String(args.p_notes ?? '').trim() || null, all_day: Boolean(args.p_all_day), starts_at: s, ends_at: e,
+      series_id: series, repeat, repeat_until: series ? args.p_repeat_until : null, created_by: me!.user_id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }))
+    if (eventOverlaps(rows, new Set())) return taskErr('23P01', 'calendar_events_no_member_overlap')
+    fakeDb.calendar_events.push(...rows)
+    notifyEvent(rows[0]!, me!)
+    return Promise.resolve({ data: { id: rows[0]!.id, series_id: series, count: rows.length }, error: null })
+  }
+  if (fn === 'update_event' || fn === 'delete_event') {
+    const ev = fakeDb.calendar_events.find((x) => x.id === args.p_event)
+    const me = ev ? taskMe(ev.tenant_id) : undefined
+    if (!ev || !me || !eventSeen(ev, me)) return taskErr('P0002', 'Evento no encontrado')
+    if (!eventEditable(ev, me)) return taskErr('42501', 'No puedes editar este evento')
+    const scope = String(args.p_scope ?? 'one')
+    if (!['one', 'series'].includes(scope) || (scope === 'series' && !ev.series_id)) return taskErr('22023', 'Revisa qué eventos cambiar')
+    const targets = scope === 'one' ? [ev] : fakeDb.calendar_events.filter((x) => x.series_id === ev.series_id && (x.id === ev.id || Date.parse(String(x.ends_at)) > Date.now()))
+    if (fn === 'delete_event') {
+      const ids = new Set(targets.map((x) => x.id))
+      fakeDb.calendar_events = fakeDb.calendar_events.filter((x) => !ids.has(x.id))
+      fakeDb.notifications = fakeDb.notifications.filter((n) => !ids.has(n.event_id))
+      return Promise.resolve({ data: ids.size, error: null })
+    }
+    const forTeam = Boolean(args.p_for_team)
+    const branch = fakeDb.branches.find((b) => b.id === ev.branch_id)
+    const keep = !forTeam && (args.p_member ?? null) === ev.member_id
+    const bad = checkEvent(me, branch, keep ? null : (args.p_member ?? null), forTeam)
+    if (bad) return taskErr(bad.code, bad.message)
+    const title = String(args.p_title ?? '').trim()
+    if (title.length < 1 || title.length > 120) return taskErr('22023', 'Escribe el título del evento (hasta 120 letras)')
+    const tz = branchTz(ev.branch_id)
+    const occ = eventOccurrences(tz, Boolean(args.p_all_day), args.p_starts_at, args.p_ends_at, 'none', null)
+    if ('error' in occ) return taskErr('22023', occ.error)
+    const shift = Date.parse(String(args.p_starts_at)) - Date.parse(String(ev.starts_at))
+    const len = Date.parse(String(args.p_ends_at)) - Date.parse(String(args.p_starts_at))
+    const member = forTeam ? null : (args.p_member ?? me.id)
+    const next: Row[] = targets.map((x): Row => {
+      const start = x.id === ev.id ? String(args.p_starts_at) : new Date(Date.parse(String(x.starts_at)) + shift).toISOString()
+      return { ...x, title, notes: String(args.p_notes ?? '').trim() || null, kind: args.p_kind ?? x.kind, member_id: member, for_team: forTeam, all_day: Boolean(args.p_all_day),
+        starts_at: new Date(Date.parse(start)).toISOString(), ends_at: new Date(Date.parse(start) + len).toISOString(), updated_at: new Date().toISOString() }
+    })
+    if (eventOverlaps(next, new Set(next.map((x) => x.id)))) return taskErr('23P01', 'calendar_events_no_member_overlap')
+    for (const n of next) Object.assign(fakeDb.calendar_events.find((x) => x.id === n.id)!, n)
+    if (member !== ev.member_id || forTeam !== Boolean(ev.for_team)) notifyEvent(fakeDb.calendar_events.find((x) => x.id === ev.id)!, me)
+    return Promise.resolve({ data: next.length, error: null })
+  }
+  const branch = fakeDb.branches.find((b) => b.id === args.p_branch)
+  const me = branch ? taskMe(branch.tenant_id) : undefined
+  if (!branch || !me || !inBranch(me, branch.id)) return taskErr('P0002', 'Sucursal no encontrada')
+  if (fn === 'list_events') {
+    const from = Date.parse(String(args.p_from))
+    const to = Date.parse(String(args.p_to))
+    // Igual que el servidor: hasta 400 días por consulta.
+    if (!(to > from) || to - from > 400 * 86_400_000) return taskErr('22023', 'Rango de fechas inválido')
+    const rows = fakeDb.calendar_events
+      .filter((e) => e.branch_id === branch.id && Date.parse(String(e.starts_at)) < to && Date.parse(String(e.ends_at)) > from)
+      .filter((e) => !args.p_member || e.member_id === args.p_member || e.for_team)
+      .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))
+      .map((e) => {
+        const seen = eventSeen(e, me)
+        const m = fakeDb.memberships.find((x) => x.id === e.member_id)
+        return {
+          id: e.id, tenant_id: e.tenant_id, branch_id: e.branch_id, member_id: e.member_id ?? null, member_name: m ? memberLabel(m) : null, for_team: Boolean(e.for_team),
+          all_day: Boolean(e.all_day), starts_at: e.starts_at, ends_at: e.ends_at, series_id: e.series_id ?? null, repeat: e.repeat ?? 'none', repeat_until: e.repeat_until ?? null,
+          can_see: seen, can_edit: seen && eventEditable(e, me), kind: seen ? e.kind : null, title: seen ? e.title : null, notes: seen ? (e.notes ?? null) : null,
+        }
+      })
+    return Promise.resolve({ data: rows, error: null })
+  }
+  // event_appointment_conflicts
+  const occ = eventOccurrences(String(branch.timezone ?? DEFAULT_TZ), Boolean(args.p_all_day), args.p_starts_at, args.p_ends_at, String(args.p_repeat ?? 'none'), args.p_repeat_until ?? null)
+  if ('error' in occ) return taskErr('22023', occ.error)
+  const member = args.p_for_team ? null : (args.p_member ?? me.id)
+  const rows = fakeDb.appointments
+    .filter((a) => !['cancelada', 'no_asistio'].includes(String(a.status)) && (member ? a.doctor_id === member : a.branch_id === branch.id))
+    .filter((a) => occ.some(([s, e]) => Date.parse(String(a.starts_at)) < Date.parse(e) && Date.parse(String(a.ends_at)) > Date.parse(s)))
+    .filter((a) => MGMT.includes(String(me.role)) || a.doctor_id === me.id)
+    .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)))
+    .slice(0, 50)
+    .map((a) => {
+      const p = fakeDb.patients.find((x) => x.id === a.patient_id) ?? fakeDb.leads.find((x) => x.id === a.lead_id)
+      const m = fakeDb.memberships.find((x) => x.id === a.doctor_id)
+      return { id: a.id, starts_at: a.starts_at, ends_at: a.ends_at, patient_name: p?.full_name ?? '', doctor_name: m ? memberLabel(m) : '', status: a.status }
+    })
+  return Promise.resolve({ data: rows, error: null })
+}
+
 function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   const today = todayIn(DEFAULT_TZ)
   if (fn === 'set_task_reminder') {
@@ -696,6 +869,10 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         if (!t || !taskVisible(t)) return false
       }
       if (n.quote_id && me.role === 'doctor_intern') return false
+      if (n.event_id) {
+        const e = fakeDb.calendar_events.find((x) => x.id === n.event_id)
+        if (!e || !eventSeen(e, me)) return false
+      }
       return true
     }
     if (fn === 'open_notifications') {
@@ -757,6 +934,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         due_time: t?.due_time ? String(t.due_time).slice(0, 5) : null, quote_id: qid, quote_folio: q?.folio ?? null,
         patient_id: pid, patient_name: fakeDb.patients.find((p) => p.id === pid)?.full_name ?? null,
         lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
+        ...eventFields(n.event_id),
       }
     })
     return Promise.resolve({ data: { total: shown.length, unread: mine.filter((n) => !n.opened_at).length, items }, error: null })
@@ -863,6 +1041,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (override) return override(args)
   const task = taskRpc(fn, args)
   if (task) return task
+  const calendar = eventRpc(fn, args)
+  if (calendar) return calendar
   const commission = commissionRpc(fn, args)
   if (commission) return commission
   if (fn === 'am_i_platform_admin') return Promise.resolve({ data: false, error: null })

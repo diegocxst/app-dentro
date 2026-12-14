@@ -1,5 +1,7 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0042 · 2026-12-11. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (2026-12-14): calendar_events, event_kind, notifications.event_id y las RPC de eventos (0044) escritos a mano
+// hasta aplicar la migración 0044 y regenerar.
 export type Json =
   | string
   | number
@@ -306,6 +308,67 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      calendar_events: {
+        Row: {
+          all_day: boolean
+          branch_id: string
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          for_team: boolean
+          id: string
+          kind: Database["public"]["Enums"]["event_kind"]
+          member_id: string | null
+          notes: string | null
+          repeat: string
+          repeat_until: string | null
+          series_id: string | null
+          starts_at: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          all_day?: boolean
+          branch_id: string
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          for_team?: boolean
+          id?: string
+          kind?: Database["public"]["Enums"]["event_kind"]
+          member_id?: string | null
+          notes?: string | null
+          repeat?: string
+          repeat_until?: string | null
+          series_id?: string | null
+          starts_at: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          all_day?: boolean
+          branch_id?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          for_team?: boolean
+          id?: string
+          kind?: Database["public"]["Enums"]["event_kind"]
+          member_id?: string | null
+          notes?: string | null
+          repeat?: string
+          repeat_until?: string | null
+          series_id?: string | null
+          starts_at?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       chairs: {
         Row: {
@@ -1370,6 +1433,7 @@ export type Database = {
         Row: {
           actor: string | null
           created_at: string
+          event_id: string | null
           id: string
           kind: string
           opened_at: string | null
@@ -1383,6 +1447,7 @@ export type Database = {
         Insert: {
           actor?: string | null
           created_at?: string
+          event_id?: string | null
           id?: string
           kind: string
           opened_at?: string | null
@@ -1395,6 +1460,7 @@ export type Database = {
         Update: {
           actor?: string | null
           created_at?: string
+          event_id?: string | null
           id?: string
           kind?: string
           opened_at?: string | null
@@ -2667,6 +2733,83 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_event: {
+        Args: {
+          p_all_day?: boolean
+          p_branch: string
+          p_ends_at: string
+          p_for_team?: boolean
+          p_kind?: Database["public"]["Enums"]["event_kind"]
+          p_member?: string
+          p_notes?: string
+          p_repeat?: string
+          p_repeat_until?: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      delete_event: {
+        Args: { p_event: string; p_scope?: string }
+        Returns: number
+      }
+      event_appointment_conflicts: {
+        Args: {
+          p_all_day?: boolean
+          p_branch: string
+          p_ends_at: string
+          p_for_team?: boolean
+          p_member?: string
+          p_repeat?: string
+          p_repeat_until?: string
+          p_starts_at: string
+        }
+        Returns: {
+          doctor_name: string
+          ends_at: string
+          id: string
+          patient_name: string
+          starts_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+        }[]
+      }
+      list_events: {
+        Args: { p_branch: string; p_from: string; p_member?: string; p_to: string }
+        Returns: {
+          all_day: boolean
+          branch_id: string
+          can_edit: boolean
+          can_see: boolean
+          ends_at: string
+          for_team: boolean
+          id: string
+          kind: Database["public"]["Enums"]["event_kind"] | null
+          member_id: string | null
+          member_name: string | null
+          notes: string | null
+          repeat: string
+          repeat_until: string | null
+          series_id: string | null
+          starts_at: string
+          tenant_id: string
+          title: string | null
+        }[]
+      }
+      update_event: {
+        Args: {
+          p_all_day?: boolean
+          p_ends_at: string
+          p_event: string
+          p_for_team?: boolean
+          p_kind?: Database["public"]["Enums"]["event_kind"]
+          p_member?: string
+          p_notes?: string
+          p_scope?: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: number
+      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4428,6 +4571,7 @@ export type Database = {
       commission_kind: "percent_collected" | "chair_rent"
       consent_method: "papel" | "digital"
       consent_source: "signup" | "invite" | "renewal"
+      event_kind: "compromiso" | "junta" | "curso" | "comida" | "personal"
       document_kind:
         | "radiografia"
         | "foto"
@@ -4618,6 +4762,7 @@ export const Constants = {
       commission_kind: ["percent_collected", "chair_rent"],
       consent_method: ["papel", "digital"],
       consent_source: ["signup", "invite", "renewal"],
+      event_kind: ["compromiso", "junta", "curso", "comida", "personal"],
       document_kind: [
         "radiografia",
         "foto",

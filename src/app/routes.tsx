@@ -54,6 +54,7 @@ import { LeadPage } from '@/pages/leads/LeadPage'
 import { LeadsPage } from '@/pages/leads/LeadsPage'
 import { NewLeadPage } from '@/pages/leads/NewLeadPage'
 import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
+import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
 import { GUIDE_PATH, SECTIONS } from './navigation'
 
@@ -109,6 +110,8 @@ export const routes: RouteObject[] = [
           { path: 'agenda', element: <AgendaPage /> },
           { path: 'agenda/nueva', element: <AppointmentFormPage /> },
           { path: 'agenda/:id/editar', element: <AppointmentFormPage /> },
+          { path: 'agenda/evento/nuevo', element: <EventFormPage /> },
+          { path: 'agenda/evento/:id/editar', element: <EventFormPage /> },
           { path: 'leads', element: <Allow when={(r) => canSeeSection(r, 'leads')}><LeadsPage /></Allow> },
           { path: 'leads/nuevo', element: <Allow when={(r) => canSeeSection(r, 'leads')}><NewLeadPage /></Allow> },
           { path: 'leads/:id', element: <Allow when={(r) => canSeeSection(r, 'leads')}><LeadPage /></Allow> },

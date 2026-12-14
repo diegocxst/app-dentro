@@ -1,5 +1,7 @@
 import { doctorColorClass } from '@/lib/doctors'
 import type { AgendaItem } from '@/data/agenda'
+import type { AgendaEvent } from '@/data/events'
+import { coversDay } from '@/lib/events'
 import { hoursFor, longDayLabel, zonedParts, type Hours } from '@/lib/agenda'
 import { cn } from '@/lib/cn'
 
@@ -10,6 +12,8 @@ type Props = {
   month: string
   today: string
   items: AgendaItem[]
+  /** Eventos (M8-B1): se cuentan por día. */
+  events?: AgendaEvent[]
   doctors: { id: string; name: string; color?: string | null }[]
   hours: Hours | null
   tz: string
@@ -17,7 +21,7 @@ type Props = {
 }
 
 /** Vista Mes: cuántas citas hay cada día y un punto por doctor; al tocar un día se abre la vista Día. */
-export function MonthView({ days, month, today, items, doctors, hours, tz, onDay }: Props) {
+export function MonthView({ days, month, today, items, events = [], doctors, hours, tz, onDay }: Props) {
   const dotOf = (doctorId: string) => {
     const i = Math.max(0, doctors.findIndex((d) => d.id === doctorId))
     return doctorColorClass(doctors[i]?.color, i)
@@ -47,12 +51,14 @@ export function MonthView({ days, month, today, items, doctors, hours, tz, onDay
               const closed = hoursFor(hours, d).length === 0
               const doctorIds = [...new Set(list.map((a) => a.doctor_id))]
               const count = list.length === 1 ? '1 cita' : `${list.length} citas`
+              const evCount = events.filter((e) => coversDay(e, d, tz)).length
+              const evLabel = evCount === 1 ? '1 evento' : `${evCount} eventos`
               return (
                 <div key={d} role="gridcell" className="border-r border-border last:border-r-0">
                   <button
                     type="button"
                     onClick={() => onDay(d)}
-                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${closed ? ' · la sucursal no abre' : ''}`}
+                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${evCount ? ` · ${evLabel}` : ''}${closed ? ' · la sucursal no abre' : ''}`}
                     aria-current={d === today ? 'date' : undefined}
                     className={cn(
                       'flex h-full min-h-16 w-full flex-col items-start gap-1 p-1.5 text-left hover:bg-lavender md:min-h-24 md:p-2',
@@ -81,6 +87,7 @@ export function MonthView({ days, month, today, items, doctors, hours, tz, onDay
                         </span>
                       </>
                     )}
+                    {evCount > 0 && <span className="hidden text-micro text-ink-muted md:inline">{evLabel}</span>}
                   </button>
                 </div>
               )

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { agendaErrorMessage, createAppointment, createLeadAppointment, getAppointment, getPatientName, updateAppointment, type Appointment } from '@/data/agenda'
+import { listEvents, type AgendaEvent } from '@/data/events'
 import { getLead } from '@/data/leads'
 import { fetchChairs, fetchTreatments, type Chair, type Treatment } from '@/data/catalog'
 import { useDoctors } from '@/hooks/useDoctors'
@@ -34,8 +35,10 @@ import { formatPhone } from '@/lib/phone'
 import { PatientPicker } from '@/components/patients/PatientPicker'
 import { PageHeader } from '@/pages/PageHeader'
 import { isTreating } from '@/lib/access'
+import { eventTitle, eventWhen } from '@/lib/events'
 import { useWorkspace } from '@/workspace/workspace-context'
 
+const canWrite = (ev: AgendaEvent) => ev.can_edit
 const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
 
 /** P09 · Nueva cita (/agenda/nueva) y editar cita (/agenda/:id/editar). */
@@ -116,6 +119,11 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   const [error, setError] = useState<string | null>(null)
   const [outOfHours, setOutOfHours] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Cita encima de un evento del doctor o de todo el equipo (M8-B1): avisa y deja agendar.
+  // Se guarda con la hora y el doctor revisados: si cambian, el aviso ya no aplica.
+  const [clashState, setEventClash] = useState<{ key: string; list: AgendaEvent[] } | null>(null)
+  const clashKey = `${branchId}|${doctorId}|${date}|${time}|${duration}`
+  const eventClash = clashState?.key === clashKey ? clashState.list : null
 
   useEffect(() => {
     if (!tenantId) return
@@ -166,10 +174,11 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   const timeOptions = time && !options.includes(time) ? [time, ...options].sort() : options
   const doctorOptions = isDoctor ? doctors.filter((d) => d.id === active?.id) : doctors
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent, force = false) => {
     e.preventDefault()
     setError(null)
     setOutOfHours(false)
+    setEventClash(null)
     if (!isLead && !patient) return setError('Elige al paciente.')
     if (isLead && !existing && !lead) return setError('No encontramos el lead.')
     if (!doctorId) return setError('Elige al doctor.')
@@ -195,6 +204,14 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
     }
     setBusy(true)
     try {
+      if (!force) {
+        // Si no se pueden leer los eventos, se agenda igual (el servidor no los exige).
+        const clash = await listEvents({ branchId, from: input.startsAt, to: input.endsAt, memberId: doctorId }).catch(() => [])
+        if (clash.length > 0) {
+          setEventClash({ key: clashKey, list: clash })
+          return
+        }
+      }
       const saved = existing
         ? await updateAppointment(existing.id, input)
         : isLead && lead
@@ -312,6 +329,26 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
           <textarea id="cita-notas" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej. Trae sus radiografías." className={textareaClasses} />
         </div>
 
+        {eventClash && (
+          <Alert tone="warning" title={eventClash.length === 1 ? 'Tiene un evento a esa hora' : `Tiene ${eventClash.length} eventos a esa hora`}>
+            <ul className="m-0 mb-2 flex list-none flex-col gap-1 p-0">
+              {eventClash.map((ev) => (
+                <li key={ev.id}>
+                  <span className="font-semibold">{eventTitle(ev)}</span> · {eventWhen(ev, tz)}
+                  {canWrite(ev) && (
+                    <>
+                      {' · '}
+                      <Link to={`/agenda/evento/${ev.id}/editar`} className="font-semibold underline">
+                        Editar ese evento
+                      </Link>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            ¿Quieres moverlo antes o agendar de todos modos?
+          </Alert>
+        )}
         {error && (
           <Alert tone="error">
             {error}
@@ -327,9 +364,15 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
         )}
 
         <div className="flex gap-2">
-          <Button type="submit" loading={busy}>
-            {existing ? 'Guardar cambios' : 'Agendar cita'}
-          </Button>
+          {eventClash ? (
+            <Button type="button" loading={busy} onClick={(e) => void submit(e, true)}>
+              Agendar de todos modos
+            </Button>
+          ) : (
+            <Button type="submit" loading={busy}>
+              {existing ? 'Guardar cambios' : 'Agendar cita'}
+            </Button>
+          )}
           <Link to="/agenda" className={buttonClasses('ghost')}>
             Cancelar
           </Link>

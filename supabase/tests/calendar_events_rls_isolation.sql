@@ -293,6 +293,15 @@ select pg_temp.assert_true(pg_temp.notes_of('doctor2_a', pg_temp.v('e_rec')) = 1
 select pg_temp.assert_true(pg_temp.ev_in(pg_temp.week('doctor_a'), pg_temp.v('e_rec')) ->> 'title' is null,
   'el doctor que ya no está apartado deja de ver el detalle');
 
+-- La dueña edita el evento personal de recepción sin cambiar a quién aparta.
+select pg_temp.login_as('reception_a');
+select set_config('ev.e_recself', (public.create_event(pg_temp.v('branch'), 'Banco', pg_temp.at(4, '09:00'), pg_temp.at(4, '10:00')) ->> 'id'), true);
+select pg_temp.login_as('owner_a');
+select public.update_event(pg_temp.v('e_recself'), 'Banco y papelería', pg_temp.at(4, '09:00'), pg_temp.at(4, '10:30'), p_member => pg_temp.v('rec'));
+select pg_temp.logout();
+select pg_temp.assert_true((pg_temp.e('e_recself')).member_id = pg_temp.v('rec') and (pg_temp.e('e_recself')).title = 'Banco y papelería',
+  'la dueña edita el evento de recepción y sigue siendo de recepción');
+
 -- Serie: mover toda la serie una hora (los 5) y quitar uno suelto.
 select pg_temp.login_as('doctor_a');
 select pg_temp.expect_error(format($$select public.update_event(%L, 'X', %L, %L, p_scope => 'series')$$, pg_temp.v('e_d1'), pg_temp.at(0, '12:00'), pg_temp.at(0, '13:00')),

@@ -475,7 +475,10 @@ begin
   if coalesce(p_scope, 'one') not in ('one', 'series') or (p_scope = 'series' and v_e.series_id is null) then
     raise exception 'Revisa qué eventos cambiar' using errcode = '22023';
   end if;
-  v_me := private.check_event(v_e.tenant_id, v_e.branch_id, p_member, p_for_team);
+  -- Si sigue apartando a la misma persona, no se vuelve a validar a quién aparta
+  -- (p. ej. la dueña edita el evento personal de recepción).
+  v_me := private.check_event(v_e.tenant_id, v_e.branch_id,
+    case when not coalesce(p_for_team, false) and p_member is not distinct from v_e.member_id then null else p_member end, p_for_team);
   if coalesce(char_length(btrim(p_title)), 0) not between 1 and 120 then
     raise exception 'Escribe el título del evento (hasta 120 letras)' using errcode = '22023';
   end if;
