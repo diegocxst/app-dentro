@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0044 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: a mano para la 0045 (tasks.appointment_id/appointment_day, list_agenda_tasks) hasta aplicarla y regenerar.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0045 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -3254,6 +3253,8 @@ export type Database = {
           p_title: string
         }
         Returns: {
+          appointment_day: string | null
+          appointment_id: string | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -3391,6 +3392,10 @@ export type Database = {
         }[]
       }
       lead_stats: { Args: { p_since: string; p_tenant: string }; Returns: Json }
+      list_agenda_tasks: {
+        Args: { p_from: string; p_tenant: string; p_to: string }
+        Returns: Json
+      }
       list_appointments: {
         Args: {
           p_branch?: string
@@ -3421,10 +3426,6 @@ export type Database = {
           treatment_id: string
           treatment_name: string
         }[]
-      }
-      list_agenda_tasks: {
-        Args: { p_from: string; p_tenant: string; p_to: string }
-        Returns: Json
       }
       list_events: {
         Args: {
@@ -4111,6 +4112,8 @@ export type Database = {
       set_task_reminder: {
         Args: { p_minutes?: number; p_task: string }
         Returns: {
+          appointment_day: string | null
+          appointment_id: string | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -4147,6 +4150,8 @@ export type Database = {
           p_task: string
         }
         Returns: {
+          appointment_day: string | null
+          appointment_id: string | null
           assigned_to: string
           created_at: string
           created_by: string | null
@@ -4503,6 +4508,8 @@ export type Database = {
           p_title?: string
         }
         Returns: {
+          appointment_day: string | null
+          appointment_id: string | null
           assigned_to: string
           created_at: string
           created_by: string | null

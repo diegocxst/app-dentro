@@ -58,6 +58,7 @@ export function TaskBlock({ t, style, ...toggle }: Toggle & { t: AgendaTask; sty
     <div
       role="group"
       aria-label={`${t.due_time} ${t.title} · Tarea${t.status === 'hecha' ? ' hecha' : ''}`}
+      title={`${t.due_time} · ${t.title}`}
       className={cn('absolute z-10 flex items-center gap-1.5 overflow-hidden rounded-sm border-l-4 px-2 text-caption', TASK_BLOCK, t.status === 'hecha' && 'opacity-70')}
       style={style}
     >
