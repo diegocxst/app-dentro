@@ -71,4 +71,7 @@ Diego aprueba cada paso con frases cortas; respetar el orden:
 - **PDF (`@react-pdf/renderer`):** cargarlo con `import()` dinámico; el pie con `top`, no `bottom`; Helvetica no trae «−» (usar «-»); desactivar la división silábica; el logo WebP se convierte a PNG en el navegador.
 - **Lint:** `react-refresh/only-export-components` (hooks y utilidades en archivos aparte), `set-state-in-effect` (actualizar estado en el `.then`), `purity` (`Date.now()` dentro de `useState(() => …)`).
 - **Pruebas:** esperar cargas asíncronas (`findBy`/`waitFor`); evitar nombres accesibles duplicados; el fake debe aplicar los mismos límites que la base (p. ej. rangos de 400 días en `list_appointments`).
+- **Suites en el proyecto real:** todo conteo se acota a la clínica de prueba (`where tenant_id = pg_temp.v('a')`); en local pasan, pero en remoto cuentan los datos de Diego y fallan.
+- **Pruebas que dependen de la hora:** nada de «hoy a las 10:30» que deje de ser futuro según el reloj; usar mañana, un minuto atrás o un patrón (`/Hoy · 10:30$/`). En la base, `now()` es fijo en la transacción: retrasar `schedule_set_at` con un UPDATE.
+- **Prueba de regresión:** comprobar que falla sin la corrección (esperar algo que solo aparece con ella, no la ausencia de un texto que también falta mientras carga) y esperar a que cargue cada pantalla entre dos `router.navigate`.
 - **Revisión visual:** no crear datos reales, no descargar archivos al equipo de Diego sin permiso y no tocar sus datos de dev salvo para probar con fichas ficticias.
