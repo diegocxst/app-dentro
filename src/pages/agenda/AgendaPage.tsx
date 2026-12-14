@@ -32,7 +32,7 @@ import {
 } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import { cn } from '@/lib/cn'
-import { coversDay, EVENT_BLOCK, eventMinutes, eventTitle, eventWhen, eventWho } from '@/lib/events'
+import { ALL_DAY_BLOCK, coversDay, EVENT_BLOCK, eventMinutes, eventTitle, eventWhen, eventWho } from '@/lib/events'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { AppointmentDetail } from './AppointmentDetail'
@@ -208,6 +208,8 @@ export function AgendaPage() {
           columns: weekDays.map((d) => ({ id: d, name: shortDay.format(new Date(`${d}T12:00:00Z`)).replace('.', ''), today: d === today })),
           colOf: (a: AgendaItem) => localOf(a).date,
           eventCols: (e: AgendaEvent) => [eventMinutes(e, tz).date],
+          allDayOf: (colId: string) => allDayEvents.filter((e) => coversDay(e, colId, tz)),
+          stripLabel: (e: AgendaEvent) => `Evento · ${eventWho(e)}`,
           // Un doctor ve su semana: también su horario.
           rangesOf: (colId: string) => (isDoctor ? doctorRanges(hours, scheduleOf(active?.id), colId) : hoursFor(hours, colId)),
           slotLabel: (colName: string, time: string) => `Agendar el ${colName} a las ${time}`,
@@ -221,6 +223,8 @@ export function AgendaPage() {
             colOf: (a: AgendaItem) => a.chair_id,
             // Un evento aparta a una persona, no una unidad dental: no se pinta aquí.
             eventCols: (): string[] => [],
+            allDayOf: (): AgendaEvent[] => [],
+            stripLabel: (e: AgendaEvent) => eventTitle(e),
             rangesOf: () => hoursFor(hours, date),
             slotLabel: (colName: string, time: string) => `Agendar a las ${time} en ${colName}`,
             slotHref: (colId: string, time: string) => newHref({ sillon: colId, hora: time }),
@@ -231,6 +235,8 @@ export function AgendaPage() {
             columns: doctors.map((d) => ({ id: d.id, name: d.name, today: false })),
             colOf: (a: AgendaItem) => a.doctor_id,
             eventCols: (e: AgendaEvent) => (eventMinutes(e, tz).date !== date ? [] : e.for_team ? doctors.map((d) => d.id) : [e.member_id ?? '']),
+            allDayOf: (colId: string) => allDayEvents.filter((e) => (e.for_team || e.member_id === colId) && coversDay(e, date, tz)),
+            stripLabel: (e: AgendaEvent) => `Todo el día · ${eventTitle(e)}`,
             // Cada columna, con el horario de su doctor: fuera de él se sombrea y no se agenda.
             rangesOf: (colId: string) => doctorRanges(hours, scheduleOf(colId), date),
             slotLabel: (colName: string, time: string) => `Agendar a las ${time} con ${colName}`,
@@ -349,7 +355,7 @@ export function AgendaPage() {
                       type="button"
                       onClick={() => go({ evento: e.id, cita: null })}
                       aria-current={e.id === selectedEventId ? 'true' : undefined}
-                      className={cn('flex min-h-9 items-center gap-2 rounded-sm border-l-4 px-3 text-left text-caption', EVENT_BLOCK, e.id === selectedEventId && 'outline-2 outline-violet')}
+                      className={cn('flex min-h-9 items-center gap-2 rounded-sm border-l-4 px-3 text-left text-caption', ALL_DAY_BLOCK, e.id === selectedEventId && 'outline-2 outline-violet')}
                     >
                       <span className="font-semibold">{eventTitle(e)}</span>
                       <span className="text-ink-muted">
@@ -374,6 +380,8 @@ export function AgendaPage() {
                 items={shown.map((a) => ({ a, col: grid.colOf(a), ...localOf(a) }))}
                 events={timedEvents.flatMap((e) => grid.eventCols(e).map((col) => ({ e, col, ...eventMinutes(e, tz) })))}
                 selectedEventId={selectedEventId}
+                allDayOf={grid.allDayOf}
+                stripLabel={grid.stripLabel}
                 onSelectEvent={(id) => go({ evento: id, cita: null })}
                 rangesOf={grid.rangesOf}
                 selectedId={selectedId}
@@ -436,6 +444,9 @@ type GridProps = {
   columns: { id: string; name: string; today: boolean }[]
   items: Placed[]
   events: PlacedEvent[]
+  /** Eventos de todo el día de cada columna: franja bajo el nombre o la fecha. */
+  allDayOf: (colId: string) => AgendaEvent[]
+  stripLabel: (e: AgendaEvent) => string
   selectedEventId: string | null
   onSelectEvent: (id: string) => void
   rangesOf: (colId: string) => [string, string][]
@@ -448,7 +459,7 @@ type GridProps = {
 }
 
 /** Cuadrícula por columnas (doctores, unidades dentales o días). En celular se usa la lista. */
-function TimeGrid({ columns, items, events, selectedEventId, onSelectEvent, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
+function TimeGrid({ columns, items, events, allDayOf, stripLabel, selectedEventId, onSelectEvent, rangesOf, selectedId, lanes, countLabel, onHeader, onSelect, slot }: GridProps) {
   const allRanges = columns.flatMap((c) => rangesOf(c.id))
   const shownEvents = events.filter((x) => columns.some((c) => c.id === x.col))
   const open = Math.min(...allRanges.map(([a]) => toMinutes(a)), ...items.map((x) => x.from), ...shownEvents.map((x) => x.from))
@@ -485,6 +496,19 @@ function TimeGrid({ columns, items, events, selectedEventId, onSelectEvent, rang
               ) : (
                 body
               )}
+              {allDayOf(c.id).map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => onSelectEvent(e.id)}
+                  aria-label={`Todo el día: ${eventTitle(e)} · ${eventWho(e)}`}
+                  title={`${stripLabel(e)} · ${eventWho(e)}`}
+                  aria-current={e.id === selectedEventId ? 'true' : undefined}
+                  className={cn('mt-1 block w-full truncate rounded-xs border-l-4 px-1.5 py-0.5 text-left text-micro font-semibold', ALL_DAY_BLOCK, e.id === selectedEventId && 'outline-2 outline-violet')}
+                >
+                  {stripLabel(e)}
+                </button>
+              ))}
             </div>
           )
         })}

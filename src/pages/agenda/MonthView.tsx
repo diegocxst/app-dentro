@@ -1,7 +1,7 @@
 import { doctorColorClass } from '@/lib/doctors'
 import type { AgendaItem } from '@/data/agenda'
 import type { AgendaEvent } from '@/data/events'
-import { coversDay } from '@/lib/events'
+import { ALL_DAY_BLOCK, coversDay, eventWho } from '@/lib/events'
 import { hoursFor, longDayLabel, zonedParts, type Hours } from '@/lib/agenda'
 import { cn } from '@/lib/cn'
 
@@ -51,14 +51,18 @@ export function MonthView({ days, month, today, items, events = [], doctors, hou
               const closed = hoursFor(hours, d).length === 0
               const doctorIds = [...new Set(list.map((a) => a.doctor_id))]
               const count = list.length === 1 ? '1 cita' : `${list.length} citas`
-              const evCount = events.filter((e) => coversDay(e, d, tz)).length
+              const dayEvents = events.filter((e) => coversDay(e, d, tz))
+              const allDay = dayEvents.filter((e) => e.all_day)
+              // Los de todo el día van en franja; aquí se cuentan los que tienen hora.
+              const evCount = dayEvents.length - allDay.length
               const evLabel = evCount === 1 ? '1 evento' : `${evCount} eventos`
+              const allDayLabel = allDay.map((e) => `Evento de todo el día · ${eventWho(e)}`).join(' · ')
               return (
                 <div key={d} role="gridcell" className="border-r border-border last:border-r-0">
                   <button
                     type="button"
                     onClick={() => onDay(d)}
-                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${evCount ? ` · ${evLabel}` : ''}${closed ? ' · la sucursal no abre' : ''}`}
+                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${allDay.length ? ` · ${allDayLabel}` : ''}${evCount ? ` · ${evLabel}` : ''}${closed ? ' · la sucursal no abre' : ''}`}
                     aria-current={d === today ? 'date' : undefined}
                     className={cn(
                       'flex h-full min-h-16 w-full flex-col items-start gap-1 p-1.5 text-left hover:bg-lavender md:min-h-24 md:p-2',
@@ -74,6 +78,12 @@ export function MonthView({ days, month, today, items, events = [], doctors, hou
                     >
                       {Number(d.slice(8))}
                     </span>
+                    {allDay.slice(0, 2).map((e) => (
+                      <span key={e.id} aria-hidden="true" title={`Evento · ${eventWho(e)}`} className={cn('block h-1.5 w-full truncate rounded-xs border-l-4 text-micro font-semibold md:h-auto md:px-1 md:py-0.5', ALL_DAY_BLOCK)}>
+                        <span className="hidden md:inline">Evento · {eventWho(e)}</span>
+                      </span>
+                    ))}
+                    {allDay.length > 2 && <span className="hidden text-micro text-ink-muted md:inline">+{allDay.length - 2} más</span>}
                     {list.length > 0 && (
                       <>
                         <span className="text-micro font-semibold text-ink md:text-caption">

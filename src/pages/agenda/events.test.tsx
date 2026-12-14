@@ -170,6 +170,27 @@ describe('M8-B1 · eventos en la agenda', () => {
     await waitFor(() => expect(fakeDb.appointments).toHaveLength(1))
   })
 
+  it('todo el día: franja bajo el nombre (Día), bajo la fecha (Semana) y en el Mes', async () => {
+    seedPeople()
+    // Dra. Ruiz, del lunes 7 al martes 8, creado por la dueña (ve el detalle).
+    seedEvent({ all_day: true, starts_at: '2030-01-07T06:00:00Z', ends_at: '2030-01-09T06:00:00Z', title: 'Congreso', created_by: fakeUser().id })
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda?fecha=${DAY}`, { branch: BRANCH })
+    // Día: franja en la columna de la doctora, con el título.
+    const strip = await screen.findByRole('button', { name: 'Todo el día: Congreso · Dra. Ruiz' })
+    expect(strip).toHaveTextContent('Todo el día · Congreso')
+    expect(strip.className).toContain('bg-turquoise-soft')
+    // Semana: franja bajo cada fecha con «Evento» y la persona.
+    await router.navigate(`/agenda?fecha=${DAY}&vista=semana`)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Todo el día: Congreso · Dra. Ruiz' }).filter((b) => b.textContent === 'Evento · Dra. Ruiz')).toHaveLength(2))
+    // Mes: la franja va debajo de la fecha y se anuncia en el día.
+    await router.navigate(`/agenda?fecha=${DAY}&vista=mes`)
+    expect(await screen.findByRole('button', { name: / 7 de enero.*Evento de todo el día · Dra\. Ruiz/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: / 9 de enero:/ }).textContent).not.toContain('Evento')
+    await user.click(screen.getByRole('button', { name: / 8 de enero:/ }))
+    expect(router.state.location.search).toContain('fecha=2030-01-08')
+  })
+
   it('editar una serie: elige solo este o toda la serie', async () => {
     seedPeople()
     const base = { member_id: ME, created_by: fakeUser().id, kind: 'comida', title: 'Comida', series_id: 's-1', repeat: 'weekly', repeat_until: '2030-01-14' }

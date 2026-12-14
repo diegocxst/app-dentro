@@ -25,6 +25,8 @@ export const repeatLabel = (r: string) => REPEATS.find((x) => x.value === r)?.la
 
 /** Bloque de color de los eventos en la agenda (distinto de los estados de cita). */
 export const EVENT_BLOCK = 'border-ink-muted bg-surface text-ink'
+/** Eventos de todo el día: turquesa suave, distinto del fondo y de las citas. */
+export const ALL_DAY_BLOCK = 'border-turquoise bg-turquoise-soft text-ink'
 /** Lo que ve el equipo cuando no puede ver el detalle. */
 export const BUSY = 'Ocupado'
 
