@@ -77,7 +77,7 @@ export function NewLeadPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Leads"
         title="Nuevo lead"
@@ -87,7 +87,7 @@ export function NewLeadPage() {
           </Link>
         }
       />
-      <form onSubmit={(e) => void submit(e)} noValidate className="flex max-w-3xl flex-col gap-6">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-6">
         <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Input label="Nombre" value={name} maxLength={160} autoComplete="off" error={errors.name} onChange={(e) => setName(e.target.value)} />
@@ -127,6 +127,6 @@ export function NewLeadPage() {
           </Link>
         </div>
       </form>
-    </>
+    </div>
   )
 }

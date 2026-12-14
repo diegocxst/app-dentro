@@ -165,7 +165,7 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Agenda"
         title={existing ? 'Editar evento' : 'Nuevo evento'}
@@ -175,7 +175,7 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
           </Link>
         }
       />
-      <form onSubmit={(e) => void submit(e)} noValidate className="flex max-w-3xl flex-col gap-6">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-6">
         <p className="m-0 text-ui text-ink-muted">
           Un evento aparta el horario (juntas, cursos, comidas, pendientes personales). El equipo lo ve como «Ocupado»; el detalle solo lo ven quien lo crea, a quien
           se le aparta y la dueña o el dueño. Si es para todo el equipo, lo ven todos.
@@ -292,7 +292,7 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
           </Link>
         </div>
       </form>
-    </>
+    </div>
   )
 }
 

@@ -121,7 +121,7 @@ export function ConvertLeadPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Leads"
         title="Convertir en paciente"
@@ -133,7 +133,7 @@ export function ConvertLeadPage() {
         }
       />
 
-      <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {matches.length > 0 && (
           <Card as="section" aria-labelledby="coincidencias" className="flex flex-col gap-3 border-warning">
             <h2 id="coincidencias" className="m-0 text-subtitle">
@@ -220,6 +220,6 @@ export function ConvertLeadPage() {
           </div>
         </form>
       </div>
-    </>
+    </div>
   )
 }

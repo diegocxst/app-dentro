@@ -46,9 +46,9 @@ export function ProfilePage() {
   })
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Configuración" title="Mi perfil" actions={<Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>} />
-      <Card className="flex max-w-xl flex-col gap-5">
+      <Card className="flex flex-col gap-5">
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
           <Select
@@ -85,6 +85,6 @@ export function ProfilePage() {
           </div>
         </form>
       </Card>
-    </>
+    </div>
   )
 }

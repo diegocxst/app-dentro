@@ -95,7 +95,7 @@ export function NewPatientForm({ onCreated, onCancel, initialName = '', initialD
   })
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Nuevo paciente" className="flex max-w-2xl flex-col gap-6">
+    <form onSubmit={onSubmit} noValidate aria-label="Nuevo paciente" className="flex flex-col gap-6">
       {error && <Alert tone="error">{error}</Alert>}
       <Card className="flex flex-col gap-4">
         <PatientFields register={register as unknown as UseFormRegister<PatientValues>} errors={errors} doctors={doctors} canPickDoctor={canPickDoctor} />

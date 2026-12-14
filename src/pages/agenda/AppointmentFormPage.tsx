@@ -229,7 +229,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
 
   const whatsapp = active?.tenant.whatsapp_e164
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Agenda"
         title={existing ? 'Editar cita' : isLead ? 'Agendar valoración' : 'Nueva cita'}
@@ -239,7 +239,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
           </Link>
         }
       />
-      <form onSubmit={(e) => void submit(e)} noValidate className="flex max-w-3xl flex-col gap-6">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-6">
         <Card as="section" aria-label={isLead ? 'Lead' : 'Paciente'} className="flex flex-col gap-3">
           <h2 className="m-0 text-subtitle">{isLead ? 'Lead (paciente nuevo)' : 'Paciente'}</h2>
           {isLead ? (
@@ -378,6 +378,6 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
           </Link>
         </div>
       </form>
-    </>
+    </div>
   )
 }

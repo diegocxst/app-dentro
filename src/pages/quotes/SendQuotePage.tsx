@@ -168,7 +168,7 @@ function SendForm({ quote, items, onSent }: { quote: QuoteCard; items: QuoteItem
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow={`Presupuestos · ${folioLabel(quote.folio)}`}
         title="Enviar presupuesto"
@@ -178,7 +178,7 @@ function SendForm({ quote, items, onSent }: { quote: QuoteCard; items: QuoteItem
           </Link>
         }
       />
-      <div className="flex max-w-2xl flex-col gap-5">
+      <div className="flex flex-col gap-5">
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
         <Card className="flex items-center justify-between gap-3">
@@ -236,6 +236,6 @@ function SendForm({ quote, items, onSent }: { quote: QuoteCard; items: QuoteItem
           )}
         </div>
       </div>
-    </>
+    </div>
   )
 }

@@ -136,7 +136,7 @@ export function RegisterPaymentPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Cobros"
         title="Registrar pago"
@@ -147,7 +147,7 @@ export function RegisterPaymentPage() {
           </Link>
         }
       />
-      <form onSubmit={(e) => void submit(e)} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-5">
         <Card as="section" aria-label="Paciente" className="flex flex-col gap-3">
           {patient ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -243,6 +243,6 @@ export function RegisterPaymentPage() {
           </Link>
         </div>
       </form>
-    </>
+    </div>
   )
 }

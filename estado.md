@@ -17,6 +17,9 @@
 - **Qué entra en M8-B2:** tareas con hora en la agenda y «Confirmar cita» automática (proceso diario con `pg_cron` que crea la tarea para recepción por cada cita de mañana sin confirmar y la cierra al confirmarla).
 - **Pendiente menor de M8-A:** la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
 
+## Ajuste de diseño (rama `feature/diseno-ancho`, desde `main`)
+- **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. **Siguiente:** pruebas de Diego → «Sí, integra y sube» → «Sí, publica». La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
+
 ## Lo próximo, en orden
 1. **M8-B2** (tareas con hora en la agenda y «Confirmar cita»).
 2. **E4** procesos de punta a punta (F1–F4) → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).

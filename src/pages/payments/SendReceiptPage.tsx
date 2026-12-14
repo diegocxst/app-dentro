@@ -142,7 +142,7 @@ function ReceiptForm({ r }: { r: Receipt }) {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow={`Cobros · ${folio}`}
         title="Enviar comprobante"
@@ -152,7 +152,7 @@ function ReceiptForm({ r }: { r: Receipt }) {
           </Link>
         }
       />
-      <div className="flex max-w-2xl flex-col gap-5">
+      <div className="flex flex-col gap-5">
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
         <Card className="flex flex-col gap-3">
@@ -195,6 +195,6 @@ function ReceiptForm({ r }: { r: Receipt }) {
           )}
         </div>
       </div>
-    </>
+    </div>
   )
 }

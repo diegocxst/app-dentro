@@ -312,7 +312,7 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
       )}
 
       {newPatientName !== null && (
-        <section aria-labelledby="alta-paciente" className="flex flex-col gap-4">
+        <section aria-labelledby="alta-paciente" className="mx-auto flex w-full max-w-3xl flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="alta-paciente" className="m-0 text-subtitle">
               Paciente nuevo

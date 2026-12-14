@@ -57,9 +57,9 @@ export function NewDoctorPage() {
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Tu equipo" title="Nuevo doctor" actions={<Link to="/doctores" className="text-ui font-semibold text-violet">Volver</Link>} />
-      <Card as="section" className="max-w-2xl">
+      <Card as="section">
         <form
           aria-label="Nuevo doctor"
           noValidate
@@ -95,6 +95,6 @@ export function NewDoctorPage() {
         </Button>
         </form>
       </Card>
-    </>
+    </div>
   )
 }

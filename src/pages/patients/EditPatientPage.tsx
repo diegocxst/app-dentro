@@ -86,9 +86,9 @@ function EditForm({ patient }: { patient: Patient }) {
   })
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Pacientes" title={`Editar a ${patient.full_name}`} actions={<Link to={`/pacientes/${patient.id}`} className="text-ui font-semibold text-violet">Cancelar</Link>} />
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-6">
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         {error && <Alert tone="error">{error}</Alert>}
         <Card>
           <PatientFields register={register} errors={errors} doctors={doctors} canPickDoctor={canPickDoctor} />
@@ -99,6 +99,6 @@ function EditForm({ patient }: { patient: Patient }) {
           </Button>
         </div>
       </form>
-    </>
+    </div>
   )
 }

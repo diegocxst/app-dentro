@@ -195,7 +195,7 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
   }
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Seguimientos"
         title={task ? 'Tarea' : 'Nueva tarea'}
@@ -205,7 +205,7 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
           </Link>
         }
       />
-      <form noValidate onSubmit={(e) => void submit(e)} className="flex max-w-2xl flex-col gap-5">
+      <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
         {error && <Alert tone="error">{error}</Alert>}
         {task && task.status !== 'pendiente' && (
           <Alert tone="info">{task.status === 'hecha' ? 'Esta tarea ya está hecha.' : `Esta tarea está anulada${task.status_note ? `: ${task.status_note}` : '.'}`}</Alert>
@@ -324,6 +324,6 @@ function TaskForm({ task, link, team }: { task: Task | null; link: LinkInfo; tea
           </div>
         )}
       </form>
-    </>
+    </div>
   )
 }
