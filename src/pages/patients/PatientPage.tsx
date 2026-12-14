@@ -25,6 +25,7 @@ import { recordLabel } from '@/lib/clinicalHistory'
 import { usePatientAppointments } from '@/hooks/usePatientAppointments'
 import { AppointmentsTab, NextAppointment } from './PatientAppointments'
 import { AccountSummary, PatientPayments } from './PatientPayments'
+import { PatientActivity } from './PatientActivity'
 import { PatientQuotes } from './PatientQuotes'
 import { PatientQuotesCard, PatientTasksCard } from './PatientSummaryLists'
 import { PrivacyCard } from './PrivacyCard'
@@ -199,6 +200,7 @@ export function PatientPage() {
           <Summary record={record} onNotes={() => setTab('notas')} money={money} next={<NextAppointment items={appts.items} />}>
             <PatientTasksCard patientId={p.id} canCreate={active?.tenant.status === 'active' && !p.archived_at} />
             {money && <PatientQuotesCard patientId={p.id} onAll={() => setTab('presupuestos')} />}
+            <PatientActivity patientId={p.id} />
             <PrivacyCard patientId={p.id} patientName={p.full_name} role={active?.role} tenantActive={active?.tenant.status === 'active'} />
           </Summary>
         )}

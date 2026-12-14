@@ -1925,6 +1925,54 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       error: null,
     })
   }
+  // E4-A · Actividad (0046): mismas reglas de lectura y el mismo límite de 1 a 200.
+  if (fn === 'patient_activity') {
+    const limit = args.p_limit === undefined ? 15 : Number(args.p_limit)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) return err('22023')
+    const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
+    const me = pt && fakeDb.memberships.find((m) => m.tenant_id === pt.tenant_id && m.user_id === current?.user.id && m.status === 'active')
+    if (!pt || !me) return err('P0002')
+    const role = String(me.role)
+    const mgmt = MGMT.includes(role)
+    if (!mgmt && pt.primary_doctor_id !== me.id) return err('P0002')
+    const money = role !== 'doctor_intern'
+    const tenant = fakeDb.tenants.find((t) => t.id === pt.tenant_id)
+    const byUser = (u: unknown) => {
+      const m = fakeDb.memberships.find((x) => x.tenant_id === pt.tenant_id && x.user_id === u)
+      return m ? labelOf(m.id) : null
+    }
+    const ev: Row[] = [{ kind: 'patient_created', at: pt.created_at, ref: pt.id, source: pt.source, by: byUser(pt.created_by) }]
+    if (mgmt) for (const l of fakeDb.leads.filter((x) => x.converted_patient_id === pt.id)) ev.push({ kind: 'lead_created', at: l.created_at, ref: l.id, source: l.source })
+    for (const a of fakeDb.appointments.filter((x) => x.patient_id === pt.id && (mgmt || x.doctor_id === me.id))) {
+      const base = { ref: a.id, appointment_kind: a.kind, starts_at: a.starts_at, treatment: fakeDb.treatments.find((t) => t.id === a.treatment_id)?.name ?? null, doctor: labelOf(a.doctor_id) }
+      ev.push({ kind: 'appointment_created', at: a.created_at ?? a.starts_at, ...base })
+      if (['llego', 'no_asistio'].includes(String(a.status)) && String(a.starts_at) <= new Date().toISOString()) ev.push({ kind: `appointment_${a.status}`, at: a.starts_at, ...base })
+      if (a.status === 'cancelada') ev.push({ kind: 'appointment_cancelada', at: a.updated_at ?? a.starts_at, ...base })
+    }
+    if (money) {
+      for (const q of fakeDb.quotes.filter((x) => x.patient_id === pt.id)) {
+        const base = { ref: q.id, folio: q.folio, title: q.title, total: q.total }
+        ev.push({ kind: 'quote_created', at: q.created_at, ...base })
+        if (q.sent_at) ev.push({ kind: 'quote_sent', at: q.sent_at, ...base })
+        if (['aceptado', 'en_tratamiento', 'terminado', 'perdido'].includes(String(q.status)) && q.status_changed_at) ev.push({ kind: `quote_${q.status}`, at: q.status_changed_at, ...base })
+      }
+      for (const pay of fakeDb.payments.filter((x) => x.patient_id === pt.id)) {
+        const base = { ref: pay.id, folio: pay.folio, amount: pay.amount, method: pay.method }
+        ev.push({ kind: 'payment', at: pay.paid_at, ...base, by: byUser(pay.registered_by) })
+        if (pay.voided_at) ev.push({ kind: 'payment_voided', at: pay.voided_at, ...base, by: byUser(pay.voided_by) })
+      }
+    }
+    for (const d of fakeDb.patient_documents.filter((x) => x.patient_id === pt.id)) ev.push({ kind: 'document', at: d.created_at, ref: d.id, document_kind: d.kind, name: d.name, by: byUser(d.uploaded_by) })
+    for (const n of fakeDb.patient_notes.filter((x) => x.patient_id === pt.id)) ev.push({ kind: 'note', at: n.created_at, ref: n.id, by: n.author_name ?? null })
+    if (canSeeNotes(role, tenant as NotesAccess | undefined)) {
+      for (const n of fakeDb.evolution_notes.filter((x) => x.patient_id === pt.id && x.status === 'signed')) ev.push({ kind: 'evolution_signed', at: n.signed_at, ref: n.id, by: titledName(n.author_member, (n.signer_name as string | null) ?? null) })
+    }
+    for (const t of fakeDb.tasks.filter((x) => x.patient_id === pt.id && x.status === 'hecha' && x.done_at && taskVisible(x))) ev.push({ kind: 'task_done', at: t.done_at, ref: t.id, title: t.title, by: byUser(t.done_by) })
+    const sorted = ev
+      .filter((e) => e.at)
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(a.kind).localeCompare(String(b.kind)) || String(a.ref).localeCompare(String(b.ref)))
+    return Promise.resolve({ data: { items: structuredClone(sorted.slice(0, limit)), has_more: sorted.length > limit }, error: null })
+  }
   if (fn === 'open_patient') {
     const pt = fakeDb.patients.find((x) => x.id === args.p_patient)
     if (!pt) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })

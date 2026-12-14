@@ -1,5 +1,6 @@
 import type { ConsentMethod, PatientSource, Tables } from '@/lib/db'
 import { likePattern, PATIENTS_PAGE_SIZE } from '@/lib/patients'
+import type { ActivityPage } from '@/lib/activity'
 import type { ConsentSignature } from '@/lib/signatures'
 import { supabase } from '@/lib/supabase'
 
@@ -110,4 +111,11 @@ export async function addPatientNote(id: string, body: string): Promise<void> {
 export async function setPatientArchived(id: string, archived: boolean): Promise<void> {
   const { error } = await supabase.rpc('set_patient_archived', { p_patient: id, p_archived: archived })
   if (error) throw error
+}
+
+/** E4-A · Actividad del paciente, lo más reciente primero (de 1 a 200 movimientos). */
+export async function patientActivity(id: string, limit: number): Promise<ActivityPage> {
+  const { data, error } = await supabase.rpc('patient_activity', { p_patient: id, p_limit: limit })
+  if (error) throw error
+  return data as unknown as ActivityPage
 }

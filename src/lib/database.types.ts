@@ -3518,6 +3518,8 @@ export type Database = {
       }
       open_patient: { Args: { p_patient: string }; Returns: Json }
       patient_account: { Args: { p_patient: string }; Returns: Json }
+      // ⚠️ PROVISIONAL (0046 sin aplicar): regenerar con supabase gen types al aplicarla.
+      patient_activity: { Args: { p_patient: string; p_limit?: number }; Returns: Json }
       patient_alerts: { Args: { p_patient: string }; Returns: Json }
       pay_commissions: {
         Args: {
