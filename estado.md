@@ -8,14 +8,15 @@
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B2 · Recorrido F1–F4** (publicada).
 - **En línea** (`app.dentro.mx`): publicado **`9b32f70`** (E4-B1 · Pendientes de M8).
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0047 aplicadas** (0046 y 0047 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 47 migraciones aplicadas (0048 escrita, sin aplicar), 606 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0048 aplicadas** (0046–0048 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 48 migraciones aplicadas, 606 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — E5 · M9 Tablero del dueño (rama `feature/e5-tablero`)
 - Decisiones de Diego registradas (2026-12-15, `docs/decisiones.md`): como `Main.dc.html` dentro de «Tu negocio, por dentro»; periodo Semana/Mes/Año; recepción sin montos; una RPC de solo lectura. Valores por omisión de Claude en la misma fecha (sin seguimiento, comparación al mismo día, etc.).
-- **Hecho (2026-12-15, sin aplicar):** migración **0048** `owner_dashboard` + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `9863dc6`. Interfaz: `src/lib/dashboard.ts`, `src/data/dashboard.ts`, `src/components/home/OwnerDashboard.tsx` en Inicio (gerencia y recepción, con y sin guía), «Saldos por cobrar» abre Cobros › Saldos (`?vista=saldos`), fake con las mismas reglas, 10 pruebas nuevas. Tipos **⚠️ PROVISIONALES**.
-- **Verificación:** tsc, eslint, **606 pruebas ×3**, base TODO OK, build OK. Revisión visual pendiente: en `localhost` el tablero necesita 0048 aplicada (mismo Supabase que app.dentro.mx; solo agrega una función, no cambia lo publicado).
-- **Siguiente:** con «Sí, apruébalo y aplica» → paso 8 del ciclo (push de 0048, suite remota, tipos, advisors, revisión visual y pruebas guiadas de Diego).
+- **Hecho (2026-12-15, sin aplicar):** migración **0048** `owner_dashboard` + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `9863dc6`. Interfaz: `src/lib/dashboard.ts`, `src/data/dashboard.ts`, `src/components/home/OwnerDashboard.tsx` en Inicio (gerencia y recepción, con y sin guía), «Saldos por cobrar» abre Cobros › Saldos (`?vista=saldos`), fake con las mismas reglas, 10 pruebas nuevas. Tipos regenerados.
+- **Verificación:** tsc, eslint, **606 pruebas ×3**, base TODO OK, build OK.
+- **Aplicada (2026-12-15, «Sí, apruébalo y aplica»):** 0048 en `dentro-dentistas-app`; suite en el proyecto real OK; tipos regenerados (0001–0048, sin provisionales); advisors sin novedades (el aviso esperado de RPC `security definer` y el de contraseñas filtradas). Revisión visual en `localhost` con los datos de Dientitos: escritorio y móvil, Semana/Mes/Año, consola sin errores nuevos. No cambia lo publicado (la versión en línea no llama a la función).
+- **Siguiente:** pruebas guiadas de Diego; con su resultado, «Sí, integra y sube».
 
 ## E4-B2 · recorrido F1–F4 (publicada 2026-12-15)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
