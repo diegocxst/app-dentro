@@ -5,7 +5,7 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
-- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** en la rama `feature/e4-actividad`, **0046 aplicada**; cerrada y publicada (`ec8b2d2`). **Sigue: E4-B** recorrido F1–F4. Después: **E4-B** recorrido F1–F4.
+- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** en la rama `feature/e4-actividad`, **0046 aplicada**; cerrada y publicada (`ec8b2d2`). **Sigue: E4-B1 · pendientes de M8** (rama `feature/e4-pendientes`, decisiones registradas el 2026-12-14). Después: **E4-B2** recorrido F1–F4.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-A · Actividad del paciente** (publicada).
 - **En línea** (`app.dentro.mx`): publicado **`ec8b2d2`** (E4-A · Actividad del paciente).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0046 aplicadas** (0046 solo agrega funciones de lectura; la versión en línea no la usa aún). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
@@ -20,7 +20,7 @@
 - **Dato ficticio de la revisión:** tarea «Prueba ficticia en la agenda» (14 dic, 19:30, hecha) en la cuenta de Diego.
 
 ## Lo próximo, en orden
-1. **E4-A** aplicar y probar → **E4-B** recorrido F1–F4 → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
+1. **E4-B1** pendientes de M8 → **E4-B2** recorrido F1–F4 → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 2. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
