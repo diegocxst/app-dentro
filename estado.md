@@ -5,13 +5,13 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
-- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **En curso: E4-B2 · recorrido F1–F4** (rama `feature/e4-recorrido`, sin migraciones).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B1 · Pendientes de M8** (publicada).
+- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada y subida (sin migraciones); **falta publicar**.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B2 · Recorrido F1–F4** (sin publicar).
 - **En línea** (`app.dentro.mx`): publicado **`9b32f70`** (E4-B1 · Pendientes de M8).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0047 aplicadas** (0046 y 0047 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 47 migraciones aplicadas, 596 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## EN CURSO — E4-B2 · recorrido F1–F4 (rama `feature/e4-recorrido`)
+## E4-B2 · recorrido F1–F4 (integrada y subida 2026-12-15; falta publicar)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
 - **Recorrido hecho como dueño (2026-12-14, `localhost`, fichas ficticias):** F1 lead → contactado → valoración (17 dic, 11:00) → paciente EXP-0008; F2 presupuesto P-0012 ($950) → WhatsApp (sin descargar PDF) → tarea a 3 días → aceptado (la tarea se cerró sola) → abono R-0012 ($300); F3 citas de hoy 18:00 (No asistió) y 19:00 (Llegó) → cobro R-0013 ($200); F4 Seguimientos y Comisiones (1–15 dic). Escritorio y móvil, consola sin errores.
 - **Corregido (con pruebas que fallan sin la corrección):** (1) **fechas en UTC:** la vista previa, «Presentado el …» y los PDF de presupuesto, comprobante e historia clínica ponían el día siguiente después de las 18:00 (nuevo `src/lib/dates.ts`); (2) **«Mi día»:** las citas de hoy que ya terminaron sin marcar «Llegó»/«No asistió» se mostraban como si no existieran → nueva lista «Falta marcar si llegó»; (3) **«Volver»/«Cancelar»** al agendar desde un lead o un paciente regresan a su ficha, y en «Registrar pago» respetan `?volver=`; (4) el resumen de la ficha sin presupuestos ofrece **«Nuevo presupuesto»**. Sin migraciones.
@@ -19,11 +19,11 @@
 - **Pruebas guiadas de Diego de esos pedidos: todo bien (2026-12-15).**
 - **Orden de Inicio (Diego, 2026-12-15), hecho con pruebas:** guía → Mi día → Avisos (3 y «Ver más») → «Tu negocio, por dentro» con las letras del logo (`src/brand/BrandWord.tsx`, claro y oscuro) → «¿Tienes dudas?». 596 pruebas ×3, base TODO OK, build OK. Falta que Diego lo pruebe.
 - **Anotado para que decida Diego:** (a) «Presupuestos sin seguimiento» y las cifras de «Tu negocio, por dentro» en Inicio (dicen «Aparece cuando registres tu primer pago» aunque ya hay pagos) → **E5**; (b) un lead con valoración ya agendada sigue ofreciendo «Agendar valoración»; (c) el mensaje de WhatsApp del lead no usa lo que le interesa; (d) «Nueva cita» desde la ficha no preselecciona al doctor tratante; (e) «No asistió» no ofrece reagendar ni crear tarea; (f) en Comisiones dice «Producción de Propietario» (usa el título de la clínica); (g) en el equipo hay un usuario de Recepción «Sin nombre».
-- **Falta:** que Diego pruebe el nuevo orden de Inicio; luego archivar las fichas «Recorrido» e integrar con su aprobación.
+- **Diego aprobó e integró (2026-12-15, «Sí, integra y sube»).** Ficha «Lead Recorrido Ficticio» (EXP-0008) **archivada**; sus citas siguen en la agenda (varias son de las pruebas de Diego). **Falta publicar** (con «Sí, publica»).
 - **Datos ficticios del recorrido (cuenta de Diego):** lead/paciente «Lead Recorrido Ficticio» (EXP-0008, tel. 55 0000 0001), citas 17 dic 11:00, 14 dic 18:00 (No asistió) y 19:00 (Llegó), 15 dic 16:00 y 17:30 con Luis Cast, P-0012 aceptado, pagos R-0012 y R-0013.
 
 ## Lo próximo, en orden
-1. **E4-B2** recorrido F1–F4 → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
+1. **Publicar E4-B2** → **E5** M9 tablero con datos reales → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 2. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
@@ -48,6 +48,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-15: E4-B2 · **Recorrido F1–F4** (fechas en el día local, «Falta marcar si llegó», «Volver» al origen, «Nuevo presupuesto» en la ficha, buscador `/buscar`, Inicio reordenado con vínculos y tarjetas de citas, aviso de fecha pasada, «dentro» con las letras del logo) integrada en `main` y subida. 596 pruebas, base TODO OK. Sin migraciones. **Falta publicar.**
 - 2026-12-14: E4-B1 · **Pendientes de M8** (0047: «Confirmar cita» que no regresa; franja «Eventos» en «Por unidad», tareas en Mes, enlace de evento a su sucursal, «Tarea hoy»/«Tarea vencida» en el Kanban) integrada en `main` y subida. 576 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: E4-A · **Actividad del paciente** (0046) integrada en `main` y subida. 570 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: E3 · M8-B2 · **Tareas con hora en la agenda y «Confirmar cita»** (0045) integrada en `main` y subida. 561 pruebas, base TODO OK. Publicada el 2026-12-14.
