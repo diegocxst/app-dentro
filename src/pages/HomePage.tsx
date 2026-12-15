@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
@@ -11,13 +12,13 @@ import { MyDay } from '@/components/agenda/MyDay'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { DoctorSummary } from '@/components/home/DoctorSummary'
-import { canSeeGuide, isTreating } from '@/lib/access'
+import { canSeeGuide, canSeeSection, isTreating } from '@/lib/access'
 
 // «Citas de hoy» ya lo muestra «Mi día» (M3-B), con datos reales.
 const EMPTY_KPIS = [
-  { label: 'Cobrado este mes', hint: 'Aparece cuando registres tu primer pago.' },
-  { label: 'Presupuestos por cerrar', hint: 'Crea un presupuesto y lo verás aquí.' },
-  { label: 'Leads nuevos', hint: 'Conecta Meta o comparte tu perfil público.' },
+  { label: 'Cobrado este mes', hint: 'Aparece cuando registres tu primer pago.', to: '/cobros', section: 'cobros' },
+  { label: 'Presupuestos por cerrar', hint: 'Crea un presupuesto y lo verás aquí.', to: '/presupuestos', section: 'presupuestos' },
+  { label: 'Leads nuevos', hint: 'Conecta Meta o comparte tu perfil público.', to: '/leads', section: 'leads' },
 ] as const
 
 /**
@@ -100,9 +101,12 @@ export function HomePage() {
         <section className="flex flex-col gap-3">
           <h2 className="m-0 text-subtitle">Tu negocio, por dentro</h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-            {EMPTY_KPIS.map((k) => (
-              <div key={k.label} className="flex flex-col gap-2 rounded-lg border border-dashed border-border-strong bg-surface-raised p-5">
-                <span className="text-ui text-ink-muted">{k.label}</span>
+            {EMPTY_KPIS.filter((k) => canSeeSection(active?.role, k.section)).map((k) => (
+              // Cada tarjeta lleva a su sección (E4-B2).
+              <div key={k.label} className="relative flex flex-col gap-2 rounded-lg border border-dashed border-border-strong bg-surface-raised p-5 hover:border-violet">
+                <Link to={k.to} className="text-ui text-ink-muted no-underline after:absolute after:inset-0">
+                  {k.label}
+                </Link>
                 <span aria-label="Sin datos" className="font-display text-title text-border-strong">
                   —
                 </span>

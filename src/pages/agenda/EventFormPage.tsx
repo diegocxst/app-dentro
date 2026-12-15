@@ -11,7 +11,7 @@ import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { createEvent, eventConflicts, getEvent, updateEvent, type CalendarEvent, type EventConflict, type EventInput } from '@/data/events'
 import { useDoctors } from '@/hooks/useDoctors'
-import { addDays, dayLabel, DEFAULT_TZ, todayIn, zonedParts } from '@/lib/agenda'
+import { addDays, dayLabel, DEFAULT_TZ, pastWarning, todayIn, zonedParts } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import {
   EVENT_KINDS,
@@ -109,6 +109,9 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
   const initialWho = existing ? (existing.for_team ? TEAM : existing.member_id === active?.id ? '' : (existing.member_id ?? '')) : (params.get('doctor') ?? '')
   const [whoValue, setWho] = useState(canPickOthers ? initialWho : '')
   const [scope, setScope] = useState<EventScope>('one')
+  // Fecha u hora en el pasado (E4-B2): solo avisa. Al editar, solo si se cambió.
+  const untouched = Boolean(existing && form.date === (days?.first ?? '') && (form.allDay || form.from === (start?.time ?? '')))
+  const pastNote = untouched ? null : pastWarning(form.date, form.allDay ? null : form.from, tz)
   const [conflicts, setConflicts] = useState<EventConflict[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -246,6 +249,11 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
                 />
               )}
             </>
+          )}
+          {pastNote && (
+            <p role="status" className="m-0 text-caption font-semibold text-warning sm:col-span-2">
+              {pastNote}
+            </p>
           )}
           {form.allDay && <p className="m-0 text-caption text-ink-muted sm:col-span-2">Aparta todo el horario de esos días. Aun así se pueden poner eventos con hora.</p>}
         </Card>

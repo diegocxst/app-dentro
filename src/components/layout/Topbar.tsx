@@ -1,4 +1,5 @@
 import { useId, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { Icon } from '@/components/ui/Icon'
 import { useClinic } from '@/lib/clinic-context'
@@ -9,7 +10,15 @@ import { NewMenu } from './NewMenu'
 
 function SearchField({ className }: { className?: string }) {
   const id = useId()
-  const onSubmit = (e: FormEvent) => e.preventDefault() // La búsqueda se conecta en E3.
+  const navigate = useNavigate()
+  const location = useLocation()
+  const current = location.pathname === '/buscar' ? (new URLSearchParams(location.search).get('q') ?? '') : ''
+  // E4-B2: al dar Enter abre los resultados (pacientes, leads y presupuestos).
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
+    if (q) void navigate(`/buscar?${new URLSearchParams({ q }).toString()}`)
+  }
   return (
     <form role="search" onSubmit={onSubmit} className={className} data-tour="buscar">
       <label
@@ -20,6 +29,10 @@ function SearchField({ className }: { className?: string }) {
         <span className="sr-only">Buscar</span>
         <input
           id={id}
+          key={current}
+          name="q"
+          defaultValue={current}
+          enterKeyHint="search"
           type="search"
           placeholder="Busca pacientes, leads o presupuestos"
           className="min-w-0 grow border-0 bg-transparent text-ui text-ink outline-none placeholder:text-ink-muted"

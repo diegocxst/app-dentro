@@ -22,6 +22,7 @@ import {
   OUT_OF_DOCTOR_HOURS,
   OUT_OF_HOURS,
   startOptions,
+  pastWarning,
   todayIn,
   toMinutes,
   fromMinutes,
@@ -228,6 +229,9 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   }
 
   const whatsapp = active?.tenant.whatsapp_e164
+  // Fecha u hora en el pasado (E4-B2): solo avisa. Al editar, solo si se cambió.
+  const untouched = Boolean(startLocal && startLocal.date === date && startLocal.time === time)
+  const pastNote = untouched ? null : pastWarning(date, time, tz)
   // Desde la ficha de un lead o de un paciente, «Volver» y «Cancelar» regresan ahí (E4-B2).
   const fromParam = existing ? null : params.get('lead') ? `/leads/${params.get('lead')}` : params.get('paciente') ? `/pacientes/${params.get('paciente')}` : null
   const backTo = fromParam ?? '/agenda'
@@ -318,6 +322,11 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
             onChange={(e) => setTime(e.target.value)}
             hint={ranges.length ? `Horario del día: ${ranges.map(([a, b]) => `${a}–${b}`).join(', ')}` : undefined}
           />
+          {pastNote && (
+            <p role="status" className="m-0 text-caption font-semibold text-warning sm:col-span-2">
+              {pastNote}
+            </p>
+          )}
           {ranges.length === 0 && (
             <p className="m-0 text-caption text-warning sm:col-span-2">
               La sucursal no abre ese día. No se agendan citas fuera del horario: escribe a la clínica o al doctor para revisar este caso.

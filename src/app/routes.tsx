@@ -3,6 +3,7 @@ import { Navigate, Outlet, type RouteObject } from 'react-router'
 import { ConsentGate } from '@/auth/ConsentGate'
 import { GuestOnly, RequireAuth } from '@/auth/guards'
 import { RouteErrorElement } from '@/components/feedback/RouteErrorElement'
+import { SearchPage } from '@/pages/search/SearchPage'
 import { AppLayout } from '@/layouts/AppLayout'
 import { AcceptInvitePage } from '@/pages/auth/AcceptInvitePage'
 import { AuthCallbackPage } from '@/pages/auth/AuthCallbackPage'
@@ -133,6 +134,7 @@ export const routes: RouteObject[] = [
           { path: 'doctores/:id', element: <DoctorPage /> },
           { path: 'cobros/nuevo', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><RegisterPaymentPage /></Allow> },
           { path: 'cobros/:id/comprobante', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><SendReceiptPage /></Allow> },
+          { path: 'buscar', element: <SearchPage /> },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:id', element: <PatientPage /> },

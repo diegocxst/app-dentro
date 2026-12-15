@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { pastWarning } from '@/lib/agenda'
+import { parseSearch } from '@/lib/search'
 import { BRANCH_ID, fakeDb, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -68,5 +70,82 @@ describe('E4-B2 · ficha del paciente', () => {
     const card = (await screen.findByRole('heading', { name: 'Presupuestos' })).closest('div')!.parentElement!
     const link = await within(card).findByRole('link', { name: 'Nuevo presupuesto' })
     expect(link).toHaveAttribute('href', '/presupuestos/nuevo?paciente=p-1')
+  })
+})
+
+describe('E4-B2 · buscador de la barra superior', () => {
+  it('entiende folios, expedientes y nombres', () => {
+    expect(parseSearch('P-0012')).toMatchObject({ folio: 12, record: null })
+    expect(parseSearch(' p12 ')).toMatchObject({ folio: 12 })
+    expect(parseSearch('EXP-0008')).toMatchObject({ record: 8, folio: null })
+    expect(parseSearch('Laura  Méndez')).toMatchObject({ text: 'Laura Méndez', folio: null, record: null })
+    expect(parseSearch('Pedro').folio).toBeNull()
+  })
+
+  it('con Enter abre los resultados; P-0012 encuentra el presupuesto', async () => {
+    seedPatient()
+    fakeDb.quotes.push({ id: 'q-12', tenant_id: TENANT_ID, folio: 12, patient_id: 'p-1', doctor_id: ME, title: 'Limpieza', status: 'aceptado', total: 950, down_payment: 0, installments: 0,
+      valid_until: null, notes: null, lost_reason: null, sent_at: null, last_followup_at: null, status_changed_at: '2026-12-14T12:00:00Z', created_by: null, created_at: '2026-12-14T12:00:00Z', updated_at: '2026-12-14T12:00:00Z' })
+    fakeDb.quotes.push({ id: 'q-3', tenant_id: TENANT_ID, folio: 3, patient_id: 'p-1', doctor_id: ME, title: 'Resina', status: 'borrador', total: 450, down_payment: 0, installments: 0,
+      valid_until: null, notes: null, lost_reason: null, sent_at: null, last_followup_at: null, status_changed_at: '2026-12-14T12:00:00Z', created_by: null, created_at: '2026-12-14T12:00:00Z', updated_at: '2026-12-14T12:00:00Z' })
+    const user = userEvent.setup()
+    const { router } = await renderApp('/pacientes')
+    const box = (await screen.findAllByRole('searchbox', { name: 'Buscar' }))[0]!
+    await user.type(box, 'P-0012{Enter}')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/buscar'))
+    const group = await screen.findByRole('region', { name: 'Presupuestos' })
+    const links = within(group).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveTextContent('P-0012 · Laura Méndez Prueba')
+    expect(links[0]).toHaveAttribute('href', '/presupuestos/q-12')
+    expect(screen.queryByRole('region', { name: 'Pacientes' })).not.toBeInTheDocument()
+  })
+
+  it('por nombre encuentra al paciente y su lead; EXP lleva al expediente', async () => {
+    seedPatient()
+    seedLead()
+    await renderApp('/buscar?q=Andr%C3%A9s')
+    const leads = await screen.findByRole('region', { name: 'Leads' })
+    expect(within(leads).getByRole('link', { name: /Andrés Lara Prueba/ })).toHaveAttribute('href', '/leads/lead-1')
+  })
+
+  it('sin resultados lo dice', async () => {
+    seedPatient()
+    await renderApp('/buscar?q=Zzz')
+    expect(await screen.findByText(/No encontramos nada con «Zzz»/)).toBeInTheDocument()
+  })
+})
+
+describe('E4-B2 · aviso de fecha pasada', () => {
+  afterEach(() => vi.useRealTimers())
+  const TZ = 'America/Mexico_City'
+  const now = new Date('2030-01-07T19:00:00Z') // lunes 7, 13:00 en CDMX
+
+  it('avisa si el día ya pasó o si la hora de hoy ya pasó; mañana no', () => {
+    expect(pastWarning('2030-01-06', '10:00', TZ, now)).toMatch(/ya pasó/)
+    expect(pastWarning('2030-01-07', '12:45', TZ, now)).toMatch(/hora de hoy ya pasó/)
+    expect(pastWarning('2030-01-07', '13:15', TZ, now)).toBeNull()
+    expect(pastWarning('2030-01-07', null, TZ, now)).toBeNull()
+    expect(pastWarning('2030-01-08', '09:00', TZ, now)).toBeNull()
+  })
+
+  it('al agendar una cita en una fecha pasada aparece el aviso', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    seedPatient()
+    const user = userEvent.setup()
+    await renderApp('/agenda/nueva?paciente=p-1&fecha=2030-01-08', { branch: BRANCH })
+    expect(await screen.findByText('Laura Méndez Prueba')).toBeInTheDocument()
+    expect(screen.queryByText(/ya pasó/)).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Fecha'))
+    await user.type(screen.getByLabelText('Fecha'), '2030-01-06')
+    expect(await screen.findByText('La fecha que estás poniendo ya pasó. Revísala por si te equivocaste.')).toBeInTheDocument()
+  })
+
+  it('al crear un evento en una fecha pasada aparece el aviso', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+    await renderApp('/agenda/evento/nuevo?fecha=2030-01-06', { branch: BRANCH })
+    expect(await screen.findByText('La fecha que estás poniendo ya pasó. Revísala por si te equivocaste.')).toBeInTheDocument()
   })
 })

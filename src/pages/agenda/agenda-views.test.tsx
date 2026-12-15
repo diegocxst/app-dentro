@@ -162,8 +162,8 @@ describe('M3-B · Mi día', () => {
     const done = Object.fromEntries(GUIDE_TASKS.map((t) => [t.id, true]))
     await renderApp('/', { branch: BRANCH, tenant: fakeTenant({ onboarding_state: { tasks: done } }) })
     const day = await screen.findByRole('region', { name: 'Mi día' })
-    await waitFor(() => expect(within(day).getByText('Citas hoy', { selector: 'dt' }).nextElementSibling).toHaveTextContent('2'))
-    expect(within(day).getByText('Sin confirmar', { selector: 'dt' }).nextElementSibling).toHaveTextContent('1')
+    await waitFor(() => expect(within(day).getByRole('link', { name: 'Citas hoy' }).closest('dt')!.nextElementSibling).toHaveTextContent('2'))
+    expect(within(day).getByRole('link', { name: 'Sin confirmar' }).closest('dt')!.nextElementSibling).toHaveTextContent('1')
     const list = within(day).getByRole('list', { name: 'Siguientes citas' })
     expect(within(list).getAllByRole('link').map((l) => l.textContent)).toEqual([
       expect.stringContaining('10:00'),
@@ -188,6 +188,24 @@ describe('M3-B · Mi día', () => {
     expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('10:00'), expect.stringContaining('11:30')])
     expect(links[0]).toHaveTextContent('¿Llegó?')
     expect(links[0]).toHaveAttribute('href', '/agenda?fecha=2030-01-07&cita=c1')
+  })
+
+  it('E4-B2: tarjetas con las 4 citas más cercanas y contadores con vínculo a la agenda de hoy', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2030-01-07T15:00:00Z')) // 9:00 en CDMX
+    seed()
+    ;['16', '17', '18', '19', '20', '21'].forEach((h, i) => cita(`c${i}`, 'p-1', 'ch-1', `2030-01-07T${h}:00:00Z`, `2030-01-07T${h}:30:00Z`))
+    const done = Object.fromEntries(GUIDE_TASKS.map((t) => [t.id, true]))
+    await renderApp('/', { branch: BRANCH, tenant: fakeTenant({ onboarding_state: { tasks: done } }) })
+    const day = await screen.findByRole('region', { name: 'Mi día' })
+    const list = await within(day).findByRole('list', { name: 'Siguientes citas' })
+    const cards = within(list).getAllByRole('link')
+    expect(cards).toHaveLength(4)
+    expect(cards[0]).toHaveTextContent('10:00–10:30')
+    expect(cards[0]).toHaveTextContent('Laura Méndez Prueba')
+    expect(within(day).getByRole('link', { name: 'Ver las 6 en la agenda' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
+    expect(within(day).getByRole('link', { name: 'Citas hoy' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
+    expect(within(day).getByRole('link', { name: 'Sin confirmar' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
   })
 
   it('sin citas lo dice y lleva a la agenda', async () => {

@@ -82,6 +82,18 @@ export function zonedToUtc(date: string, time: string, tz: string): string {
 
 export const todayIn = (tz: string, now: Date = new Date()) => zonedParts(now, tz).date
 
+/**
+ * Aviso al agendar en el pasado (E4-B2): no lo impide (a veces se registra algo que ya pasó),
+ * pero avisa por si fue un error. `time` vacío o nulo: solo se revisa el día.
+ */
+export function pastWarning(date: string, time: string | null, tz: string, now: Date = new Date()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null
+  const here = zonedParts(now, tz)
+  if (date < here.date) return 'La fecha que estás poniendo ya pasó. Revísala por si te equivocaste.'
+  if (date === here.date && time && time < here.time) return 'Esa hora de hoy ya pasó. Revísala por si te equivocaste.'
+  return null
+}
+
 export function addDays(date: string, n: number): string {
   const [y, mo, d] = date.split('-').map(Number) as [number, number, number]
   const t = new Date(Date.UTC(y, mo - 1, d + n))
