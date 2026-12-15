@@ -251,6 +251,8 @@ select pg_temp.assert_true(pg_temp.n_ct(pg_temp.v('x3')) = 1 and (select status 
 -- Clínica suspendida: el proceso no crea nada.
 update public.tenants set status = 'suspended' where id = pg_temp.v('b');
 delete from public.tasks where appointment_id = pg_temp.v('xb');
+-- Desde la 0047 la cita recuerda el día ya creado: se olvida para probar solo la suspensión.
+delete from private.confirm_task_days where appointment_id = pg_temp.v('xb');
 select private.run_confirm_tasks(pg_temp.eve(2, '08:00'));
 select pg_temp.assert_true(pg_temp.n_ct(pg_temp.v('xb')) = 0, 'una clínica suspendida no recibe tareas automáticas');
 update public.tenants set status = 'active' where id = pg_temp.v('b');
