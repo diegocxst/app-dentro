@@ -5,9 +5,9 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
-- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). **En curso: E4-B1 · pendientes de M8** (0047 aplicada, probada por Diego, **integrada en `main` y subida; sin publicar**). Después: **E4-B2** recorrido F1–F4.
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B1 · Pendientes de M8** (sin publicar).
-- **En línea** (`app.dentro.mx`): publicado **`ec8b2d2`** (E4-A · Actividad del paciente).
+- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). **En curso: E4-B1 · pendientes de M8** (0047 aplicada, probada por Diego, **integrada, subida y publicada** (`9b32f70`)). Después: **E4-B2** recorrido F1–F4.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B1 · Pendientes de M8** (publicada).
+- **En línea** (`app.dentro.mx`): publicado **`9b32f70`** (E4-B1 · Pendientes de M8).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0047 aplicadas** (0046 y 0047 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 47 migraciones aplicadas, 576 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
@@ -16,7 +16,7 @@
 - **Hecho (base):** migración **0047** `confirm_task_memory`: la cita recuerda (`private.confirm_task_days`) para qué día ya se creó su «Confirmar cita»; anulada o eliminada no regresa ese día. Rollback, suite de 6 actores y 3 mutaciones detectadas. Sin cambios en `public` (no hay tipos que regenerar).
 - **Hecho (interfaz):** franja «Eventos» en «Por unidad»; tareas con hora contadas en la vista Mes; `?evento=` de otra sucursal cambia a esa sucursal (enlace de la notificación); etiquetas «Tarea hoy» (ámbar) y «Tarea vencida» (roja) en el Kanban de presupuestos. 576 pruebas, base TODO OK, build OK.
 - **Aplicada (2026-12-14):** 0047 en Supabase; suites `confirm_task_memory` y `agenda_tasks` OK en el proyecto real; tipos sin cambios (encabezado 0001–0047); advisors sin avisos nuevos. Revisión visual en `localhost`: «Por unidad» con la franja (escritorio y móvil), Mes con tareas, Kanban sin errores; se creó y se quitó un «Evento ficticio de prueba» (15 dic, 13:00) en la cuenta de Diego; consola sin errores.
-- **Pruebas guiadas de Diego: todo bien (2026-12-14).** Integrada y subida el 2026-12-14. Falta publicar («Sí, publica»).
+- **Pruebas guiadas de Diego: todo bien (2026-12-14).** Integrada, subida y **publicada** el 2026-12-14 (`9b32f70`).
 - **Pendientes menores de M8 (A, B1 y B2):** todos cubiertos por E4-B1.
 - **Dato ficticio de la revisión:** tarea «Prueba ficticia en la agenda» (14 dic, 19:30, hecha) en la cuenta de Diego.
 
@@ -41,12 +41,12 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-14: **publicado `9b32f70`** (E4-B1: pendientes de M8; 0047 ya aplicada). Paquete `publicaciones/dentro-9b32f70.zip`; Claude subió los 6 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` 200, `.htaccess` 403, y la app carga `index-CTmAX4U4.js` con sesión en «Por unidad».
 - 2026-12-14: **publicado `ec8b2d2`** (E4-A: Actividad del paciente; 0046 ya aplicada). Paquete `publicaciones/dentro-ec8b2d2.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` 200, `.htaccess` 403, y la app carga `index-C-hDMAtY.js` con la tarjeta «Actividad» en la ficha.
-- 2026-12-14: **publicado `90dce4d`** (M8-B2: tareas con hora en la agenda y «Confirmar cita»; 0045 ya aplicada). Paquete `publicaciones/dentro-90dce4d.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` 200, `.htaccess` 403, y la app carga `index-n9Pr9A_0.js` con sesión y la franja «Mis tareas».
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
-- 2026-12-14: E4-B1 · **Pendientes de M8** (0047: «Confirmar cita» que no regresa; franja «Eventos» en «Por unidad», tareas en Mes, enlace de evento a su sucursal, «Tarea hoy»/«Tarea vencida» en el Kanban) integrada en `main` y subida. 576 pruebas, base TODO OK. **Sin publicar.**
+- 2026-12-14: E4-B1 · **Pendientes de M8** (0047: «Confirmar cita» que no regresa; franja «Eventos» en «Por unidad», tareas en Mes, enlace de evento a su sucursal, «Tarea hoy»/«Tarea vencida» en el Kanban) integrada en `main` y subida. 576 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: E4-A · **Actividad del paciente** (0046) integrada en `main` y subida. 570 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: E3 · M8-B2 · **Tareas con hora en la agenda y «Confirmar cita»** (0045) integrada en `main` y subida. 561 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: **Ajuste de diseño** (contenido a todo el ancho en escritorio, formularios centrados) integrado en `main` y subido. 554 pruebas.
