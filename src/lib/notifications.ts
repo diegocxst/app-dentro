@@ -38,8 +38,8 @@ export type NotificationItem = {
 export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
 
 export const NOTIFICATIONS_PER_PAGE = 25
-/** En Inicio se muestran hasta 5. */
-export const HOME_NOTICES = 5
+/** En Inicio se muestran hasta 3; el resto, con «Ver más» (E4-B2). */
+export const HOME_NOTICES = 3
 
 export const KIND_LABEL: Record<NotificationKind, string> = {
   task_assigned: 'Te asignaron una tarea',

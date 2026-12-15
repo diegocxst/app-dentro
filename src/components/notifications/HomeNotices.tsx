@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import { NotificationList } from '@/components/notifications/NotificationList'
+import { buttonClasses } from '@/components/ui/button-styles'
 import { useRecentNotifications } from '@/hooks/useNotifications'
 import { HOME_NOTICES } from '@/lib/notifications'
 
 /**
- * Tarjeta «Avisos» de Inicio (M8-A): tus notificaciones recientes, las mismas de la campana.
+ * Tarjeta «Avisos» de Inicio (M8-A): tus 3 notificaciones más recientes y «Ver más» (E4-B2).
  * Aquí entrarán también los anuncios de la plataforma (M15).
  */
 export function HomeNotices() {
@@ -16,9 +17,6 @@ export function HomeNotices() {
           Avisos
           {data && data.unread > 0 && <span className="ml-2 align-middle text-caption font-semibold text-violet">{data.unread === 1 ? '1 sin abrir' : `${data.unread} sin abrir`}</span>}
         </h2>
-        <Link to="/notificaciones" className="text-caption font-semibold text-violet">
-          Ver todas
-        </Link>
       </div>
       {!data ? (
         <p className="m-0 text-ui text-ink-muted">Cargando avisos…</p>
@@ -27,6 +25,9 @@ export function HomeNotices() {
       ) : (
         <NotificationList items={data.items} onOpen={open} compact />
       )}
+      <Link to="/notificaciones" className={buttonClasses('secondary', 'sm', 'self-start')}>
+        Ver más
+      </Link>
     </section>
   )
 }

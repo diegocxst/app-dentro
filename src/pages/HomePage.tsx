@@ -9,6 +9,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from './PageHeader'
 import { sectionById } from '@/app/navigation'
 import { MyDay } from '@/components/agenda/MyDay'
+import { BrandWord } from '@/brand/BrandWord'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { DoctorSummary } from '@/components/home/DoctorSummary'
@@ -38,8 +39,8 @@ export function HomePage() {
       <>
         <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
-          <HomeNotices />
           <MyDay />
+          <HomeNotices />
           <DoctorSummary />
         </div>
       </>
@@ -52,8 +53,8 @@ export function HomePage() {
       <>
         <PageHeader title={section.label} />
         <div className="flex flex-col gap-8">
-          <HomeNotices />
           <MyDay />
+          <HomeNotices />
           <EmptyState icon={section.icon} title={section.empty.title} description={section.empty.description} />
         </div>
       </>
@@ -72,34 +73,16 @@ export function HomePage() {
     <>
       {tourOpen && <TourDialog onClose={closeTour} />}
       <PageHeader eyebrow="Tu primer día en dentro" title={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`} />
+      {/* Orden de Inicio (Diego, 2026-12-15): guía, Mi día, avisos, tu negocio y dudas. */}
       <div className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="min-w-0 flex-[2_1_520px]">
-            <GuideCard />
-          </div>
-          <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-5">
-            <section className="flex flex-col gap-1 rounded-lg border border-border bg-surface-raised p-5">
-              <h2 className="m-0 mb-1.5 font-sans text-[15px] font-semibold">¿Tienes dudas?</h2>
-              <button
-                type="button"
-                onClick={() => setTourOpen(true)}
-                className="flex min-h-11 items-center gap-2.5 text-left text-ui text-ink hover:text-violet"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="text-violet">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 8v4l3 2" />
-                </svg>
-                Repetir el recorrido
-              </button>
-            </section>
-          </aside>
-        </div>
-
-        <HomeNotices />
+        <GuideCard />
         <MyDay />
+        <HomeNotices />
 
         <section className="flex flex-col gap-3">
-          <h2 className="m-0 text-subtitle">Tu negocio, por dentro</h2>
+          <h2 className="m-0 text-subtitle">
+            Tu negocio, por <BrandWord />
+          </h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
             {EMPTY_KPIS.filter((k) => canSeeSection(active?.role, k.section)).map((k) => (
               // Cada tarjeta lleva a su sección (E4-B2).
@@ -114,6 +97,21 @@ export function HomePage() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="flex flex-col gap-1 rounded-lg border border-border bg-surface-raised p-5">
+          <h2 className="m-0 mb-1.5 font-sans text-[15px] font-semibold">¿Tienes dudas?</h2>
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            className="flex min-h-11 items-center gap-2.5 self-start text-left text-ui text-ink hover:text-violet"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="text-violet">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4l3 2" />
+            </svg>
+            Repetir el recorrido
+          </button>
         </section>
       </div>
     </>

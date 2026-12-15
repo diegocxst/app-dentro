@@ -26,7 +26,7 @@ describe('Inicio de primer uso (E2-A)', () => {
     // La primera tarea pendiente lleva el botón principal.
     expect(within(guide).getByRole('link', { name: 'Agregar unidades dentales' })).toHaveAttribute('href', '/bienvenida/sucursales')
     expect(within(guide).getByRole('link', { name: 'Invitar' })).toHaveAttribute('href', '/bienvenida/equipo')
-    expect(screen.getByText('Tu negocio, por dentro')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tu negocio, por dentro' })).toBeInTheDocument()
     expect(screen.getAllByLabelText('Sin datos')).toHaveLength(3) // «Citas de hoy» va en «Mi día»
   })
 

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pastWarning } from '@/lib/agenda'
+import { HOME_NOTICES } from '@/lib/notifications'
 import { parseSearch } from '@/lib/search'
 import { BRANCH_ID, fakeDb, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
@@ -147,5 +148,22 @@ describe('E4-B2 · aviso de fecha pasada', () => {
     vi.setSystemTime(now)
     await renderApp('/agenda/evento/nuevo?fecha=2030-01-06', { branch: BRANCH })
     expect(await screen.findByText('La fecha que estás poniendo ya pasó. Revísala por si te equivocaste.')).toBeInTheDocument()
+  })
+})
+
+describe('E4-B2 · orden del Inicio (Diego, 2026-12-15)', () => {
+  it('guía, Mi día, avisos (3 y «Ver más»), tu negocio por dentro y al final las dudas', async () => {
+    await renderApp('/')
+    await screen.findByRole('heading', { name: 'Tu negocio, por dentro' })
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.replace(/\d+ sin abrir/, '').trim())
+    const order = ['Guía de inicio', 'Mi día', 'Avisos', 'Tu negocio, por dentro', '¿Tienes dudas?'].map((t) => titles.findIndex((x) => x?.startsWith(t.replace(' dentro', ''))))
+    expect(order.every((i) => i >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    const notices = screen.getByRole('region', { name: /Avisos/ })
+    expect(within(notices).getByRole('link', { name: 'Ver más' })).toHaveAttribute('href', '/notificaciones')
+  })
+
+  it('en Avisos de Inicio caben 3', () => {
+    expect(HOME_NOTICES).toBe(3)
   })
 })
