@@ -16,7 +16,7 @@ describe('Inicio de primer uso (E2-A)', () => {
     expect(ids).toEqual(GUIDE_TASKS.map((t) => t.id))
   })
 
-  it('muestra la guía con la identidad ya hecha y los indicadores vacíos', async () => {
+  it('muestra la guía con la identidad ya hecha y el tablero en cero', async () => {
     await renderApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: /Terminemos de armar tu clínica/ })).toBeInTheDocument()
     const guide = screen.getByRole('region', { name: 'Guía de inicio' })
@@ -26,8 +26,9 @@ describe('Inicio de primer uso (E2-A)', () => {
     // La primera tarea pendiente lleva el botón principal.
     expect(within(guide).getByRole('link', { name: 'Agregar unidades dentales' })).toHaveAttribute('href', '/bienvenida/sucursales')
     expect(within(guide).getByRole('link', { name: 'Invitar' })).toHaveAttribute('href', '/bienvenida/equipo')
-    expect(screen.getByRole('heading', { name: 'Tu negocio, por dentro' })).toBeInTheDocument()
-    expect(screen.getAllByLabelText('Sin datos')).toHaveLength(3) // «Citas de hoy» va en «Mi día»
+    // E5: el tablero con datos reales (sin datos todavía, en cero).
+    const board = screen.getByRole('region', { name: 'Tu negocio, por dentro' })
+    expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()
   })
 
   it('marca una tarea, guarda por RPC y actualiza el contador del menú', async () => {

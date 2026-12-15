@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { vi } from 'vitest'
-import { addDays, DEFAULT_TZ, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
+import { addDays, addMonths, DEFAULT_TZ, todayIn, weekStart, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
@@ -1926,6 +1926,58 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
         validated_at: cur?.validated_at ?? null, validated_by: label(cur?.validated_member), can_validate: canValidate, alerts,
         history: [...versions].reverse().slice(0, 200).map((v) => ({ version: v.version, created_at: v.created_at, captured_by: label(v.captured_member),
           validated_by: label(v.validated_member), validated_at: v.validated_at ?? null })) }),
+      error: null,
+    })
+  }
+  // E5 · Tablero del dueño (0048): mismos roles, periodos y reglas que la base.
+  if (fn === 'owner_dashboard') {
+    const me = fakeDb.memberships.find((m) => m.tenant_id === args.p_tenant && m.user_id === current?.user.id && m.status === 'active')
+    const role = String(me?.role ?? '')
+    if (!['owner', 'admin', 'reception'].includes(role)) return err('42501')
+    const period = args.p_period === undefined ? 'month' : args.p_period
+    if (period !== 'week' && period !== 'month' && period !== 'year') return err('22023')
+    const money = role !== 'reception'
+    const tenant = args.p_tenant
+    const day = (iso: unknown) => zonedParts(new Date(String(iso)), DEFAULT_TZ).date
+    const today = todayIn(DEFAULT_TZ)
+    const from = period === 'week' ? weekStart(today) : period === 'month' ? `${today.slice(0, 8)}01` : `${today.slice(0, 4)}-01-01`
+    const back = (d: string) => (period === 'week' ? addDays(d, -7) : addMonths(d, period === 'month' ? -1 : -12))
+    const [prevFrom, prevTo] = [back(from), back(today)]
+    const within = (iso: unknown, a: string, b: string) => iso != null && day(iso) >= a && day(iso) <= b
+    const now = Date.now()
+    const quotes = fakeDb.quotes.filter((q) => q.tenant_id === tenant)
+    const sum = (rows: Row[], k = 'total') => rows.reduce((t, r) => t + Number(r[k]), 0)
+    const pays = fakeDb.payments.filter((x) => x.tenant_id === tenant && !x.voided_at)
+    const fu = quotes
+      .filter((q) => ['presentado', 'en_duda'].includes(String(q.status)))
+      .map((q) => ({ q, ref: new Date(String(q.last_followup_at ?? q.sent_at ?? q.status_changed_at ?? q.created_at)).getTime() }))
+      .filter(({ q, ref }) => ref <= now - 3 * 86_400_000 && !fakeDb.tasks.some((t) => t.quote_id === q.id && t.status === 'pendiente' && String(t.due_date) >= today))
+      .map(({ q, ref }) => {
+        const pt = fakeDb.patients.find((x) => x.id === q.patient_id)
+        return { quote_id: q.id, folio: q.folio, title: q.title, patient_id: q.patient_id, patient: pt?.full_name, doctor: labelOf(q.doctor_id), days: Math.floor((now - ref) / 86_400_000), total: Number(q.total) }
+      })
+      .sort((a, b) => b.total - a.total || b.days - a.days || Number(a.folio) - Number(b.folio))
+    const fq = quotes.filter((q) => q.status !== 'borrador' && within(q.sent_at ?? q.created_at, from, today))
+    const ap = fakeDb.appointments.filter((a) => a.tenant_id === tenant && a.status !== 'cancelada' && new Date(String(a.starts_at)).getTime() <= now && within(a.starts_at, from, today))
+    const owed = quotes.filter((q) => ['aceptado', 'en_tratamiento', 'terminado'].includes(String(q.status))).map((q) => ({ p: q.patient_id, b: Number(q.total) - quotePaid(q.id) })).filter((x) => x.b > 0)
+    const docs = new Map<unknown, number>()
+    for (const a of liveAllocations().filter((x) => x.tenant_id === tenant && within(x.applied_at, from, today))) docs.set(a.doctor_id ?? null, (docs.get(a.doctor_id ?? null) ?? 0) + Number(a.amount))
+    const st = (r: Row[], ...ss: string[]) => r.filter((q) => ss.includes(String(q.status)))
+    return Promise.resolve({
+      data: structuredClone({
+        period, from, to: today, prev_from: prevFrom, prev_to: prevTo, sees_money: money,
+        collected: money ? { amount: sum(pays.filter((x) => within(x.paid_at, from, today)), 'amount'), prev_amount: sum(pays.filter((x) => within(x.paid_at, prevFrom, prevTo)), 'amount') } : null,
+        open: money ? { count: st(quotes, 'presentado', 'en_duda').length, amount: sum(st(quotes, 'presentado', 'en_duda')) } : null,
+        no_shows: { count: ap.filter((a) => a.status === 'no_asistio').length, of: ap.length },
+        receivable: money ? { amount: owed.reduce((t, x) => t + x.b, 0), patients: new Set(owed.map((x) => x.p)).size } : null,
+        funnel: money
+          ? { presented: fq.length, presented_amount: sum(fq), in_doubt: st(fq, 'en_duda').length, in_doubt_amount: sum(st(fq, 'en_duda')),
+              accepted: st(fq, 'aceptado', 'en_tratamiento', 'terminado').length, accepted_amount: sum(st(fq, 'aceptado', 'en_tratamiento', 'terminado')),
+              in_treatment: st(fq, 'en_tratamiento').length, in_treatment_amount: sum(st(fq, 'en_tratamiento')) }
+          : null,
+        followup: { count: fu.length, amount: money ? fu.reduce((t, x) => t + x.total, 0) : null, items: fu.slice(0, 5).map((x) => ({ ...x, total: money ? x.total : null })) },
+        doctors: money ? [...docs].map(([id, amount]) => ({ doctor_id: id, name: id ? labelOf(id) : null, amount })).sort((a, b) => b.amount - a.amount).slice(0, 10) : null,
+      }),
       error: null,
     })
   }

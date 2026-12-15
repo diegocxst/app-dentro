@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { PaymentList } from '@/components/payments/PaymentList'
 import { Alert } from '@/components/ui/Alert'
@@ -26,7 +26,9 @@ export function CobrosPage() {
   const { active, branches, activeBranchId } = useWorkspace()
   const tz = branches.find((b) => b.id === activeBranchId)?.timezone ?? DEFAULT_TZ
   const flash = useFlashNotice()
-  const [tab, setTab] = useState<Tab>('pagos')
+  const [params] = useSearchParams()
+  // «Saldos por cobrar» del tablero (E5) abre directo en Saldos.
+  const [tab, setTab] = useState<Tab>(() => (params.get('vista') === 'saldos' ? 'saldos' : 'pagos'))
   const [page, setPage] = useState(0)
   const [payments, setPayments] = useState<{ rows: PaymentRow[]; total: number } | null>(null)
   const [receivables, setReceivables] = useState<Receivable[] | null>(null)

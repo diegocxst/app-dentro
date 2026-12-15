@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
@@ -9,22 +8,14 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from './PageHeader'
 import { sectionById } from '@/app/navigation'
 import { MyDay } from '@/components/agenda/MyDay'
-import { BrandWord } from '@/brand/BrandWord'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { OwnerDashboard } from '@/components/home/OwnerDashboard'
 import { DoctorSummary } from '@/components/home/DoctorSummary'
-import { canSeeGuide, canSeeSection, isTreating } from '@/lib/access'
-
-// «Citas de hoy» ya lo muestra «Mi día» (M3-B), con datos reales.
-const EMPTY_KPIS = [
-  { label: 'Cobrado este mes', hint: 'Aparece cuando registres tu primer pago.', to: '/cobros', section: 'cobros' },
-  { label: 'Presupuestos por cerrar', hint: 'Crea un presupuesto y lo verás aquí.', to: '/presupuestos', section: 'presupuestos' },
-  { label: 'Leads nuevos', hint: 'Conecta Meta o comparte tu perfil público.', to: '/leads', section: 'leads' },
-] as const
+import { canSeeGuide, isTreating } from '@/lib/access'
 
 /**
  * Inicio (P06). Mientras la guía no esté completa: primer uso (mockup Main-Bienvenida)
- * con la guía, el recorrido y «Tu negocio, por dentro» sin datos. Después: el tablero (E5).
+ * con la guía y el recorrido. Gerencia y recepción ven «Tu negocio, por dentro» (E5 · M9).
  */
 export function HomePage() {
   const { user } = useAuth()
@@ -48,14 +39,13 @@ export function HomePage() {
   }
   // Recepción tampoco ve la guía.
   if (done >= GUIDE_TOTAL || !canSeeGuide(active?.role)) {
-    const section = sectionById('inicio')
     return (
       <>
-        <PageHeader title={section.label} />
+        <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
           <MyDay />
           <HomeNotices />
-          <EmptyState icon={section.icon} title={section.empty.title} description={section.empty.description} />
+          <OwnerDashboard />
         </div>
       </>
     )
@@ -79,25 +69,7 @@ export function HomePage() {
         <MyDay />
         <HomeNotices />
 
-        <section className="flex flex-col gap-3">
-          <h2 className="m-0 text-subtitle">
-            Tu negocio, por <BrandWord />
-          </h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-            {EMPTY_KPIS.filter((k) => canSeeSection(active?.role, k.section)).map((k) => (
-              // Cada tarjeta lleva a su sección (E4-B2).
-              <div key={k.label} className="relative flex flex-col gap-2 rounded-lg border border-dashed border-border-strong bg-surface-raised p-5 hover:border-violet">
-                <Link to={k.to} className="text-ui text-ink-muted no-underline after:absolute after:inset-0">
-                  {k.label}
-                </Link>
-                <span aria-label="Sin datos" className="font-display text-title text-border-strong">
-                  —
-                </span>
-                <span className="text-caption text-ink-muted">{k.hint}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <OwnerDashboard />
 
         <section className="flex flex-col gap-1 rounded-lg border border-border bg-surface-raised p-5">
           <h2 className="m-0 mb-1.5 font-sans text-[15px] font-semibold">¿Tienes dudas?</h2>
