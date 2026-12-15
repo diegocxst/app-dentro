@@ -11,6 +11,10 @@
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0047 aplicadas** (0046 y 0047 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 47 migraciones aplicadas, 596 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
+## EN CURSO — E5 · M9 Tablero del dueño (rama `feature/e5-tablero`)
+- Decisiones de Diego registradas (2026-12-15, `docs/decisiones.md`): como `Main.dc.html` dentro de «Tu negocio, por dentro»; periodo Semana/Mes/Año; recepción sin montos; una RPC de solo lectura.
+- **Siguiente:** paso 4 del ciclo (migración + rollback + suite de 6 actores + 3 mutaciones), luego tipos provisionales, interfaz y verificación.
+
 ## E4-B2 · recorrido F1–F4 (publicada 2026-12-15)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
 - **Recorrido hecho como dueño (2026-12-14, `localhost`, fichas ficticias):** F1 lead → contactado → valoración (17 dic, 11:00) → paciente EXP-0008; F2 presupuesto P-0012 ($950) → WhatsApp (sin descargar PDF) → tarea a 3 días → aceptado (la tarea se cerró sola) → abono R-0012 ($300); F3 citas de hoy 18:00 (No asistió) y 19:00 (Llegó) → cobro R-0013 ($200); F4 Seguimientos y Comisiones (1–15 dic). Escritorio y móvil, consola sin errores.
