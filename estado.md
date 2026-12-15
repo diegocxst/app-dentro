@@ -5,17 +5,18 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
-- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). **En curso: E4-B1 · pendientes de M8** (rama `feature/e4-pendientes`, 0047 sin aplicar). Después: **E4-B2** recorrido F1–F4.
+- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). **En curso: E4-B1 · pendientes de M8** (rama `feature/e4-pendientes`, 0047 aplicada; esperando las pruebas de Diego). Después: **E4-B2** recorrido F1–F4.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-A · Actividad del paciente** (publicada).
 - **En línea** (`app.dentro.mx`): publicado **`ec8b2d2`** (E4-A · Actividad del paciente).
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0046 aplicadas** (0046 solo agrega funciones de lectura; la versión en línea no la usa aún). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 46 migraciones aplicadas (0047 en la rama), 576 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0047 aplicadas** (0046 y 0047 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 47 migraciones aplicadas, 576 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## EN CURSO — E4-B1 · pendientes de M8 (rama `feature/e4-pendientes`)
 - Decisiones de E4-B en `docs/decisiones.md` (2026-12-14): B1 pendientes de M8, B2 recorrido F1–F4.
 - **Hecho (base):** migración **0047** `confirm_task_memory`: la cita recuerda (`private.confirm_task_days`) para qué día ya se creó su «Confirmar cita»; anulada o eliminada no regresa ese día. Rollback, suite de 6 actores y 3 mutaciones detectadas. Sin cambios en `public` (no hay tipos que regenerar).
 - **Hecho (interfaz):** franja «Eventos» en «Por unidad»; tareas con hora contadas en la vista Mes; `?evento=` de otra sucursal cambia a esa sucursal (enlace de la notificación); etiquetas «Tarea hoy» (ámbar) y «Tarea vencida» (roja) en el Kanban de presupuestos. 576 pruebas, base TODO OK, build OK.
-- **Falta:** aplicar 0047 («Sí, apruébalo y aplica»), revisión visual y pruebas guiadas de Diego.
+- **Aplicada (2026-12-14):** 0047 en Supabase; suites `confirm_task_memory` y `agenda_tasks` OK en el proyecto real; tipos sin cambios (encabezado 0001–0047); advisors sin avisos nuevos. Revisión visual en `localhost`: «Por unidad» con la franja (escritorio y móvil), Mes con tareas, Kanban sin errores; se creó y se quitó un «Evento ficticio de prueba» (15 dic, 13:00) en la cuenta de Diego; consola sin errores.
+- **Falta:** pruebas guiadas de Diego → «Sí, integra y sube».
 - **Pendientes menores de M8 (A, B1 y B2):** todos cubiertos por E4-B1.
 - **Dato ficticio de la revisión:** tarea «Prueba ficticia en la agenda» (14 dic, 19:30, hecha) en la cuenta de Diego.
 

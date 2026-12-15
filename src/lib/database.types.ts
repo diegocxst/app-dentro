@@ -1,5 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0046 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0047 · 2026-12-14. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
