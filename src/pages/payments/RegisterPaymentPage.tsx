@@ -135,6 +135,9 @@ export function RegisterPaymentPage() {
     }
   }
 
+  // Si llegaste desde un presupuesto o una ficha, «Volver» y «Cancelar» regresan ahí (E4-B2).
+  const backParam = params.get('volver')
+  const backTo = backParam?.startsWith('/') && !backParam.startsWith('//') ? backParam : '/cobros'
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
@@ -142,7 +145,7 @@ export function RegisterPaymentPage() {
         title="Registrar pago"
         description="El pago se hace en la clínica (efectivo, transferencia o terminal). dentro solo lo registra."
         actions={
-          <Link to="/cobros" className="text-ui font-semibold text-violet">
+          <Link to={backTo} className="text-ui font-semibold text-violet">
             Volver
           </Link>
         }
@@ -238,7 +241,7 @@ export function RegisterPaymentPage() {
           <Button type="submit" loading={busy}>
             Registrar pago
           </Button>
-          <Link to="/cobros" className={buttonClasses('ghost')}>
+          <Link to={backTo} className={buttonClasses('ghost')}>
             Cancelar
           </Link>
         </div>

@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- piezas de PDF (no son UI de la app; no usan recarga en caliente) */
 // Piezas comunes de los PDF de la clínica (presupuesto y comprobante). Se cargan solo al usarlas.
 import { Font, Image, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { calendarDate } from '@/lib/dates'
 import { money as appMoney } from '@/lib/quotes'
 
 export type ClinicPdf = { name: string; address: string; phone: string; brandColor: string; logoPng: string | null }
@@ -33,7 +34,7 @@ export const money = (n: number) => appMoney(n).replace('−', '-')
 
 const dateFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 /** Fecha sin hora («18 de noviembre de 2026») a partir de AAAA-MM-DD o de un ISO. */
-export const day = (v: string) => dateFmt.format(new Date(`${v.slice(0, 10)}T12:00:00`))
+export const day = (v: string) => dateFmt.format(calendarDate(v))
 
 const initialsOf = (name: string) =>
   name

@@ -92,7 +92,7 @@ export function PatientTasksCard({ patientId, canCreate }: { patientId: string; 
 }
 
 /** Resumen del paciente: sus presupuestos más recientes (M8-A). */
-export function PatientQuotesCard({ patientId, onAll }: { patientId: string; onAll: () => void }) {
+export function PatientQuotesCard({ patientId, onAll, canCreate }: { patientId: string; onAll: () => void; canCreate: boolean }) {
   const [rows, setRows] = useState<Quote[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -114,10 +114,17 @@ export function PatientQuotesCard({ patientId, onAll }: { patientId: string; onA
           Presupuestos
           {rows && rows.length > 0 && <span className="ml-2 text-label text-ink-muted"><span className="sr-only">: </span>{rows.length}</span>}
         </h2>
-        {rows && rows.length > 0 && (
+        {rows && rows.length > 0 ? (
           <button type="button" onClick={onAll} className="min-h-11 text-ui font-semibold text-violet">
             Ver todos
           </button>
+        ) : (
+          rows &&
+          canCreate && (
+            <Link to={`/presupuestos/nuevo?paciente=${patientId}`} className="flex min-h-11 items-center text-ui font-semibold text-violet">
+              Nuevo presupuesto
+            </Link>
+          )
         )}
       </div>
       {failed ? (

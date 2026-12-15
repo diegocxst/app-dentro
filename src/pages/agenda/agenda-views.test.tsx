@@ -172,6 +172,24 @@ describe('M3-B · Mi día', () => {
     expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href', '/agenda?fecha=2030-01-07&cita=c1')
   })
 
+  it('E4-B2: las citas que ya pasaron sin marcar llegada siguen a la vista', async () => {
+    // Lunes 7 ene 2030, 13:00 en CDMX.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2030-01-07T19:00:00Z'))
+    seed()
+    cita('c1', 'p-1', 'ch-1', '2030-01-07T16:00:00Z', '2030-01-07T17:00:00Z') // 10:00, sin marcar
+    cita('c2', 'p-2', 'ch-2', '2030-01-07T17:00:00Z', '2030-01-07T17:30:00Z', 'llego') // 11:00, ya marcada
+    cita('c3', 'p-2', 'ch-1', '2030-01-07T17:30:00Z', '2030-01-07T18:00:00Z', 'confirmada') // 11:30, sin marcar
+    const done = Object.fromEntries(GUIDE_TASKS.map((t) => [t.id, true]))
+    await renderApp('/', { branch: BRANCH, tenant: fakeTenant({ onboarding_state: { tasks: done } }) })
+    const day = await screen.findByRole('region', { name: 'Mi día' })
+    const list = await within(day).findByRole('list', { name: 'Falta marcar si llegó' })
+    const links = within(list).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('10:00'), expect.stringContaining('11:30')])
+    expect(links[0]).toHaveTextContent('¿Llegó?')
+    expect(links[0]).toHaveAttribute('href', '/agenda?fecha=2030-01-07&cita=c1')
+  })
+
   it('sin citas lo dice y lleva a la agenda', async () => {
     seed()
     await renderApp('/', { branch: BRANCH })

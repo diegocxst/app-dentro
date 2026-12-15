@@ -639,3 +639,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 
 ## Publicación anterior movida de estado.md
 - 2026-12-14: **publicado `90dce4d`** (M8-B2: tareas con hora en la agenda y «Confirmar cita»; 0045 ya aplicada). Paquete `publicaciones/dentro-90dce4d.zip`; Claude subió los 7 archivos nuevos de `assets` y luego `index.html` (reemplazo) desde el Administrador de archivos de hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/pacientes` 200, `.htaccess` 403, y la app carga `index-n9Pr9A_0.js` con sesión y la franja «Mis tareas».
+
+## E4-B1 — Pendientes de M8 (CERRADA y publicada 2026-12-14, `9b32f70`; migración 0047)
+- Decisiones de E4-B en `docs/decisiones.md` (2026-12-14): B1 pendientes de M8, B2 recorrido F1–F4.
+- **Hecho:** migración **0047** `confirm_task_memory` (la cita recuerda para qué día ya se creó su «Confirmar cita»; anulada o eliminada no regresa ese día), rollback, suite de 6 actores y 3 mutaciones detectadas; franja «Eventos» en «Por unidad», tareas con hora en la vista Mes, `?evento=` de otra sucursal cambia a esa sucursal, etiquetas «Tarea hoy»/«Tarea vencida» en el Kanban. 576 pruebas, base TODO OK.
+- **Aplicada (2026-12-14):** 0047 en Supabase, suites `confirm_task_memory` y `agenda_tasks` OK en remoto, tipos sin cambios, advisors sin avisos nuevos, revisión visual en `localhost`. **Pruebas guiadas de Diego: todo bien.** Integrada, subida y **publicada** el 2026-12-14 (`9b32f70`).
+- Dato ficticio de la revisión: tarea «Prueba ficticia en la agenda» (14 dic, 19:30, hecha) en la cuenta de Diego.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { Link } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Badge } from '@/components/ui/Badge'
@@ -10,7 +10,8 @@ import { useWorkspace } from '@/workspace/workspace-context'
 
 /**
  * «Mi día» (maqueta Movil-MiDia): citas de hoy de la sucursal activa (un doctor ve solo
- * las suyas), cuántas faltan por confirmar, las siguientes y tus «Tareas de hoy» (M8-A).
+ * las suyas), cuántas faltan por confirmar, las que ya pasaron sin marcar llegada (E4-B2),
+ * las siguientes y tus «Tareas de hoy» (M8-A).
  */
 export function MyDay() {
   const { branches, activeBranchId } = useWorkspace()
@@ -42,6 +43,32 @@ export function MyDay() {
   const active = (items ?? []).filter((a) => a.status !== 'cancelada')
   const pending = active.filter((a) => a.status === 'programada' && new Date(a.ends_at).getTime() >= now)
   const next = active.filter((a) => new Date(a.ends_at).getTime() >= now && a.status !== 'no_asistio')
+  // Ya terminaron y nadie marcó «Llegó» ni «No asistió» (E4-B2): que no se pierdan de vista.
+  const unmarked = active.filter((a) => new Date(a.ends_at).getTime() < now && (a.status === 'programada' || a.status === 'confirmada'))
+
+  const row = (a: AgendaItem, badge: { tone: NonNullable<ComponentProps<typeof Badge>['tone']>; label: string }) => {
+    const t = zonedParts(new Date(a.starts_at), tz).time
+    return (
+      <li key={a.id}>
+        <Link
+          to={`/agenda?${new URLSearchParams({ fecha: today, cita: a.id }).toString()}`}
+          className="flex items-center gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 hover:border-violet"
+        >
+          <span className="flex w-14 shrink-0 flex-col">
+            <span className="text-ui font-semibold text-ink">{t}</span>
+            <span className="truncate text-caption text-ink-muted">{a.chair_name}</span>
+          </span>
+          <span className="flex min-w-0 grow flex-col">
+            <span className="truncate text-ui font-semibold text-ink">{a.patient_name}</span>
+            <span className="truncate text-caption text-ink-muted">
+              {a.treatment_name ?? kindLabel(a.kind)} · {a.doctor_name}
+            </span>
+          </span>
+          <Badge tone={badge.tone}>{badge.label}</Badge>
+        </Link>
+      </li>
+    )
+  }
 
   return (
     <section aria-labelledby="mi-dia" className="flex flex-col gap-4">
@@ -71,6 +98,15 @@ export function MyDay() {
             </div>
           </dl>
 
+          {unmarked.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="m-0 text-ui font-semibold">Falta marcar si llegó</h3>
+              <ul aria-label="Falta marcar si llegó" className="m-0 flex list-none flex-col gap-2 p-0">
+                {unmarked.map((a) => row(a, { tone: 'warning', label: '¿Llegó?' }))}
+              </ul>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2">
             <h3 className="m-0 text-ui font-semibold">Siguientes citas</h3>
             {next.length === 0 ? (
@@ -82,31 +118,14 @@ export function MyDay() {
               </p>
             ) : (
               <ul aria-label="Siguientes citas" className="m-0 flex list-none flex-col gap-2 p-0">
-                {next.map((a) => {
-                  const t = zonedParts(new Date(a.starts_at), tz).time
-                  return (
-                    <li key={a.id}>
-                      <Link
-                        to={`/agenda?${new URLSearchParams({ fecha: today, cita: a.id }).toString()}`}
-                        className="flex items-center gap-3 rounded-lg border border-border bg-surface-raised px-4 py-3 hover:border-violet"
-                      >
-                        <span className="flex w-14 shrink-0 flex-col">
-                          <span className="text-ui font-semibold text-ink">{t}</span>
-                          <span className="truncate text-caption text-ink-muted">{a.chair_name}</span>
-                        </span>
-                        <span className="flex min-w-0 grow flex-col">
-                          <span className="truncate text-ui font-semibold text-ink">{a.patient_name}</span>
-                          <span className="truncate text-caption text-ink-muted">
-                            {a.treatment_name ?? kindLabel(a.kind)} · {a.doctor_name}
-                          </span>
-                        </span>
-                        <Badge tone={a.kind === 'valoracion' && a.status === 'programada' ? 'violet' : STATUS[a.status].badge}>
-                          {a.kind === 'valoracion' && a.status === 'programada' ? 'Valoración' : STATUS[a.status].label}
-                        </Badge>
-                      </Link>
-                    </li>
-                  )
-                })}
+                {next.map((a) =>
+                  row(
+                    a,
+                    a.kind === 'valoracion' && a.status === 'programada'
+                      ? { tone: 'violet', label: 'Valoración' }
+                      : { tone: STATUS[a.status].badge, label: STATUS[a.status].label },
+                  ),
+                )}
               </ul>
             )}
           </div>

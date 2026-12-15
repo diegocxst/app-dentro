@@ -199,7 +199,7 @@ export function PatientPage() {
         {tab === 'resumen' && (
           <Summary record={record} onNotes={() => setTab('notas')} money={money} next={<NextAppointment items={appts.items} />}>
             <PatientTasksCard patientId={p.id} canCreate={active?.tenant.status === 'active' && !p.archived_at} />
-            {money && <PatientQuotesCard patientId={p.id} onAll={() => setTab('presupuestos')} />}
+            {money && <PatientQuotesCard patientId={p.id} onAll={() => setTab('presupuestos')} canCreate={active?.tenant.status === 'active' && !p.archived_at} />}
             <PatientActivity patientId={p.id} />
             <PrivacyCard patientId={p.id} patientName={p.full_name} role={active?.role} tenantActive={active?.tenant.status === 'active'} />
           </Summary>

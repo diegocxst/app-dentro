@@ -227,6 +227,16 @@ describe('M4-A · Kanban y etapas', () => {
     expect(await screen.findByRole('button', { name: 'Reabrir' })).toBeInTheDocument()
   })
 
+  it('E4-B2: la fecha de un presupuesto es la del día en México, no la de UTC', async () => {
+    seed()
+    // 9 nov, 22:35 en CDMX = 10 nov, 04:35 UTC.
+    seedQuote({ sent_at: '2026-11-10T04:35:00Z', created_at: '2026-11-10T04:35:00Z' })
+    await renderApp('/presupuestos/q-1')
+    expect(await screen.findByText('Presentado el 9 nov 2026')).toBeInTheDocument()
+    const preview = screen.getByRole('complementary', { name: 'Así lo verá el paciente' })
+    expect(within(preview).getByText(/9 nov 2026/)).toBeInTheDocument()
+  })
+
   it('un presupuesto aceptado ya no se edita', async () => {
     seed()
     seedQuote({ status: 'aceptado' })

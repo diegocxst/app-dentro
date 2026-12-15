@@ -228,13 +228,16 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   }
 
   const whatsapp = active?.tenant.whatsapp_e164
+  // Desde la ficha de un lead o de un paciente, «Volver» y «Cancelar» regresan ahí (E4-B2).
+  const fromParam = existing ? null : params.get('lead') ? `/leads/${params.get('lead')}` : params.get('paciente') ? `/pacientes/${params.get('paciente')}` : null
+  const backTo = fromParam ?? '/agenda'
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader
         eyebrow="Agenda"
         title={existing ? 'Editar cita' : isLead ? 'Agendar valoración' : 'Nueva cita'}
         actions={
-          <Link to="/agenda" className="text-ui font-semibold text-violet">
+          <Link to={backTo} className="text-ui font-semibold text-violet">
             Volver
           </Link>
         }
@@ -373,7 +376,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
               {existing ? 'Guardar cambios' : 'Agendar cita'}
             </Button>
           )}
-          <Link to="/agenda" className={buttonClasses('ghost')}>
+          <Link to={backTo} className={buttonClasses('ghost')}>
             Cancelar
           </Link>
         </div>

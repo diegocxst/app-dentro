@@ -23,6 +23,7 @@ import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
 import { useQuotePdf } from '@/hooks/useQuotePdf'
 import { asCustom, canAddPlan, planItems, todayIso, withTreatment, type PlanGroup } from '@/lib/odontogramPlan'
+import { calendarDate } from '@/lib/dates'
 import { downloadBlob } from '@/lib/quoteShare'
 import { rpcErrorMessage } from '@/lib/errors'
 import { isManager } from '@/lib/roles'
@@ -50,7 +51,7 @@ import { isTreating } from '@/lib/access'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 const dateFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
-const day = (d: string) => dateFmt.format(new Date(`${d.slice(0, 10)}T12:00:00`))
+const day = (d: string) => dateFmt.format(calendarDate(d))
 const plusDays = (n: number) => {
   const d = new Date(Date.now() + n * 86_400_000)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
