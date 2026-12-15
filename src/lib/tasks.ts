@@ -182,3 +182,19 @@ export function quoteTaskDraft(
     note: [q.title, q.installments > 0 ? `Total ${money(q.total)}` : null, planText(q.total, q.down_payment, q.installments)].filter(Boolean).join(' · '),
   }
 }
+
+/**
+ * Etiqueta de seguimiento en el Kanban de presupuestos (E4-B1): «Tarea vencida» (roja) si
+ * alguna de sus tareas pendientes ya venció; si no, «Tarea hoy» (ámbar) si alguna es de hoy.
+ * Nada si son para después. `now` = «HH:MM» de la clínica.
+ */
+export function quoteTaskTag(
+  tasks: Pick<TaskItem, 'status' | 'due_date' | 'due_time'>[],
+  today: string,
+  now: string,
+): { text: string; tone: 'warning' | 'error' } | null {
+  const open = tasks.filter((t) => t.status === 'pendiente')
+  if (open.some((t) => isOverdue(t, today, now))) return { text: 'Tarea vencida', tone: 'error' }
+  if (open.some((t) => t.due_date === today)) return { text: 'Tarea hoy', tone: 'warning' }
+  return null
+}

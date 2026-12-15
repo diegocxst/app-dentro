@@ -181,6 +181,10 @@ function query(table: string) {
       inFilters.push([k, vs])
       return builder
     },
+    lte: (k: string, v: unknown) => {
+      preds.push((r) => r[k] !== null && r[k] !== undefined && String(r[k]) <= String(v))
+      return builder
+    },
     order: () => builder,
     limit: () => builder,
     maybeSingle: () => {

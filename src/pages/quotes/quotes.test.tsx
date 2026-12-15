@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { discountAmount, discountError, followupTag, money, monthly, planText, quoteTotal, splitDiscount, withDiscount } from '@/lib/quotes'
+import { addDays, todayIn } from '@/lib/agenda'
 import { fakeDb, fakeSupabase, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -185,6 +186,27 @@ describe('M4-A · Kanban y etapas', () => {
     expect(within(col).getAllByText('$38,000').length).toBeGreaterThan(0)
     expect(within(col).getByText(/^Sin respuesta \d+ días$/)).toBeInTheDocument()
     expect(screen.getByText('En duda, por recuperar').nextElementSibling).toHaveTextContent('$38,000')
+  })
+
+  it('E4-B1: la tarjeta avisa «Tarea hoy» o «Tarea vencida»; para después, nada', async () => {
+    seed()
+    seedQuote({ status: 'en_duda' })
+    seedQuote({ id: 'q-2', folio: 143, title: 'Limpieza', status: 'presentado', sent_at: new Date().toISOString() })
+    seedQuote({ id: 'q-3', folio: 144, title: 'Corona', status: 'presentado', sent_at: new Date().toISOString() })
+    const today = todayIn('America/Mexico_City')
+    const tk = (id: string, quote_id: string, due_date: string) =>
+      fakeDb.tasks.push({ id, tenant_id: TENANT_ID, title: 'Llamar', note: null, due_date, due_time: null, assigned_to: DOCTOR, patient_id: 'p-1', lead_id: null, quote_id,
+        status: 'pendiente', status_note: null, origin: 'manual', seen_at: null, done_at: null, done_by: null, created_by: null, appointment_id: null, appointment_day: null,
+        created_at: '2026-11-18T12:00:00Z', updated_at: '2026-11-18T12:00:00Z' })
+    tk('tk-1', 'q-1', addDays(today, -1))
+    tk('tk-2', 'q-2', today)
+    tk('tk-3', 'q-3', addDays(today, 1))
+    await renderApp('/presupuestos')
+    const enDuda = await screen.findByRole('region', { name: 'En duda' })
+    expect(await within(enDuda).findByText('Tarea vencida')).toBeInTheDocument()
+    const presentado = screen.getByRole('region', { name: 'Presentado' })
+    expect(await within(presentado).findByText('Tarea hoy')).toBeInTheDocument()
+    expect(within(presentado).getAllByText(/^Tarea /)).toHaveLength(1)
   })
 
   it('desde el detalle se acepta, se registra seguimiento y se pierde con motivo', async () => {

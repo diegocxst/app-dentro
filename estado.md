@@ -5,18 +5,18 @@
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
-- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** en la rama `feature/e4-actividad`, **0046 aplicada**; cerrada y publicada (`ec8b2d2`). **Sigue: E4-B1 · pendientes de M8** (rama `feature/e4-pendientes`, decisiones registradas el 2026-12-14). Después: **E4-B2** recorrido F1–F4.
+- **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). **En curso: E4-B1 · pendientes de M8** (rama `feature/e4-pendientes`, 0047 sin aplicar). Después: **E4-B2** recorrido F1–F4.
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-A · Actividad del paciente** (publicada).
 - **En línea** (`app.dentro.mx`): publicado **`ec8b2d2`** (E4-A · Actividad del paciente).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0046 aplicadas** (0046 solo agrega funciones de lectura; la versión en línea no la usa aún). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 46 migraciones aplicadas, 570 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 46 migraciones aplicadas (0047 en la rama), 576 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## EN CURSO — E4-A · Actividad del paciente (rama `feature/e4-actividad`)
-- Decisiones de E4 en `docs/decisiones.md` (2026-12-14): E4-A Actividad, E4-B recorrido F1–F4 con los pendientes menores de M8.
-- **Hecho:** migración **0046** `patient_activity` (solo lectura, calculada; cada fuente con su regla de lectura; el pasante no ve presupuestos ni pagos), rollback, suite de 6 actores + pasante y 3 mutaciones detectadas; tarjeta **«Actividad»** en el resumen de la ficha (15 y «Ver más», hasta 200); tipos regenerados. 570 pruebas, base TODO OK.
-- **Aplicada (2026-12-14):** 0046 en Supabase, suite en el proyecto real OK, tipos regenerados, advisors sin avisos nuevos, revisión visual en `localhost` con la ficha «Paciente Ficticio Prueba» (escritorio y móvil, «Ver más», sin errores). **Pruebas guiadas de Diego: todo bien (2026-12-14).** Integrada, subida y **publicada** el 2026-12-14 (`ec8b2d2`).
-- **Pendientes menores de M8-B1:** el enlace de la notificación abre la agenda de la sucursal activa; en la vista «Por unidad» no se pintan eventos. **De M8-B2:** en la vista Mes no se pintan tareas; una «Confirmar cita» anulada y luego eliminada se vuelve a crear en la siguiente corrida si la cita sigue para mañana.
-- **Pendiente menor de M8-A:** la etiqueta «Tarea para hoy» en el Kanban de presupuestos.
+## EN CURSO — E4-B1 · pendientes de M8 (rama `feature/e4-pendientes`)
+- Decisiones de E4-B en `docs/decisiones.md` (2026-12-14): B1 pendientes de M8, B2 recorrido F1–F4.
+- **Hecho (base):** migración **0047** `confirm_task_memory`: la cita recuerda (`private.confirm_task_days`) para qué día ya se creó su «Confirmar cita»; anulada o eliminada no regresa ese día. Rollback, suite de 6 actores y 3 mutaciones detectadas. Sin cambios en `public` (no hay tipos que regenerar).
+- **Hecho (interfaz):** franja «Eventos» en «Por unidad»; tareas con hora contadas en la vista Mes; `?evento=` de otra sucursal cambia a esa sucursal (enlace de la notificación); etiquetas «Tarea hoy» (ámbar) y «Tarea vencida» (roja) en el Kanban de presupuestos. 576 pruebas, base TODO OK, build OK.
+- **Falta:** aplicar 0047 («Sí, apruébalo y aplica»), revisión visual y pruebas guiadas de Diego.
+- **Pendientes menores de M8 (A, B1 y B2):** todos cubiertos por E4-B1.
 - **Dato ficticio de la revisión:** tarea «Prueba ficticia en la agenda» (14 dic, 19:30, hecha) en la cuenta de Diego.
 
 ## Lo próximo, en orden

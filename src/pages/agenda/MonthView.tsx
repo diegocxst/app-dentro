@@ -4,6 +4,7 @@ import type { AgendaEvent } from '@/data/events'
 import { ALL_DAY_BLOCK, coversDay, eventWho } from '@/lib/events'
 import { hoursFor, longDayLabel, zonedParts, type Hours } from '@/lib/agenda'
 import { cn } from '@/lib/cn'
+import { TASK_BLOCK, type AgendaTask } from '@/lib/tasks'
 
 const WEEKDAYS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
 
@@ -14,6 +15,8 @@ type Props = {
   items: AgendaItem[]
   /** Eventos (M8-B1): se cuentan por día. */
   events?: AgendaEvent[]
+  /** Mis tareas con hora (E4-B1): se cuentan por día. */
+  tasks?: AgendaTask[]
   doctors: { id: string; name: string; color?: string | null }[]
   hours: Hours | null
   tz: string
@@ -21,7 +24,7 @@ type Props = {
 }
 
 /** Vista Mes: cuántas citas hay cada día y un punto por doctor; al tocar un día se abre la vista Día. */
-export function MonthView({ days, month, today, items, events = [], doctors, hours, tz, onDay }: Props) {
+export function MonthView({ days, month, today, items, events = [], tasks = [], doctors, hours, tz, onDay }: Props) {
   const dotOf = (doctorId: string) => {
     const i = Math.max(0, doctors.findIndex((d) => d.id === doctorId))
     return doctorColorClass(doctors[i]?.color, i)
@@ -56,13 +59,15 @@ export function MonthView({ days, month, today, items, events = [], doctors, hou
               // Los de todo el día van en franja; aquí se cuentan los que tienen hora.
               const evCount = dayEvents.length - allDay.length
               const evLabel = evCount === 1 ? '1 evento' : `${evCount} eventos`
+              const tkCount = tasks.filter((t) => t.due_date === d).length
+              const tkLabel = tkCount === 1 ? '1 tarea' : `${tkCount} tareas`
               const allDayLabel = allDay.map((e) => `Evento de todo el día · ${eventWho(e)}`).join(' · ')
               return (
                 <div key={d} role="gridcell" className="border-r border-border last:border-r-0">
                   <button
                     type="button"
                     onClick={() => onDay(d)}
-                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${allDay.length ? ` · ${allDayLabel}` : ''}${evCount ? ` · ${evLabel}` : ''}${closed ? ' · la sucursal no abre' : ''}`}
+                    aria-label={`${longDayLabel(d)}: ${list.length ? count : 'sin citas'}${allDay.length ? ` · ${allDayLabel}` : ''}${evCount ? ` · ${evLabel}` : ''}${tkCount ? ` · ${tkLabel}` : ''}${closed ? ' · la sucursal no abre' : ''}`}
                     aria-current={d === today ? 'date' : undefined}
                     className={cn(
                       'flex h-full min-h-16 w-full flex-col items-start gap-1 p-1.5 text-left hover:bg-lavender md:min-h-24 md:p-2',
@@ -98,6 +103,11 @@ export function MonthView({ days, month, today, items, events = [], doctors, hou
                       </>
                     )}
                     {evCount > 0 && <span className="hidden text-micro text-ink-muted md:inline">{evLabel}</span>}
+                    {tkCount > 0 && (
+                      <span aria-hidden="true" className={cn('block h-1.5 w-full truncate rounded-xs border-l-4 text-micro font-semibold md:h-auto md:px-1 md:py-0.5', TASK_BLOCK)}>
+                        <span className="hidden md:inline">{tkLabel}</span>
+                      </span>
+                    )}
                   </button>
                 </div>
               )

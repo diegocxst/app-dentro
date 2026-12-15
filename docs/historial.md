@@ -631,3 +631,8 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 
 ## Ajuste de diseño · contenido a todo el ancho (CERRADO y publicado 2026-12-14, `83c432c`)
 - **Pedido de Diego (2026-12-14):** en escritorio quedaba un espacio vacío a la derecha. El contenido ya no se corta a 1240 px: ocupa todo el ancho (hasta 1920 px) y se centra. Los formularios (cita, evento, paciente, lead, cobro, tarea, perfil, doctor, envíos) van en una columna de 768 px centrada con su encabezado. Sin cambios en la base. Integrado y publicado el 2026-12-14 (`83c432c`). La rama `feature/e3-m8b2-agenda-tareas` (decisiones de M8-B2) queda aparte.
+
+## E4-A — Actividad del paciente (CERRADA y publicada 2026-12-14, `ec8b2d2`; migración 0046)
+- Decisiones de E4 en `docs/decisiones.md` (2026-12-14): E4-A Actividad, E4-B recorrido F1–F4 con los pendientes menores de M8.
+- **Hecho:** migración **0046** `patient_activity` (solo lectura, calculada; cada fuente con su regla de lectura; el pasante no ve presupuestos ni pagos), rollback, suite de 6 actores + pasante y 3 mutaciones detectadas; tarjeta **«Actividad»** en el resumen de la ficha (15 y «Ver más», hasta 200); tipos regenerados. 570 pruebas, base TODO OK.
+- **Aplicada (2026-12-14):** 0046 en Supabase, suite en el proyecto real OK, tipos regenerados, advisors sin avisos nuevos, revisión visual en `localhost` con la ficha «Paciente Ficticio Prueba» (escritorio y móvil, «Ver más», sin errores). **Pruebas guiadas de Diego: todo bien (2026-12-14).** Integrada, subida y **publicada** el 2026-12-14 (`ec8b2d2`).

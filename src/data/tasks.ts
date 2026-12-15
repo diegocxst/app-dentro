@@ -143,3 +143,25 @@ export async function taskLinkInfo(link: { patientId?: string | null; leadId?: s
   }
   return { patient_id: patientId, patient_name: patientName, lead_id: link.leadId ?? null, lead_name: leadName, quote_id: link.quoteId ?? null, quote_folio: quoteFolio, patient_doctor_id: doctorId, quote }
 }
+
+/**
+ * Tareas pendientes de hoy o antes ligadas a esos presupuestos (para la etiqueta del Kanban).
+ * Lectura con RLS: cada quien ve lo que su rol permite. Hasta 50 presupuestos por llamada.
+ */
+export async function quotesOpenTasks(
+  tenantId: string,
+  quoteIds: string[],
+  today: string,
+): Promise<Pick<Task, 'quote_id' | 'status' | 'due_date' | 'due_time'>[]> {
+  if (quoteIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('quote_id, status, due_date, due_time')
+    .eq('tenant_id', tenantId)
+    .eq('status', 'pendiente')
+    .in('quote_id', quoteIds)
+    .lte('due_date', today)
+    .range(0, 999)
+  if (error) throw error
+  return data ?? []
+}

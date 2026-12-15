@@ -41,6 +41,7 @@ import { MyTasksStrip, TaskBlock } from './AgendaTasks'
 import { AppointmentDetail } from './AppointmentDetail'
 import { EventDetail } from './EventDetail'
 import { MonthView } from './MonthView'
+import { useEventBranch } from './useEventBranch'
 
 const PX_PER_MIN = 1.2
 const LEGEND = (['confirmada', 'programada', 'llego', 'no_asistio'] as const).map((s) => ({ s, ...STATUS[s] }))
@@ -65,6 +66,7 @@ export function AgendaPage() {
   const view: View = (['semana', 'mes', 'sillon'] as const).find((v) => v === params.get('vista')) ?? 'dia'
   const selectedId = params.get('cita')
   const selectedEventId = params.get('evento')
+  useEventBranch(selectedEventId)
   const [items, setItems] = useState<AgendaItem[] | null>(null)
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [failed, setFailed] = useState(false)
@@ -111,7 +113,7 @@ export function AgendaPage() {
 
   const tenantId = active?.tenant_id
   useEffect(() => {
-    if (!tenantId || view === 'mes') return
+    if (!tenantId) return
     let current = true
     // Si fallan, la agenda sigue con las citas.
     listAgendaTasks({ tenantId, from, to: addDays(from, days - 1) }).then(
@@ -256,7 +258,7 @@ export function AgendaPage() {
         ? {
             columns: branchChairs.map((c) => ({ id: c.id, name: c.name, today: false })),
             colOf: (a: AgendaItem) => a.chair_id,
-            // Un evento aparta a una persona, no una unidad dental: no se pinta aquí.
+            // Un evento aparta a una persona, no una unidad dental: va en la franja «Eventos» (E4-B1).
             eventCols: (): string[] => [],
             allDayOf: (): AgendaEvent[] => [],
             stripLabel: (e: AgendaEvent) => eventTitle(e),
@@ -374,6 +376,7 @@ export function AgendaPage() {
           today={today}
           items={shown}
           events={myEvents}
+          tasks={tasks}
           doctors={doctors}
           hours={hours}
           tz={tz}
@@ -414,6 +417,29 @@ export function AgendaPage() {
                   </li>
                 ))}
               </ul>
+            )}
+            {view === 'sillon' && timedEvents.length > 0 && (
+              <section aria-label="Eventos" className="mb-3 flex flex-col gap-2">
+                <h3 className="m-0 text-caption font-semibold text-ink-muted">Eventos</h3>
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {[...timedEvents]
+                    .sort((x, y) => x.starts_at.localeCompare(y.starts_at))
+                    .map((e) => (
+                      <li key={e.id} className="max-w-full">
+                        <button
+                          type="button"
+                          onClick={() => go({ evento: e.id, cita: null })}
+                          aria-current={e.id === selectedEventId ? 'true' : undefined}
+                          className={cn('flex min-h-9 max-w-full items-center gap-2 rounded-sm border-l-4 border-dashed px-3 text-left text-caption', EVENT_BLOCK, e.id === selectedEventId && 'outline-2 outline-violet')}
+                        >
+                          <span className="shrink-0 text-ink-muted">{eventWhen(e, tz)}</span>
+                          <span className="truncate font-semibold">{eventTitle(e)}</span>
+                          <span className="truncate text-ink-muted">{eventWho(e)}</span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             )}
             {view === 'sillon' && branchChairs.length === 0 && (
               <Card className="mb-4 flex flex-col gap-1">

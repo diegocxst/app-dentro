@@ -6,17 +6,20 @@ import { buttonClasses } from '@/components/ui/button-styles'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listQuoteColumn, quoteStats, type QuoteCard } from '@/data/quotes'
+import { quotesOpenTasks } from '@/data/tasks'
 import { useDoctors } from '@/hooks/useDoctors'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
-import { DEFAULT_TZ, todayIn, zonedToUtc } from '@/lib/agenda'
+import { DEFAULT_TZ, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import { cn } from '@/lib/cn'
 import { followupTag, folioLabel, money, QUOTE_COLUMNS, type QuoteStats, type QuoteStatus } from '@/lib/quotes'
+import { quoteTaskTag } from '@/lib/tasks'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { QuotesList } from './QuotesList'
 
 type Column = { rows: QuoteCard[]; total: number }
+type OpenTask = Awaited<ReturnType<typeof quotesOpenTasks>>[number]
 const VIEWS = [
   { id: 'kanban', label: 'Kanban' },
   { id: 'lista', label: 'Lista' },
@@ -34,6 +37,8 @@ export function QuotesPage() {
   const view = params.get('vista') === 'lista' ? 'lista' : 'kanban'
   const [columns, setColumns] = useState<Record<QuoteStatus, Column> | null>(null)
   const [stats, setStats] = useState<QuoteStats | null>(null)
+  // E4-B1: tareas pendientes de hoy o vencidas de cada tarjeta (si fallan, sin etiqueta).
+  const [openTasks, setOpenTasks] = useState<OpenTask[]>([])
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [now] = useState(() => Date.now())
@@ -51,6 +56,11 @@ export function QuotesPage() {
         setFailed(false)
         setColumns(Object.fromEntries(QUOTE_COLUMNS.map((c, i) => [c.value, cols[i]!])) as Record<QuoteStatus, Column>)
         setStats(s)
+        const today = todayIn(tz)
+        Promise.all(cols.map((col) => quotesOpenTasks(tenantId, col.rows.map((q) => q.id), today))).then(
+          (r) => current && setOpenTasks(r.flat()),
+          () => current && setOpenTasks([]),
+        )
       },
       () => current && setFailed(true),
     )
@@ -60,6 +70,9 @@ export function QuotesPage() {
   }, [tenantId, doctorId, tz, attempt])
 
   if (!active) return null
+  const today = todayIn(tz)
+  const nowTime = zonedParts(new Date(now), tz).time
+  const taskTag = (id: string) => quoteTaskTag(openTasks.filter((t) => t.quote_id === id), today, nowTime)
   const doctorName = (id: string | null) => doctors.find((d) => d.id === id)?.name ?? ''
   const memberName = (id: string | null) => team.find((m) => m.id === id)?.name ?? ''
   const rate = stats && stats.decided > 0 ? `${Math.round((stats.won / stats.decided) * 100)}%` : '—'
@@ -150,6 +163,7 @@ export function QuotesPage() {
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
                       {col.rows.map((q) => {
                         const tag = followupTag(q, now)
+                        const tTag = taskTag(q.id)
                         return (
                           <li key={q.id}>
                             <Link to={`/presupuestos/${q.id}`} className="flex flex-col gap-1.5 rounded-md border border-border bg-surface-raised p-3 hover:border-violet">
@@ -161,9 +175,10 @@ export function QuotesPage() {
                                 {[q.title || folioLabel(q.folio), doctorName(q.doctor_id)].filter(Boolean).join(' · ')}
                               </span>
                               {c.value === 'perdido' && q.lost_reason && <span className="line-clamp-2 text-caption text-ink-muted">{q.lost_reason}</span>}
-                              {tag && (
-                                <span>
-                                  <Badge tone={tag.tone}>{tag.text}</Badge>
+                              {(tag || tTag) && (
+                                <span className="flex flex-wrap gap-1.5">
+                                  {tag && <Badge tone={tag.tone}>{tag.text}</Badge>}
+                                  {tTag && <Badge tone={tTag.tone}>{tTag.text}</Badge>}
                                 </span>
                               )}
                             </Link>
