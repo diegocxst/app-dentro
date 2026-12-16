@@ -79,7 +79,7 @@ describe('M4-B · enviar presupuesto', () => {
     expect(await screen.findByText(/Ya tienes un recordatorio para el/)).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Recordarme si no responde/ })).not.toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Abrir en WhatsApp y enviar' }))
-    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_quote_followup', { p_quote: 'q-1' }))
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_quote_followup', { p_quote: 'q-1', p_note: 'Le reenviaste el presupuesto por WhatsApp' }))
     expect(fakeDb.tasks).toHaveLength(1)
   })
 
@@ -106,7 +106,7 @@ describe('M4-B · enviar presupuesto', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir en WhatsApp y enviar' }))
     expect(click).toHaveBeenCalled()
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/525512345678\?text=Hola%2C%20Laura/), '_blank', 'noopener')
-    expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_quote_followup', { p_quote: 'q-1' })
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('mark_quote_followup', { p_quote: 'q-1', p_note: 'Le reenviaste el presupuesto por WhatsApp' })
     expect(await screen.findByText(/Adjúntalo en el chat de WhatsApp/)).toBeInTheDocument()
   })
 

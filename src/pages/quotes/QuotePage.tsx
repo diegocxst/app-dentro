@@ -17,7 +17,7 @@ import { getPatientBasics, getPatientName } from '@/data/agenda'
 import { fetchTreatments, type Treatment } from '@/data/catalog'
 import { setGuideTask } from '@/data/onboarding'
 import { listQuotePayments, type QuotePayment } from '@/data/payments'
-import { getQuote, markQuoteFollowup, saveQuote, setQuoteStatus, type QuoteCard, type QuoteItemWithPlan } from '@/data/quotes'
+import { getQuote, listQuoteFollowups, markQuoteFollowup, saveQuote, setQuoteStatus, type QuoteCard, type QuoteFollowup, type QuoteItemWithPlan } from '@/data/quotes'
 import { useDoctors } from '@/hooks/useDoctors'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useFlashNotice } from '@/hooks/useFlashNotice'
@@ -604,9 +604,26 @@ function QuotePayments({ quote }: { quote: QuoteCard }) {
   )
 }
 
+const followupFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const followupWhen = (iso: string) => followupFmt.format(new Date(iso))
+
 function StageCard({ quote, canWrite, onChanged, badge }: { quote: QuoteCard; canWrite: boolean; onChanged: () => void; badge: ReactNode }) {
   const [losing, setLosing] = useState(false)
   const [reason, setReason] = useState('')
+  // E5-B: el seguimiento pide qué pasó (nota obligatoria) y se guarda en su historial.
+  const [following, setFollowing] = useState(false)
+  const [note, setNote] = useState('')
+  const [history, setHistory] = useState<QuoteFollowup[] | null>(null)
+  useEffect(() => {
+    let current = true
+    listQuoteFollowups(quote.id).then(
+      (h) => current && setHistory(h),
+      () => current && setHistory([]),
+    )
+    return () => {
+      current = false
+    }
+  }, [quote.id, quote.last_followup_at])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const run = async (key: string, fn: () => Promise<void>) => {
@@ -641,15 +658,69 @@ function StageCard({ quote, canWrite, onChanged, badge }: { quote: QuoteCard; ca
             </Button>
           ))}
           {(quote.status === 'presentado' || quote.status === 'en_duda') && (
-            <Button size="sm" variant="ghost" loading={busy === 'followup'} onClick={() => void run('followup', () => markQuoteFollowup(quote.id))}>
-              Registrar seguimiento
-            </Button>
+            !following && (
+              <Button size="sm" variant="ghost" onClick={() => setFollowing(true)}>
+                Registrar seguimiento
+              </Button>
+            )
           )}
           {canLose(quote.status) && !losing && (
             <Button size="sm" variant="ghost" onClick={() => setLosing(true)}>
               Marcar perdido
             </Button>
           )}
+        </div>
+      )}
+      {following && (
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <Input
+            label="¿Qué pasó en el seguimiento?"
+            value={note}
+            maxLength={300}
+            autoFocus
+            placeholder="Ej. Le llamé; lo va a pensar y me confirma el viernes"
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={busy === 'followup'}
+              onClick={() => {
+                if (!note.trim()) return setError('Escribe qué pasó en el seguimiento.')
+                void run('followup', async () => {
+                  await markQuoteFollowup(quote.id, note)
+                  setFollowing(false)
+                  setNote('')
+                })
+              }}
+            >
+              Guardar seguimiento
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setFollowing(false)
+                setError(null)
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+      {history && history.length > 0 && (
+        <div className="flex flex-col gap-1 border-t border-border pt-3">
+          <h3 className="m-0 text-ui font-semibold">Seguimientos</h3>
+          <ul aria-label="Seguimientos del presupuesto" className="m-0 flex list-none flex-col p-0">
+            {history.map((f) => (
+              <li key={f.id} className="flex flex-col border-t border-border py-2 first:border-t-0">
+                <span className="text-ui">{f.note}</span>
+                <span className="text-caption text-ink-muted">{[followupWhen(f.created_at), f.by].filter(Boolean).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {losing && (

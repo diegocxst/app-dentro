@@ -86,8 +86,16 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     expect(kpi('Saldos por cobrar')).toHaveTextContent('1 paciente')
     expect(within(board).getByRole('link', { name: 'Saldos por cobrar' })).toHaveAttribute('href', '/cobros?vista=saldos')
 
-    const funnel = within(board).getByRole('list', { name: 'Embudo de presupuestos' })
-    expect(within(funnel).getByText('Aceptados').closest('li')).toHaveTextContent('1 · $2,000')
+    // E5-B: filas de tarjetas compactas que abren el presupuesto.
+    const accepted = within(board).getByRole('region', { name: 'Aceptados (1)' })
+    expect(within(accepted).getByRole('link', { name: 'P-0004 · Jorge Ramírez · $2,000' })).toHaveAttribute('href', '/presupuestos/q-d')
+    const doubt = within(board).getByRole('region', { name: /^En duda \(\d\)$/ })
+    expect(within(board).getByRole('region', { name: /^Presentados \(\d\)$/ })).toBeInTheDocument()
+    expect(within(doubt).queryByRole('link', { name: 'Ver más' })).not.toBeInTheDocument()
+    // La frase de acción va dentro de «Presupuestos sin seguimiento», debajo de las filas.
+    const followup = within(board).getByRole('region', { name: 'Presupuestos sin seguimiento' })
+    expect(within(followup).getByText(/Tienes 2 presupuestos sin seguimiento/)).toBeInTheDocument()
+    expect(accepted.compareDocumentPosition(followup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     const pending = within(board).getByRole('list', { name: 'Presupuestos sin seguimiento' })
     const rows = within(pending).getAllByRole('listitem')
@@ -102,6 +110,18 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     const doctors = within(board).getByRole('list', { name: 'Cobrado por doctor' })
     expect(doctors).toHaveTextContent('$800')
     expect(within(board).getByRole('link', { name: 'Comisiones' })).toHaveAttribute('href', '/doctores/comisiones')
+  })
+
+  it('E5-B: más de 4 en una fila muestra 4 tarjetas y «Ver más»', async () => {
+    seed()
+    for (let i = 0; i < 5; i++)
+      fakeDb.quotes.push({ id: `q-x${i}`, tenant_id: TENANT_ID, folio: 10 + i, patient_id: 'p-1', doctor_id: ME, title: `Extra ${i}`, status: 'presentado', total: 100, down_payment: 0, installments: 0,
+        sent_at: ago(60_000), last_followup_at: null, status_changed_at: ago(60_000), created_at: ago(60_000) })
+    await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
+    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const row = await within(board).findByRole('region', { name: /^Presentados \(\d+\)$/ })
+    expect(within(row).getAllByRole('link', { name: /^P-\d{4} · / })).toHaveLength(4)
+    expect(within(row).getByRole('link', { name: 'Ver más' })).toHaveAttribute('href', '/presupuestos')
   })
 
   it('cambia de periodo y pide al servidor la semana o el año', async () => {
@@ -124,7 +144,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
     expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()
     expect(within(board).getByRole('link', { name: 'Cobrado este mes' }).closest('div')).toHaveTextContent('Sin cobros todavía')
-    expect(within(board).getByText(/Nada pendiente/)).toBeInTheDocument()
+    expect(within(board).getByText(/3 días sin seguimiento/)).toBeInTheDocument()
   })
 
   it('recepción ve inasistencias y la lista sin seguimiento, sin ningún monto', async () => {
@@ -135,7 +155,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     expect(within(board).getByRole('link', { name: 'Inasistencias este mes' })).toBeInTheDocument()
     expect(within(board).queryByRole('link', { name: 'Cobrado este mes' })).not.toBeInTheDocument()
     expect(within(board).queryByRole('link', { name: 'Saldos por cobrar' })).not.toBeInTheDocument()
-    expect(within(board).queryByRole('list', { name: 'Embudo de presupuestos' })).not.toBeInTheDocument()
+    expect(within(board).queryByRole('region', { name: /^Aceptados/ })).not.toBeInTheDocument()
     expect(within(board).queryByRole('list', { name: 'Cobrado por doctor' })).not.toBeInTheDocument()
     const pending = within(board).getByRole('list', { name: 'Presupuestos sin seguimiento' })
     expect(pending).toHaveTextContent('Laura Méndez')

@@ -22,6 +22,9 @@ import { useWorkspace } from '@/workspace/workspace-context'
 
 const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
 
+/** Nota del seguimiento que se registra solo al reenviarlo (E5-B). */
+export const FOLLOWUP_WHATSAPP = 'Le reenviaste el presupuesto por WhatsApp'
+
 /** P20 · Enviar presupuesto por WhatsApp. El PDF se comparte como archivo (sin enlaces públicos). */
 export function SendQuotePage() {
   const { id = '' } = useParams()
@@ -138,7 +141,7 @@ function SendForm({ quote, items, onSent }: { quote: QuoteCard; items: QuoteItem
         await setQuoteStatus(quote.id, 'presentado')
         text = 'Listo. Marcamos el presupuesto como presentado.'
       } else if (quote.status === 'presentado' || quote.status === 'en_duda') {
-        await markQuoteFollowup(quote.id)
+        await markQuoteFollowup(quote.id, FOLLOWUP_WHATSAPP)
         text = 'Listo. Lo registramos como seguimiento.'
       }
       onSent()

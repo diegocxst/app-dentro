@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -1205,8 +1205,17 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (fn === 'set_quote_status' || fn === 'mark_quote_followup') {
     const q = fakeDb.quotes.find((x) => x.id === args.p_quote)
     if (!q) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })
-    if (fn === 'mark_quote_followup') q.last_followup_at = '2026-11-18T13:00:00Z'
-    else {
+    if (fn === 'mark_quote_followup') {
+      // 0049: nota obligatoria de 1 a 300 y solo presentados o en duda (la versión sin nota solo pone la fecha).
+      if ('p_note' in args) {
+        const note = String(args.p_note ?? '').trim()
+        if (!note || note.length > 300 || !['presentado', 'en_duda'].includes(String(q.status))) return Promise.resolve({ data: null, error: { code: '22023', message: 'nota' } })
+        const me = fakeDb.memberships.find((m) => m.tenant_id === q.tenant_id && m.user_id === current?.user.id)
+        fakeDb.quote_followups.push({ id: `qf-${fakeDb.quote_followups.length + 1}`, tenant_id: q.tenant_id, quote_id: q.id, note, by: me ? labelOf(me.id) : null,
+          created_at: new Date(Date.UTC(2026, 10, 18, 13, fakeDb.quote_followups.length)).toISOString() })
+      }
+      q.last_followup_at = '2026-11-18T13:00:00Z'
+    } else {
       if (args.p_status === 'perdido' && !args.p_reason) return Promise.resolve({ data: null, error: { code: '22023', message: 'motivo' } })
       const before = String(q.status)
       // 0029: al reabrir un perdido se sueltan las marcas que ya están en otro presupuesto vigente.
@@ -1929,6 +1938,13 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       error: null,
     })
   }
+  // E5-B · historial de seguimientos (0049): lo más reciente primero, hasta 50.
+  if (fn === 'list_quote_followups') {
+    const q = fakeDb.quotes.find((x) => x.id === args.p_quote)
+    if (!q) return err('P0002')
+    const rows = fakeDb.quote_followups.filter((f) => f.quote_id === q.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 50)
+    return Promise.resolve({ data: structuredClone(rows.map(({ id, note, created_at, by }) => ({ id, note, created_at, by }))), error: null })
+  }
   // E5 · Tablero del dueño (0048): mismos roles, periodos y reglas que la base.
   if (fn === 'owner_dashboard') {
     const me = fakeDb.memberships.find((m) => m.tenant_id === args.p_tenant && m.user_id === current?.user.id && m.status === 'active')
@@ -1974,6 +1990,16 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
           ? { presented: fq.length, presented_amount: sum(fq), in_doubt: st(fq, 'en_duda').length, in_doubt_amount: sum(st(fq, 'en_duda')),
               accepted: st(fq, 'aceptado', 'en_tratamiento', 'terminado').length, accepted_amount: sum(st(fq, 'aceptado', 'en_tratamiento', 'terminado')),
               in_treatment: st(fq, 'en_tratamiento').length, in_treatment_amount: sum(st(fq, 'en_tratamiento')) }
+          : null,
+        // 0049: filas de tarjetas (hasta 4, lo más reciente primero).
+        stages: money
+          ? Object.fromEntries(([['presented', ['presentado']], ['in_doubt', ['en_duda']], ['accepted', ['aceptado', 'en_tratamiento', 'terminado']]] as const).map(([k, ss]) => {
+              const rows = fq.filter((q) => (ss as readonly string[]).includes(String(q.status)))
+                .map((q) => ({ quote_id: q.id, folio: q.folio, title: q.title, patient: fakeDb.patients.find((x) => x.id === q.patient_id)?.full_name, status: q.status, total: Number(q.total),
+                  days: Math.floor((now - new Date(String(q.sent_at ?? q.created_at)).getTime()) / 86_400_000) }))
+                .sort((a, b) => a.days - b.days || Number(b.folio) - Number(a.folio))
+              return [k, { count: rows.length, items: rows.slice(0, 4) }]
+            }))
           : null,
         followup: { count: fu.length, amount: money ? fu.reduce((t, x) => t + x.total, 0) : null, items: fu.slice(0, 5).map((x) => ({ ...x, total: money ? x.total : null })) },
         doctors: money ? [...docs].map(([id, amount]) => ({ doctor_id: id, name: id ? labelOf(id) : null, amount })).sort((a, b) => b.amount - a.amount).slice(0, 10) : null,

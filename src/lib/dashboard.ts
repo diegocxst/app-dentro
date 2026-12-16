@@ -21,6 +21,19 @@ export type FollowupItem = {
   total: number | null
 }
 
+export type StageKey = 'presented' | 'in_doubt' | 'accepted'
+export type StageCardItem = { quote_id: string; folio: number; title: string; patient: string; status: string; total: number; days: number }
+
+/** Filas de «Presupuestos» en el tablero (Diego, 2026-12-15). */
+export const STAGE_ROWS: readonly { key: StageKey; label: string }[] = [
+  { key: 'presented', label: 'Presentados' },
+  { key: 'in_doubt', label: 'En duda' },
+  { key: 'accepted', label: 'Aceptados' },
+]
+
+/** Cuándo se presentó: «Hoy», «Hace 1 día», «Hace 9 días». */
+export const sinceLabel = (days: number) => (days <= 0 ? 'Hoy' : days === 1 ? 'Hace 1 día' : `Hace ${days} días`)
+
 export type OwnerDashboard = {
   period: DashboardPeriod
   from: string
@@ -42,6 +55,8 @@ export type OwnerDashboard = {
     in_treatment: number
     in_treatment_amount: number
   } | null
+  /** E5-B (0049): filas de tarjetas del periodo; null para recepción. */
+  stages: Record<StageKey, { count: number; items: StageCardItem[] }> | null
   followup: { count: number; amount: number | null; items: FollowupItem[] }
   doctors: { doctor_id: string | null; name: string | null; amount: number }[] | null
 }

@@ -104,9 +104,18 @@ export async function setQuoteStatus(id: string, status: QuoteStatus, reason?: s
   if (error) throw error
 }
 
-export async function markQuoteFollowup(id: string): Promise<void> {
-  const { error } = await supabase.rpc('mark_quote_followup', { p_quote: id })
+/** Registra un seguimiento con su nota obligatoria (0049). */
+export async function markQuoteFollowup(id: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('mark_quote_followup', { p_quote: id, p_note: note.trim() })
   if (error) throw error
+}
+
+export type QuoteFollowup = { id: string; note: string; created_at: string; by: string | null }
+/** Historial de seguimientos del presupuesto, lo más reciente primero (hasta 50). */
+export async function listQuoteFollowups(id: string): Promise<QuoteFollowup[]> {
+  const { data, error } = await supabase.rpc('list_quote_followups', { p_quote: id })
+  if (error) throw error
+  return data as unknown as QuoteFollowup[]
 }
 
 export async function quoteStats(tenantId: string, since: string, doctorId?: string): Promise<QuoteStats> {

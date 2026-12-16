@@ -13,10 +13,11 @@ import {
   changeNote,
   daysLabel,
   initials,
-  moneyShort,
   percent,
   periodPhrase,
   PERIODS,
+  sinceLabel,
+  STAGE_ROWS,
   type DashboardPeriod,
   type OwnerDashboard as Dashboard,
 } from '@/lib/dashboard'
@@ -112,13 +113,6 @@ function Body({ d, commissions }: { d: Dashboard; commissions: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-4 rounded-lg bg-lavender px-5 py-4">
-        <p className="m-0 min-w-0 flex-[1_1_280px] text-body">{actionPhrase(d.followup)}</p>
-        <Link to="/presupuestos" className={buttonClasses('primary', 'md')}>
-          Ver presupuestos
-        </Link>
-      </div>
-
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         {kpis.map((k) => (
           <div key={k.label} className="relative flex flex-col gap-2 rounded-lg border border-border bg-surface-raised p-5 hover:border-violet">
@@ -137,7 +131,7 @@ function Body({ d, commissions }: { d: Dashboard; commissions: boolean }) {
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-4">
-          {d.funnel && <Funnel f={d.funnel} when={when} />}
+          {d.funnel && d.stages && <Stages f={d.funnel} stages={d.stages} when={when} />}
           <Followup d={d} />
         </div>
         {d.doctors && (
@@ -176,15 +170,9 @@ function Body({ d, commissions }: { d: Dashboard; commissions: boolean }) {
   )
 }
 
-function Funnel({ f, when }: { f: NonNullable<Dashboard['funnel']>; when: string }) {
-  const rows = [
-    { label: 'Presentados', count: f.presented, amount: f.presented_amount, bar: 'bg-lavender' },
-    { label: 'En duda', count: f.in_doubt, amount: f.in_doubt_amount, bar: 'bg-warning-soft' },
-    { label: 'Aceptados', count: f.accepted, amount: f.accepted_amount, bar: 'bg-success-soft' },
-    { label: 'En tratamiento', count: f.in_treatment, amount: f.in_treatment_amount, bar: 'bg-violet' },
-  ]
+function Stages({ f, stages, when }: { f: NonNullable<Dashboard['funnel']>; stages: NonNullable<Dashboard['stages']>; when: string }) {
   return (
-    <section aria-labelledby="embudo" className="flex flex-col gap-3 rounded-lg border border-border bg-surface-raised p-5">
+    <section aria-labelledby="embudo" className="flex flex-col gap-4 rounded-lg border border-border bg-surface-raised p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h3 id="embudo" className="m-0 text-ui font-semibold">
           Presupuestos {when}
@@ -193,19 +181,47 @@ function Funnel({ f, when }: { f: NonNullable<Dashboard['funnel']>; when: string
           {f.presented} {f.presented === 1 ? 'presentado' : 'presentados'} · {percent(f.accepted, f.presented)}% aceptados
         </span>
       </div>
-      <ul aria-label="Embudo de presupuestos" className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 text-ui">
-            <span>{r.label}</span>
-            <div aria-hidden="true" className="h-6 overflow-hidden rounded-sm bg-surface">
-              <div className={cn('h-6 rounded-sm', r.bar)} style={{ width: `${f.presented > 0 ? Math.max(percent(r.count, f.presented), r.count > 0 ? 2 : 0) : 0}%` }} />
+      {STAGE_ROWS.map((row) => {
+        const st = stages[row.key]
+        return (
+          <section key={row.key} aria-label={`${row.label} (${st.count})`} className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <h4 className="m-0 text-ui font-semibold">
+                {row.label} <span className="text-ink-muted">({st.count})</span>
+              </h4>
+              {st.count > st.items.length && (
+                <Link to="/presupuestos" className="text-caption font-semibold text-violet">
+                  Ver más
+                </Link>
+              )}
             </div>
-            <span className="text-right tabular">
-              <strong>{r.count}</strong> · {moneyShort(r.amount)}
-            </span>
-          </li>
-        ))}
-      </ul>
+            {st.items.length === 0 ? (
+              <p className="m-0 text-caption text-ink-muted">Ninguno {when}.</p>
+            ) : (
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 p-0">
+                {st.items.map((q) => (
+                  <li key={q.quote_id}>
+                    <Link
+                      to={`/presupuestos/${q.quote_id}`}
+                      aria-label={`${folioLabel(q.folio)} · ${q.patient} · ${money(q.total)}`}
+                      className="flex h-full flex-col gap-0.5 rounded-md border border-border bg-surface p-3 text-ink no-underline hover:border-violet"
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-caption text-ink-muted">{folioLabel(q.folio)}</span>
+                        <span className="text-ui font-semibold tabular">{money(q.total)}</span>
+                      </span>
+                      <span className="truncate text-ui font-semibold">{q.patient}</span>
+                      <span className="truncate text-caption text-ink-muted">
+                        {[q.title, q.status === 'en_tratamiento' ? 'En tratamiento' : q.status === 'terminado' ? 'Terminado' : null, sinceLabel(q.days)].filter(Boolean).join(' · ')}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )
+      })}
     </section>
   )
 }
@@ -214,16 +230,18 @@ function Followup({ d }: { d: Dashboard }) {
   const { items, count } = d.followup
   return (
     <section aria-labelledby="sin-seguimiento" className="flex flex-col gap-2 rounded-lg border border-border bg-surface-raised p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 id="sin-seguimiento" className="m-0 text-ui font-semibold">
-          Presupuestos sin seguimiento
-        </h3>
-        <Link to="/presupuestos" className="text-ui font-semibold text-violet">
-          Ver todos
+      <h3 id="sin-seguimiento" className="m-0 text-ui font-semibold">
+        Presupuestos sin seguimiento
+      </h3>
+      {/* E5-B: la frase de acción y la lista van juntas (Diego, 2026-12-15). */}
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-lavender px-4 py-3">
+        <p className="m-0 min-w-0 flex-[1_1_240px] text-ui">{actionPhrase(d.followup)}</p>
+        <Link to="/presupuestos" className={buttonClasses('primary', 'sm')}>
+          Ver presupuestos
         </Link>
       </div>
       {items.length === 0 ? (
-        <p className="m-0 text-ui text-ink-muted">Nada pendiente: todos tienen seguimiento reciente o una tarea agendada.</p>
+        <p className="m-0 text-caption text-ink-muted">Aparece aquí un presupuesto presentado o en duda con 3 días sin seguimiento y sin tarea agendada.</p>
       ) : (
         <ul aria-label="Presupuestos sin seguimiento" className="m-0 flex list-none flex-col p-0">
           {items.map((q) => (

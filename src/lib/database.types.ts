@@ -3463,6 +3463,8 @@ export type Database = {
         }
         Returns: Json
       }
+      // ⚠️ PROVISIONAL (0049 sin aplicar).
+      list_quote_followups: { Args: { p_quote: string }; Returns: Json }
       list_tasks: {
         Args: {
           p_limit?: number
@@ -3476,8 +3478,9 @@ export type Database = {
         }
         Returns: Json
       }
+      // ⚠️ PROVISIONAL (0049 sin aplicar): regenerar con supabase gen types al aplicarla.
       mark_quote_followup: {
-        Args: { p_quote: string }
+        Args: { p_quote: string } | { p_note: string; p_quote: string }
         Returns: {
           attended_by: string | null
           created_at: string
