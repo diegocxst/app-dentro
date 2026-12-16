@@ -7,11 +7,11 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **E4-B2 · Recorrido F1–F4** (publicada).
-- **En línea** (`app.dentro.mx`): publicado **`9b32f70`** (E4-B1 · Pendientes de M8).
+- **En línea** (`app.dentro.mx`): publicado **`3df20fa`** (E5 · Tablero del dueño, 2026-12-15).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0049 aplicadas** (0046–0049 no cambian nada de lo que usa la versión en línea). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 49 migraciones aplicadas, 607 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## E5 · M9 Tablero del dueño (integrada en `main`, sin publicar)
+## E5 · M9 Tablero del dueño (publicada 2026-12-15)
 - Decisiones de Diego registradas (2026-12-15, `docs/decisiones.md`): como `Main.dc.html` dentro de «Tu negocio, por dentro»; periodo Semana/Mes/Año; recepción sin montos; una RPC de solo lectura. Valores por omisión de Claude en la misma fecha (sin seguimiento, comparación al mismo día, etc.).
 - **Hecho (2026-12-15):** migración **0048** `owner_dashboard` + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `9863dc6`. Interfaz: `src/lib/dashboard.ts`, `src/data/dashboard.ts`, `src/components/home/OwnerDashboard.tsx` en Inicio (gerencia y recepción, con y sin guía), «Saldos por cobrar» abre Cobros › Saldos (`?vista=saldos`), fake con las mismas reglas, 10 pruebas nuevas. Tipos regenerados.
 - **Verificación:** tsc, eslint, **606 pruebas ×3**, base TODO OK, build OK.
@@ -20,7 +20,7 @@
 - **Ojo al publicar:** la versión de un argumento de `mark_quote_followup` se queda para app.dentro.mx; quitarla en una migración después de publicar E5.
 - **0049 aplicada (2026-12-15):** suites remotas OK (seguimiento, tablero y presupuestos), tipos regenerados (0001–0049), advisors sin novedades. Revisión visual del tablero en `localhost` (filas y frase unida, tema oscuro); el formulario del seguimiento lo prueba Diego.
 - **Pruebas guiadas de Diego (todo E5): todo bien (2026-12-15).**
-- **Diego aprobó e integró (2026-12-15, «Sí, integra y sube»).** Siguiente: publicar en app.dentro.mx con «Sí, publica» y después la migración que quita la versión de un argumento de `mark_quote_followup`.
+- **Diego aprobó e integró (2026-12-15, «Sí, integra y sube»).** **Publicada el mismo día** («Sí, publica»): 8 archivos subidos a `public_html/app`, SHA-256 iguales a `dist/`, `/pacientes` responde 200 y el tablero se ve en app.dentro.mx. Zip en `publicaciones/dentro-3df20fa.zip`. **Pendiente:** migración que quita la versión de un argumento de `mark_quote_followup`.
 
 ## E4-B2 · recorrido F1–F4 (publicada 2026-12-15)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
@@ -34,7 +34,7 @@
 - **Datos ficticios del recorrido (cuenta de Diego):** lead/paciente «Lead Recorrido Ficticio» (EXP-0008, tel. 55 0000 0001), citas 17 dic 11:00, 14 dic 18:00 (No asistió) y 19:00 (Llegó), 15 dic 16:00 y 17:30 con Luis Cast, P-0012 aceptado, pagos R-0012 y R-0013.
 
 ## Lo próximo, en orden
-1. Publicar **E5** → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
+1. Quitar la versión de un argumento de `mark_quote_followup` → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 2. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
@@ -59,7 +59,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
-- 2026-12-15: E5 · M9 · **Tablero del dueño** (0048 `owner_dashboard`; 0049 seguimiento con nota, historial y filas Presentados / En duda / Aceptados) integrada en `main` y subida. 607 pruebas, base TODO OK. Sin publicar.
+- 2026-12-15: E5 · M9 · **Tablero del dueño** (0048 `owner_dashboard`; 0049 seguimiento con nota, historial y filas Presentados / En duda / Aceptados) integrada en `main` y subida. 607 pruebas, base TODO OK. Publicada el 2026-12-15.
 - 2026-12-15: E4-B2 · **Recorrido F1–F4** (fechas en el día local, «Falta marcar si llegó», «Volver» al origen, «Nuevo presupuesto» en la ficha, buscador `/buscar`, Inicio reordenado con vínculos y tarjetas de citas, aviso de fecha pasada, «dentro» con las letras del logo) integrada en `main` y subida. 596 pruebas, base TODO OK. Sin migraciones. Publicada.
 - 2026-12-14: E4-B1 · **Pendientes de M8** (0047: «Confirmar cita» que no regresa; franja «Eventos» en «Por unidad», tareas en Mes, enlace de evento a su sucursal, «Tarea hoy»/«Tarea vencida» en el Kanban) integrada en `main` y subida. 576 pruebas, base TODO OK. Publicada el 2026-12-14.
 - 2026-12-14: E4-A · **Actividad del paciente** (0046) integrada en `main` y subida. 570 pruebas, base TODO OK. Publicada el 2026-12-14.
