@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0049 · 2026-12-15. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (0050): se quitó a mano la versión de un argumento de mark_quote_followup; regenerar al aplicar 0050.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0050 · 2026-12-15. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -3531,38 +3530,37 @@ export type Database = {
         }
         Returns: Json
       }
-      mark_quote_followup:
-        | {
-            Args: { p_note: string; p_quote: string }
-            Returns: {
-              attended_by: string | null
-              created_at: string
-              created_by: string | null
-              doctor_id: string | null
-              down_payment: number
-              folio: number
-              id: string
-              installments: number
-              last_followup_at: string | null
-              lost_reason: string | null
-              notes: string | null
-              patient_id: string
-              sent_at: string | null
-              status: Database["public"]["Enums"]["quote_status"]
-              status_changed_at: string
-              tenant_id: string
-              title: string
-              total: number
-              updated_at: string
-              valid_until: string
-            }
-            SetofOptions: {
-              from: "*"
-              to: "quotes"
-              isOneToOne: true
-              isSetofReturn: false
-            }
-          }
+      mark_quote_followup: {
+        Args: { p_note: string; p_quote: string }
+        Returns: {
+          attended_by: string | null
+          created_at: string
+          created_by: string | null
+          doctor_id: string | null
+          down_payment: number
+          folio: number
+          id: string
+          installments: number
+          last_followup_at: string | null
+          lost_reason: string | null
+          notes: string | null
+          patient_id: string
+          sent_at: string | null
+          status: Database["public"]["Enums"]["quote_status"]
+          status_changed_at: string
+          tenant_id: string
+          title: string
+          total: number
+          updated_at: string
+          valid_until: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quotes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       mark_tasks_seen: { Args: { p_tenant: string }; Returns: number }
       odontogram: {
         Args: { p_at?: string; p_patient: string; p_tz?: string }
