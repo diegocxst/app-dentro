@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0050 · 2026-12-15. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (0051): agregados a mano plan y prueba de tenants, memberships.attends y las RPC de plan y plataforma; regenerar al aplicar 0051.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0051 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2900,6 +2899,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          extra_branches: number
+          extra_doctors: number
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
@@ -2914,6 +2915,7 @@ export type Database = {
           record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
           updated_at: string
           whatsapp_e164: string | null
         }
@@ -3122,6 +3124,7 @@ export type Database = {
           p_tenant: string
         }
         Returns: {
+          attends: boolean
           created_at: string
           display_name: string
           id: string
@@ -3368,6 +3371,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          extra_branches: number
+          extra_doctors: number
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
@@ -3382,6 +3387,7 @@ export type Database = {
           record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
           updated_at: string
           whatsapp_e164: string | null
         }
@@ -3588,89 +3594,6 @@ export type Database = {
         Args: { p_period?: string; p_tenant: string }
         Returns: Json
       }
-      plan_usage: { Args: { p_tenant: string }; Returns: Json }
-      platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
-      platform_set_trial: {
-        Args: { p_ends_at: string | null; p_reason: string; p_tenant: string }
-        Returns: {
-          brand_color: string
-          city: string
-          commission_period: string
-          created_at: string
-          created_by: string | null
-          display_name: string
-          id: string
-          kind: Database["public"]["Enums"]["tenant_kind"]
-          logo_path: string | null
-          notes_read_admin: boolean
-          notes_read_reception: boolean
-          onboarding_state: NonNullable<Json>
-          owner_display_name: string
-          owner_title: string
-          patient_notice_version: string
-          payment_seq: number
-          quote_seq: number
-          record_seq: number
-          slug: string
-          status: Database["public"]["Enums"]["tenant_status"]
-          updated_at: string
-          whatsapp_e164: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "tenants"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      platform_tenants: {
-        Args: {
-          p_filter?: string
-          p_limit?: number
-          p_offset?: number
-          p_search?: string
-        }
-        Returns: Json
-      }
-      platform_update_plan: {
-        Args: {
-          p_extra_branches: number
-          p_extra_doctors: number
-          p_kind: Database["public"]["Enums"]["tenant_kind"]
-          p_reason: string
-          p_tenant: string
-        }
-        Returns: {
-          brand_color: string
-          city: string
-          commission_period: string
-          created_at: string
-          created_by: string | null
-          display_name: string
-          id: string
-          kind: Database["public"]["Enums"]["tenant_kind"]
-          logo_path: string | null
-          notes_read_admin: boolean
-          notes_read_reception: boolean
-          onboarding_state: NonNullable<Json>
-          owner_display_name: string
-          owner_title: string
-          patient_notice_version: string
-          payment_seq: number
-          quote_seq: number
-          record_seq: number
-          slug: string
-          status: Database["public"]["Enums"]["tenant_status"]
-          updated_at: string
-          whatsapp_e164: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "tenants"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       patient_account: { Args: { p_patient: string }; Returns: Json }
       patient_activity: {
         Args: { p_limit?: number; p_patient: string }
@@ -3707,6 +3630,95 @@ export type Database = {
       payment_stats: {
         Args: { p_day_start: string; p_month_start: string; p_tenant: string }
         Returns: Json
+      }
+      plan_usage: { Args: { p_tenant: string }; Returns: Json }
+      platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_set_trial: {
+        Args: { p_ends_at: string; p_reason: string; p_tenant: string }
+        Returns: {
+          brand_color: string
+          city: string
+          commission_period: string
+          created_at: string
+          created_by: string | null
+          display_name: string
+          extra_branches: number
+          extra_doctors: number
+          id: string
+          kind: Database["public"]["Enums"]["tenant_kind"]
+          logo_path: string | null
+          notes_read_admin: boolean
+          notes_read_reception: boolean
+          onboarding_state: NonNullable<Json>
+          owner_display_name: string
+          owner_title: string
+          patient_notice_version: string
+          payment_seq: number
+          quote_seq: number
+          record_seq: number
+          slug: string
+          status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
+          updated_at: string
+          whatsapp_e164: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      platform_tenants: {
+        Args: {
+          p_filter?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      platform_update_plan: {
+        Args: {
+          p_extra_branches: number
+          p_extra_doctors: number
+          p_kind: Database["public"]["Enums"]["tenant_kind"]
+          p_reason: string
+          p_tenant: string
+        }
+        Returns: {
+          brand_color: string
+          city: string
+          commission_period: string
+          created_at: string
+          created_by: string | null
+          display_name: string
+          extra_branches: number
+          extra_doctors: number
+          id: string
+          kind: Database["public"]["Enums"]["tenant_kind"]
+          logo_path: string | null
+          notes_read_admin: boolean
+          notes_read_reception: boolean
+          onboarding_state: NonNullable<Json>
+          owner_display_name: string
+          owner_title: string
+          patient_notice_version: string
+          payment_seq: number
+          quote_seq: number
+          record_seq: number
+          slug: string
+          status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
+          updated_at: string
+          whatsapp_e164: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tenants"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
@@ -3825,6 +3837,7 @@ export type Database = {
       revoke_member: {
         Args: { p_membership: string }
         Returns: {
+          attends: boolean
           created_at: string
           display_name: string
           id: string
@@ -3986,6 +3999,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          extra_branches: number
+          extra_doctors: number
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
@@ -4000,6 +4015,7 @@ export type Database = {
           record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
           updated_at: string
           whatsapp_e164: string | null
         }
@@ -4112,6 +4128,7 @@ export type Database = {
       set_member_attends: {
         Args: { p_attends: boolean; p_membership: string }
         Returns: {
+          attends: boolean
           created_at: string
           display_name: string
           id: string
@@ -4141,6 +4158,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          extra_branches: number
+          extra_doctors: number
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
@@ -4155,6 +4174,7 @@ export type Database = {
           record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
           updated_at: string
           whatsapp_e164: string | null
         }
@@ -4518,6 +4538,7 @@ export type Database = {
           p_specialty?: string
         }
         Returns: {
+          attends: boolean
           created_at: string
           display_name: string
           id: string
@@ -4591,6 +4612,7 @@ export type Database = {
           p_role: Database["public"]["Enums"]["tenant_role"]
         }
         Returns: {
+          attends: boolean
           created_at: string
           display_name: string
           id: string
@@ -4734,6 +4756,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           display_name: string
+          extra_branches: number
+          extra_doctors: number
           id: string
           kind: Database["public"]["Enums"]["tenant_kind"]
           logo_path: string | null
@@ -4748,6 +4772,7 @@ export type Database = {
           record_seq: number
           slug: string
           status: Database["public"]["Enums"]["tenant_status"]
+          trial_ends_at: string | null
           updated_at: string
           whatsapp_e164: string | null
         }
