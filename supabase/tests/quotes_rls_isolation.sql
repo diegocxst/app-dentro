@@ -122,7 +122,7 @@ select pg_temp.expect_error(format($$select public.set_quote_status(%L, 'aceptad
 select public.set_quote_status(pg_temp.v('q1'), 'presentado');
 select pg_temp.assert_true((select sent_at is not null from public.quotes where id = pg_temp.v('q1')), 'presentar guarda la fecha de envío');
 select public.set_quote_status(pg_temp.v('q1'), 'en_duda');
-select public.mark_quote_followup(pg_temp.v('q1'));
+select public.mark_quote_followup(pg_temp.v('q1'), 'Le llamé');
 select pg_temp.assert_true((select last_followup_at is not null from public.quotes where id = pg_temp.v('q1')), 'registra el seguimiento');
 select public.set_quote_status(pg_temp.v('q1'), 'aceptado');
 select pg_temp.expect_error(format($$select public.save_quote(%L, %L, null, %L)$$, pg_temp.v('q1'), pg_temp.v('p1'), pg_temp.items(1)), '22023', 'un presupuesto aceptado ya no se edita');

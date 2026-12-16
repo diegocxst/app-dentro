@@ -226,7 +226,7 @@ select pg_temp.notes('reception_a');
 select pg_temp.assert_true((select count(*) = 1 from public.notifications where tenant_id = pg_temp.v('a') and kind = 'quote_no_reply'), 'una sola vez, y solo a quien lo capturó');
 select pg_temp.assert_true(position('quote_no_reply' in pg_temp.kinds(pg_temp.notes('owner_a'))) = 0, 'la dueña no lo capturó');
 select pg_temp.login_as('reception_a');
-select public.mark_quote_followup(pg_temp.v('q1'));
+select public.mark_quote_followup(pg_temp.v('q1'), 'Le escribí por WhatsApp');
 select pg_temp.logout();
 select pg_temp.notes('reception_a');
 select pg_temp.assert_true((select count(*) = 1 from public.notifications where tenant_id = pg_temp.v('a') and kind = 'quote_no_reply'), 'con seguimiento reciente no vuelve a avisar');

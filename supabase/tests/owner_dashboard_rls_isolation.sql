@@ -221,7 +221,7 @@ select pg_temp.assert_true(pg_temp.dash('admin_a') = pg_temp.j(), 'la administra
 
 -- Un seguimiento hoy lo saca de la lista.
 select pg_temp.login_as('owner_a');
-select public.mark_quote_followup(pg_temp.v('qa'));
+select public.mark_quote_followup(pg_temp.v('qa'), 'Le llamé');
 select pg_temp.logout();
 select pg_temp.assert_true(
   (pg_temp.dash('owner_a') #>> '{followup,count}')::int = 1

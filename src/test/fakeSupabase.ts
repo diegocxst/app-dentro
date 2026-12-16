@@ -1206,14 +1206,13 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const q = fakeDb.quotes.find((x) => x.id === args.p_quote)
     if (!q) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })
     if (fn === 'mark_quote_followup') {
-      // 0049: nota obligatoria de 1 a 300 y solo presentados o en duda (la versión sin nota solo pone la fecha).
-      if ('p_note' in args) {
-        const note = String(args.p_note ?? '').trim()
-        if (!note || note.length > 300 || !['presentado', 'en_duda'].includes(String(q.status))) return Promise.resolve({ data: null, error: { code: '22023', message: 'nota' } })
-        const me = fakeDb.memberships.find((m) => m.tenant_id === q.tenant_id && m.user_id === current?.user.id)
-        fakeDb.quote_followups.push({ id: `qf-${fakeDb.quote_followups.length + 1}`, tenant_id: q.tenant_id, quote_id: q.id, note, by: me ? labelOf(me.id) : null,
-          created_at: new Date(Date.UTC(2026, 10, 18, 13, fakeDb.quote_followups.length)).toISOString() })
-      }
+      // 0049: nota obligatoria de 1 a 300 y solo presentados o en duda. 0050: ya no existe la versión sin nota.
+      if (!('p_note' in args)) return Promise.resolve({ data: null, error: { code: '42883', message: 'function public.mark_quote_followup(uuid) does not exist' } })
+      const note = String(args.p_note ?? '').trim()
+      if (!note || note.length > 300 || !['presentado', 'en_duda'].includes(String(q.status))) return Promise.resolve({ data: null, error: { code: '22023', message: 'nota' } })
+      const me = fakeDb.memberships.find((m) => m.tenant_id === q.tenant_id && m.user_id === current?.user.id)
+      fakeDb.quote_followups.push({ id: `qf-${fakeDb.quote_followups.length + 1}`, tenant_id: q.tenant_id, quote_id: q.id, note, by: me ? labelOf(me.id) : null,
+        created_at: new Date(Date.UTC(2026, 10, 18, 13, fakeDb.quote_followups.length)).toISOString() })
       q.last_followup_at = '2026-11-18T13:00:00Z'
     } else {
       if (args.p_status === 'perdido' && !args.p_reason) return Promise.resolve({ data: null, error: { code: '22023', message: 'motivo' } })

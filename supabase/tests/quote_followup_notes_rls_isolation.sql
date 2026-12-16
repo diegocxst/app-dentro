@@ -70,7 +70,7 @@ end $$;
 select pg_temp.assert_true(
   not has_function_privilege('anon', 'public.mark_quote_followup(uuid,text)', 'EXECUTE')
   and has_function_privilege('authenticated', 'public.mark_quote_followup(uuid,text)', 'EXECUTE')
-  and has_function_privilege('authenticated', 'public.mark_quote_followup(uuid)', 'EXECUTE')
+  and to_regprocedure('public.mark_quote_followup(uuid)') is null
   and not has_function_privilege('anon', 'public.list_quote_followups(uuid)', 'EXECUTE')
   and has_function_privilege('authenticated', 'public.list_quote_followups(uuid)', 'EXECUTE')
   and (select provolatile = 's' from pg_proc where oid = 'public.list_quote_followups(uuid)'::regprocedure)
@@ -80,7 +80,7 @@ select pg_temp.assert_true(
   and not has_table_privilege('authenticated', 'public.quote_followups', 'DELETE')
   and not has_table_privilege('anon', 'public.quote_followups', 'SELECT')
   and (select relrowsecurity from pg_class where oid = 'public.quote_followups'::regclass),
-  'la app solo lee los seguimientos (con RLS) y escribe por RPC; la versión de un argumento sigue para app.dentro.mx');
+  'la app solo lee los seguimientos (con RLS) y escribe por RPC; ya no existe la versión sin nota (0050)');
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -180,11 +180,9 @@ select pg_temp.bad('owner_a', format($$delete from public.quote_followups where 
 select pg_temp.expect_error(format($$update public.quote_followups set note = 'x' where quote_id = %L$$, pg_temp.v('q1')), '42501', 'nadie edita un seguimiento');
 select pg_temp.expect_error(format($$delete from public.quote_followups where quote_id = %L$$, pg_temp.v('q1')), '42501', 'nadie borra un seguimiento');
 
--- La versión de un argumento (app.dentro.mx) sigue funcionando y no crea historial.
-select pg_temp.login_as('owner_a');
-select public.mark_quote_followup(pg_temp.v('q1'));
-select pg_temp.logout();
-select pg_temp.assert_true((select count(*) from public.quote_followups where quote_id = pg_temp.v('q1')) = 1, 'la versión anterior solo actualiza la fecha');
+-- Sin la versión de un argumento (0050): no hay seguimiento sin nota.
+select pg_temp.bad('owner_a', format($$select public.mark_quote_followup(%L)$$, pg_temp.v('q1')), '42883', 'ya no existe el seguimiento sin nota');
+select pg_temp.assert_true((select count(*) from public.quote_followups where quote_id = pg_temp.v('q1')) = 1, 'el intento sin nota no deja rastro');
 
 -- --------------------------------------------- tablero: filas de tarjetas ----
 select pg_temp.assert_true(

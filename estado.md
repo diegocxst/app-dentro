@@ -20,7 +20,7 @@
 - **Ojo al publicar:** la versión de un argumento de `mark_quote_followup` se queda para app.dentro.mx; quitarla en una migración después de publicar E5.
 - **0049 aplicada (2026-12-15):** suites remotas OK (seguimiento, tablero y presupuestos), tipos regenerados (0001–0049), advisors sin novedades. Revisión visual del tablero en `localhost` (filas y frase unida, tema oscuro); el formulario del seguimiento lo prueba Diego.
 - **Pruebas guiadas de Diego (todo E5): todo bien (2026-12-15).**
-- **Diego aprobó e integró (2026-12-15, «Sí, integra y sube»).** **Publicada el mismo día** («Sí, publica»): 8 archivos subidos a `public_html/app`, SHA-256 iguales a `dist/`, `/pacientes` responde 200 y el tablero se ve en app.dentro.mx. Zip en `publicaciones/dentro-3df20fa.zip`. **Pendiente:** migración que quita la versión de un argumento de `mark_quote_followup`.
+- **Diego aprobó e integró (2026-12-15, «Sí, integra y sube»).** **Publicada el mismo día** («Sí, publica»): 8 archivos subidos a `public_html/app`, SHA-256 iguales a `dist/`, `/pacientes` responde 200 y el tablero se ve en app.dentro.mx. Zip en `publicaciones/dentro-3df20fa.zip`. **Limpieza (rama `feature/e5-limpieza`, «Sí, hazla»):** migración **0050** quita la versión de un argumento de `mark_quote_followup` + rollback; suites de tablero, avisos, presupuestos y seguimiento usan la versión con nota; 3 mutaciones fallan donde deben; tipos con aviso PROVISIONAL; fake igual que la base. tsc, eslint, 607 pruebas ×3, base TODO OK, build OK. **Falta aplicarla** («Sí, apruébalo y aplica»); no afecta lo publicado.
 
 ## E4-B2 · recorrido F1–F4 (publicada 2026-12-15)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
@@ -34,7 +34,7 @@
 - **Datos ficticios del recorrido (cuenta de Diego):** lead/paciente «Lead Recorrido Ficticio» (EXP-0008, tel. 55 0000 0001), citas 17 dic 11:00, 14 dic 18:00 (No asistió) y 19:00 (Llegó), 15 dic 16:00 y 17:30 con Luis Cast, P-0012 aceptado, pagos R-0012 y R-0013.
 
 ## Lo próximo, en orden
-1. Quitar la versión de un argumento de `mark_quote_followup` → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
+1. Aplicar e integrar 0050 → **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
 2. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
