@@ -299,6 +299,10 @@ select pg_temp.expect_error(
   format($$select public.update_tenant_identity(%L, p_display_name => '')$$, pg_temp.id('tenant_a')),
   '23514', 'no se acepta un nombre de clínica vacío');
 
+-- Plan: la clínica A tiene sucursales extra (0051).
+select set_config('role', 'none', true);
+update public.tenants set extra_branches = 3 where id = pg_temp.id('tenant_a');
+select pg_temp.login_as('owner_a');
 select set_config('core.branch_a2', (public.create_branch(pg_temp.id('tenant_a'), 'Sucursal Norte', 'Calle Prueba 1')).id::text, true);
 select pg_temp.expect_error(
   format($$select public.create_branch(%L, ' sucursal norte ')$$, pg_temp.id('tenant_a')),

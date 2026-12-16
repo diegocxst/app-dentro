@@ -165,6 +165,9 @@ select pg_temp.assert_true(
   'auditoría sin datos del paciente');
 
 -- Sucursales por membresía: recepción asignada a otra sucursal ya no agenda aquí.
+select set_config('role', 'none', true);
+update public.tenants set extra_branches = 1 where id = pg_temp.v('a');
+select pg_temp.login_as('owner_a');
 select set_config('ag.branch2', (public.create_branch(pg_temp.v('a'), 'Sucursal Norte')).id::text, true);
 select public.set_membership_branches(pg_temp.v('m_rec'), array[pg_temp.v('branch2')]);
 select pg_temp.login_as('reception_a');
