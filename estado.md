@@ -19,7 +19,8 @@
 - **E5-B (pedido de Diego tras sus pruebas, 2026-12-15):** migración **0049** (`quote_followups`, `mark_quote_followup(p_quote, p_note)` con nota obligatoria, `list_quote_followups`, `owner_dashboard` con filas) + rollback + suite de 6 actores (3 mutaciones) — commit `1c8a337`. Interfaz: «Registrar seguimiento» pide «¿Qué pasó en el seguimiento?» y el presupuesto muestra su historial; reenviar por WhatsApp lo registra solo; en el tablero, filas **Presentados / En duda / Aceptados (N)** con hasta 4 tarjetas que abren el presupuesto y «Ver más»; la frase de acción va unida a «Presupuestos sin seguimiento», debajo. tsc, eslint, **607 pruebas ×3**, base TODO OK, build OK.
 - **Ojo al publicar:** la versión de un argumento de `mark_quote_followup` se queda para app.dentro.mx; quitarla en una migración después de publicar E5.
 - **0049 aplicada (2026-12-15):** suites remotas OK (seguimiento, tablero y presupuestos), tipos regenerados (0001–0049), advisors sin novedades. Revisión visual del tablero en `localhost` (filas y frase unida, tema oscuro); el formulario del seguimiento lo prueba Diego.
-- **Siguiente:** pruebas guiadas de Diego (todo E5) y, con su resultado, «Sí, integra y sube».
+- **Pruebas guiadas de Diego (todo E5): todo bien (2026-12-15).**
+- **Siguiente:** con «Sí, integra y sube» → `merge --ff-only` en `main`, verificación completa, revisar secretos y `git push`.
 
 ## E4-B2 · recorrido F1–F4 (publicada 2026-12-15)
 - Decisiones en `docs/decisiones.md` (2026-12-14, E4-B2): lo que ya existe, escritorio y móvil; lo pequeño se corrige, lo grande se anota; fichas «Recorrido … Ficticio»; Diego inicia sesión por rol.
