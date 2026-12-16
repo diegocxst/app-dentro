@@ -1,5 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0048 · 2026-12-15. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0049 · 2026-12-15. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2246,6 +2246,59 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_followups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          patient_id: string
+          quote_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note: string
+          patient_id: string
+          quote_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          patient_id?: string
+          quote_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_followups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_followups_tenant_id_patient_id_fkey"
+            columns: ["tenant_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "quote_followups_tenant_id_quote_id_fkey"
+            columns: ["tenant_id", "quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       quote_items: {
         Row: {
           concept: string
@@ -3463,7 +3516,6 @@ export type Database = {
         }
         Returns: Json
       }
-      // ⚠️ PROVISIONAL (0049 sin aplicar).
       list_quote_followups: { Args: { p_quote: string }; Returns: Json }
       list_tasks: {
         Args: {
@@ -3478,38 +3530,69 @@ export type Database = {
         }
         Returns: Json
       }
-      // ⚠️ PROVISIONAL (0049 sin aplicar): regenerar con supabase gen types al aplicarla.
-      mark_quote_followup: {
-        Args: { p_quote: string } | { p_note: string; p_quote: string }
-        Returns: {
-          attended_by: string | null
-          created_at: string
-          created_by: string | null
-          doctor_id: string | null
-          down_payment: number
-          folio: number
-          id: string
-          installments: number
-          last_followup_at: string | null
-          lost_reason: string | null
-          notes: string | null
-          patient_id: string
-          sent_at: string | null
-          status: Database["public"]["Enums"]["quote_status"]
-          status_changed_at: string
-          tenant_id: string
-          title: string
-          total: number
-          updated_at: string
-          valid_until: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "quotes"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      mark_quote_followup:
+        | {
+            Args: { p_quote: string }
+            Returns: {
+              attended_by: string | null
+              created_at: string
+              created_by: string | null
+              doctor_id: string | null
+              down_payment: number
+              folio: number
+              id: string
+              installments: number
+              last_followup_at: string | null
+              lost_reason: string | null
+              notes: string | null
+              patient_id: string
+              sent_at: string | null
+              status: Database["public"]["Enums"]["quote_status"]
+              status_changed_at: string
+              tenant_id: string
+              title: string
+              total: number
+              updated_at: string
+              valid_until: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "quotes"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: { p_note: string; p_quote: string }
+            Returns: {
+              attended_by: string | null
+              created_at: string
+              created_by: string | null
+              doctor_id: string | null
+              down_payment: number
+              folio: number
+              id: string
+              installments: number
+              last_followup_at: string | null
+              lost_reason: string | null
+              notes: string | null
+              patient_id: string
+              sent_at: string | null
+              status: Database["public"]["Enums"]["quote_status"]
+              status_changed_at: string
+              tenant_id: string
+              title: string
+              total: number
+              updated_at: string
+              valid_until: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "quotes"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       mark_tasks_seen: { Args: { p_tenant: string }; Returns: number }
       odontogram: {
         Args: { p_at?: string; p_patient: string; p_tz?: string }
