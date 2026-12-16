@@ -90,6 +90,15 @@ describe('Edge Function invite-member', () => {
     expect(d.sendInvite).not.toHaveBeenCalled()
   })
 
+  it('si el plan ya está lleno, contesta 409 con el texto de la base y NO envía correo', async () => {
+    const message = 'Ya tienes tus 5 doctores. Agrega otro por $99 al mes.'
+    const d = deps({ createInvitation: vi.fn(async () => ({ data: null, error: { code: 'DL001', message } })) })
+    const res = await handleInvite(post(valid), d)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ status: 'error', code: 'plan_limit', message })
+    expect(d.sendInvite).not.toHaveBeenCalled()
+  })
+
   it('si el correo ya tiene cuenta, la invitación queda lista para su próximo ingreso', async () => {
     const d = deps({ sendInvite: vi.fn(async () => ({ error: { code: 'email_exists', status: 422 } })) })
     const res = await handleInvite(post(valid), d)

@@ -67,6 +67,16 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
 
       <div className="grow" />
 
+      {state.status === 'ready' && state.isPlatformAdmin && (
+        <NavLink
+          to="/plataforma"
+          className="flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium text-on-night-muted no-underline hover:bg-night-raised hover:text-on-night"
+        >
+          <Icon name="configuracion" />
+          <span className="grow">Plataforma</span>
+        </NavLink>
+      )}
+
       {canSeeGuide(role) && (
       <NavLink
         to={GUIDE_PATH}

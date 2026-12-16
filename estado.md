@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-15 · Por: Diego (con Claude)
+Última actualización: 2026-12-16 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -10,6 +10,12 @@
 - **En línea** (`app.dentro.mx`): publicado **`3df20fa`** (E5 · Tablero del dueño, 2026-12-15).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0050 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 50 migraciones aplicadas, 607 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+
+## M15-A · Panel de la plataforma (en curso, rama `feature/e3-m15-plataforma`)
+- **Orden decidido por Diego (2026-12-16):** M15 → M14 (página de inicio) → ajuste del logo → E6-A perfil público; luego el resto de E6. Planes y precios V1 en `docs/planes.md`. Decisiones de M14 y M15 en `docs/decisiones.md` (registro abierto sin casilla; Diego asume el riesgo de pacientes reales antes de P5).
+- **Hecho (2026-12-16):** migración **0051** `platform_plans` (plan = `kind`; prueba de 30 días `trial_ends_at` y **solo lectura al vencer** vía `can_write`; límites por triggers: doctores, equipo, pasantes, sucursales y 15 sillones, error `DL001`; «Atiendo pacientes» `memberships.attends`; RPC `plan_usage`, `set_member_attends`, `platform_overview`, `platform_tenants`, `platform_update_plan`, `platform_set_trial`; clínicas existentes → Clínica, activas, sin prueba y con los extras que necesiten) + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `2af29e6`. Interfaz: `/plataforma` (solo superadmin, también sin clínica propia): uso de la base y documentos con aviso al 80 %, usuarios, clínicas por estatus y por semana, enlaces a Supabase y Hostinger; lista paginada con búsqueda y filtro; extender o activar la prueba, cambiar plan y extras, suspender, reactivar o cancelar, siempre con motivo. Avisos en la clínica: «Te quedan N días de prueba» (dueña, desde 7 días antes) y «Tu prueba de 30 días terminó». «Atiendo pacientes» en Mi perfil (gerencia). Mensajes del límite en doctores, sucursales e invitaciones (la Edge Function `invite-member` traduce `DL001`: **hay que volver a desplegarla** al aplicar). Tipos con aviso PROVISIONAL. Fake con las mismas reglas.
+- **Verificación:** tsc, eslint, **624 pruebas ×3**, base TODO OK, build OK. Falta revisión visual (necesita 0051 aplicada) y pruebas guiadas de Diego.
+- **Al aplicar 0051:** queda en solo lectura cualquier clínica de prueba creada después (30 días); Dientitos y las existentes quedan activas sin prueba. Diego (y Lalo) deben estar en `private.platform_admins` para ver el panel.
 
 ## E5 · M9 Tablero del dueño (publicada 2026-12-15)
 - Decisiones de Diego registradas (2026-12-15, `docs/decisiones.md`): como `Main.dc.html` dentro de «Tu negocio, por dentro»; periodo Semana/Mes/Año; recepción sin montos; una RPC de solo lectura. Valores por omisión de Claude en la misma fecha (sin seguimiento, comparación al mismo día, etc.).
@@ -34,9 +40,10 @@
 - **Datos ficticios del recorrido (cuenta de Diego):** lead/paciente «Lead Recorrido Ficticio» (EXP-0008, tel. 55 0000 0001), citas 17 dic 11:00, 14 dic 18:00 (No asistió) y 19:00 (Llegó), 15 dic 16:00 y 17:30 con Luis Cast, P-0012 aceptado, pagos R-0012 y R-0013.
 
 ## Lo próximo, en orden
-1. **E6** integraciones (M11 Meta, link de pago con cuentas de la clínica —B6—, M13 perfil público, Google Calendar).
-2. **Antes del lanzamiento (aprobado el 2026-12-11):** M14 página de inicio con 30 días de prueba y campo de referido, M15 panel de la plataforma con anuncios, y ajuste del logo. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
-3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
+1. **M15-A** aplicar y probar; **M15-B** anuncios y notificaciones.
+2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
+3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
+4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)
 - **P5** revisión legal (aviso de privacidad, contrato, **firmas en pantalla antes de usarlas con pacientes reales**). Pacientes reales solo después de P5 y con un proyecto de Supabase de producción de pago (ver `docs/despliegue.md`).

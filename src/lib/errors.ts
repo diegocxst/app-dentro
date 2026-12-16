@@ -46,6 +46,9 @@ export function authErrorMessage(error: ErrorLike): string {
 /** Errores de las RPC del núcleo (SQLSTATE definidos en la migración 20261115000100). */
 export function clinicErrorMessage(error: ErrorLike): string {
   switch (error?.code) {
+    case 'DL001':
+      // Límite del plan (0051): la base trae el texto para la clínica.
+      return planLimitMessage(error)
     case '23505':
       return 'Esa dirección ya la usa otra clínica. Prueba con otra.'
     case '23514':
@@ -72,4 +75,10 @@ export function rpcErrorMessage(error: ErrorLike, messages: { duplicate?: string
     default:
       return clinicErrorMessage(error)
   }
+}
+
+/** Límite del plan (DL001): el texto viene de la base; se suma cómo pedir más. */
+export function planLimitMessage(error: ErrorLike): string {
+  const base = (error?.message ?? '').trim() || 'Llegaste al límite de tu plan.'
+  return `${base} Escríbenos y lo activamos.`
 }

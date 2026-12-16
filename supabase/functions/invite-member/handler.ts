@@ -55,6 +55,9 @@ function rpcFailure(error: NonNullable<RpcError>, origin: string): Response {
       return fail(403, 'forbidden', 'No tienes permiso para invitar en esta clínica.', origin)
     case '23505':
       return fail(409, 'already_member', 'Esa persona ya es parte de tu equipo.', origin)
+    case 'DL001':
+      // Límite del plan (0051): el texto lo escribe la base para la clínica.
+      return fail(409, 'plan_limit', error.message || 'Llegaste al límite de tu plan.', origin)
     case 'P0002':
       return fail(404, 'not_found', 'Ese doctor ya no está disponible para invitar.', origin)
     case '22023':

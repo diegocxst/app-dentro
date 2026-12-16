@@ -110,6 +110,9 @@ export function fakeTenant(overrides: Row = {}): Row {
     created_by: null,
     created_at: '2026-11-15T00:00:00Z',
     updated_at: '2026-11-15T00:00:00Z',
+    trial_ends_at: null,
+    extra_doctors: 0,
+    extra_branches: 0,
     ...overrides,
   }
 }
@@ -117,7 +120,7 @@ export function fakeTenant(overrides: Row = {}): Row {
 /** Siembra una clínica con la persona de la sesión como dueña y una sucursal. */
 export function seedClinic(tenant: Row = fakeTenant(), userId = fakeUser().id, role = 'owner', branch: Row = {}) {
   fakeDb.tenants.push(tenant)
-  fakeDb.memberships.push({ id: `m-${String(tenant.id)}`, tenant_id: tenant.id, user_id: userId, role, status: 'active', display_name: '', created_at: '2026-11-15T00:00:00Z' })
+  fakeDb.memberships.push({ id: `m-${String(tenant.id)}`, tenant_id: tenant.id, user_id: userId, role, status: 'active', display_name: '', attends: role === 'owner', created_at: '2026-11-15T00:00:00Z' })
   if (!fakeDb.profiles.some((p) => p.id === userId)) fakeDb.profiles.push({ id: userId, full_name: 'Dueña Prueba', phone_e164: null, avatar_path: null, title: '' })
   fakeDb.branches.push({ id: tenant.id === TENANT_ID ? BRANCH_ID : `b-${String(tenant.id)}`, tenant_id: tenant.id, name: 'Sucursal principal', address: '', is_active: true, timezone: 'America/Mexico_City', opening_hours: {}, ...branch })
 }
@@ -251,7 +254,153 @@ function upsertDoctorSettings(m: Row, a: Record<string, unknown>) {
 }
 
 // ── Comisiones (M6-A): mismas reglas y límites que la base (periodo ≤ 400 días, ≤ 200 movimientos) ──
-const err = (code: string) => Promise.resolve({ data: null, error: { code, message: code } })
+const err = (code: string, message: string = code) => Promise.resolve({ data: null, error: { code, message } })
+
+// ------------------------------------------------------------ planes (0051) --
+/** Superadmin de plataforma en las pruebas (como `private.platform_admins`). */
+export const fakePlatform = { admin: false }
+type PlanCat = 'doctors' | 'staff' | 'interns' | 'branches'
+const memberCats = (role: unknown, attends: unknown): PlanCat[] => {
+  const out: PlanCat[] = []
+  if (role === 'doctor' || role === 'doctor_collab' || ((role === 'owner' || role === 'admin') && attends === true)) out.push('doctors')
+  if (role === 'admin' || role === 'reception') out.push('staff')
+  if (role === 'doctor_intern') out.push('interns')
+  return out
+}
+function planLimit(t: Row | undefined, cat: PlanCat): number | null {
+  const indep = t?.kind === 'independent'
+  const extraD = Number(t?.extra_doctors ?? 0)
+  const extraB = Number(t?.extra_branches ?? 0)
+  if (cat === 'doctors') return (indep ? 2 : 5) + extraD
+  if (cat === 'staff') return indep ? 1 : null
+  if (cat === 'interns') return 3
+  return indep ? 1 : 1 + extraB
+}
+function planUsed(tenantId: unknown, cat: PlanCat, skipMembership?: unknown): number {
+  if (cat === 'branches') return fakeDb.branches.filter((b) => b.tenant_id === tenantId && b.is_active !== false).length
+  const members = fakeDb.memberships.filter((m) => m.tenant_id === tenantId && m.status !== 'revoked' && m.id !== skipMembership && memberCats(m.role, m.attends).includes(cat)).length
+  const invites = fakeDb.invitations.filter((i) => i.tenant_id === tenantId && i.status === 'pending' && i.membership_id == null && memberCats(i.role, false).includes(cat)).length
+  return members + invites
+}
+function planFullMessage(t: Row | undefined, cat: PlanCat, limit: number): string {
+  const indep = t?.kind === 'independent'
+  if (cat === 'doctors' && indep && limit >= 5) return 'Tu plan Consultorio llega hasta 5 doctores. Cambia al plan Clínica para agregar más.'
+  if (cat === 'doctors') return `Ya tienes tus ${limit} doctores. Agrega otro por $99 al mes.`
+  if (cat === 'staff') return 'Tu plan Consultorio incluye 1 cuenta de recepción o administración. Cambia al plan Clínica para tener más.'
+  if (cat === 'interns') return 'Puedes tener hasta 3 pasantes.'
+  if (indep) return 'Tu plan Consultorio incluye 1 sucursal. Cambia al plan Clínica para agregar más.'
+  return limit === 1 ? 'Tu plan incluye 1 sucursal. Agrega otra por $199 al mes.' : `Ya tienes tus ${limit} sucursales. Agrega otra por $199 al mes.`
+}
+/** Como `private.check_plan_room`: null si cabe; si no, el error DL001 con el texto de la base. */
+function planRoom(tenantId: unknown, cat: PlanCat, skipMembership?: unknown): RpcResult | null {
+  const t = fakeDb.tenants.find((x) => x.id === tenantId)
+  const limit = planLimit(t, cat)
+  if (limit !== null && planUsed(tenantId, cat, skipMembership) >= limit) return err('DL001', planFullMessage(t, cat, limit))
+  return null
+}
+const usageOf = (t: Row | undefined, cat: PlanCat) => ({ used: planUsed(t?.id, cat), limit: planLimit(t, cat) })
+
+function planRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  if (fn === 'am_i_platform_admin') return Promise.resolve({ data: fakePlatform.admin, error: null })
+  if (fn === 'plan_usage') {
+    const t = fakeDb.tenants.find((x) => x.id === args.p_tenant)
+    const mine = fakeDb.memberships.some((m) => m.tenant_id === args.p_tenant && m.user_id === current?.user.id && m.status === 'active')
+    if (!t || (!mine && !fakePlatform.admin)) return err('P0002')
+    return Promise.resolve({
+      data: { kind: t.kind, trial_ends_at: t.trial_ends_at ?? null, extra_doctors: t.extra_doctors ?? 0, extra_branches: t.extra_branches ?? 0, doctors: usageOf(t, 'doctors'), staff: usageOf(t, 'staff'), interns: usageOf(t, 'interns'), branches: usageOf(t, 'branches') },
+      error: null,
+    })
+  }
+  if (fn === 'set_member_attends') {
+    const m = fakeDb.memberships.find((x) => x.id === args.p_membership)
+    if (!m) return err('P0002')
+    const mine = fakeDb.memberships.find((x) => x.tenant_id === m.tenant_id && x.user_id === current?.user.id && x.status === 'active')
+    if (!mine || (mine.role !== 'owner' && mine.role !== 'admin')) return err('42501')
+    if (m.role !== 'owner' && m.role !== 'admin') return err('22023')
+    if (args.p_attends === true && m.attends !== true) {
+      const full = planRoom(m.tenant_id, 'doctors', m.id)
+      if (full) return full
+    }
+    m.attends = args.p_attends === true
+    return Promise.resolve({ data: structuredClone(m), error: null })
+  }
+  if (!fn.startsWith('platform_') && fn !== 'admin_set_tenant_status') return null
+  if (!fakePlatform.admin) return err('42501')
+  const reasonOk = String(args.p_reason ?? '').trim().length >= 5
+  if (fn === 'platform_overview') {
+    const now = Date.now()
+    const tenants = fakeDb.tenants
+    const trialOf = (t: Row) => (t.trial_ends_at == null ? 'none' : new Date(String(t.trial_ends_at)).getTime() > now ? 'trial' : 'expired')
+    return Promise.resolve({
+      data: {
+        db_bytes: 12 * 1024 * 1024,
+        storage_bytes: 850 * 1024 * 1024,
+        users: fakeDb.profiles.length,
+        tenants: tenants.length,
+        in_trial: tenants.filter((t) => t.status === 'active' && trialOf(t) === 'trial').length,
+        trial_expired: tenants.filter((t) => t.status === 'active' && trialOf(t) === 'expired').length,
+        active: tenants.filter((t) => t.status === 'active' && trialOf(t) === 'none').length,
+        suspended: tenants.filter((t) => t.status === 'suspended').length,
+        cancelled: tenants.filter((t) => t.status === 'cancelled').length,
+        weeks: ['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'].map((week, i) => ({ week, tenants: i === 7 ? tenants.length : 0 })),
+      },
+      error: null,
+    })
+  }
+  if (fn === 'platform_tenants') {
+    const filter = String(args.p_filter ?? 'all')
+    if (!['all', 'trial', 'expired', 'active', 'suspended', 'cancelled'].includes(filter)) return err('22023')
+    const q = String(args.p_search ?? '').trim().toLowerCase()
+    const now = Date.now()
+    const rows = fakeDb.tenants
+      .filter((t) => !q || String(t.display_name).toLowerCase().includes(q) || String(t.slug).includes(q))
+      .filter((t) => {
+        const trial = t.trial_ends_at == null ? 'none' : new Date(String(t.trial_ends_at)).getTime() > now ? 'trial' : 'expired'
+        if (filter === 'all') return true
+        if (filter === 'trial' || filter === 'expired') return t.status === 'active' && trial === filter
+        if (filter === 'active') return t.status === 'active' && trial === 'none'
+        return t.status === filter
+      })
+    const limit = Math.min(Math.max(Number(args.p_limit ?? 50), 1), 100)
+    const offset = Math.max(Number(args.p_offset ?? 0), 0)
+    const page = rows.slice(offset, offset + limit).map((t) => ({
+      id: t.id, display_name: t.display_name, slug: t.slug, kind: t.kind, status: t.status, trial_ends_at: t.trial_ends_at ?? null, created_at: t.created_at,
+      extra_doctors: t.extra_doctors ?? 0, extra_branches: t.extra_branches ?? 0, owner_name: t.owner_display_name, owner_email: 'duena@example.test',
+      doctors: usageOf(t, 'doctors'), staff: usageOf(t, 'staff'), interns: usageOf(t, 'interns'), branches: usageOf(t, 'branches'),
+      users: fakeDb.memberships.filter((m) => m.tenant_id === t.id && m.status === 'active' && m.user_id != null).length,
+      patients: fakeDb.patients.filter((p) => p.tenant_id === t.id).length, appointments_30d: 0, storage_bytes: 0, last_activity: null,
+    }))
+    return Promise.resolve({ data: { total: rows.length, rows: page }, error: null })
+  }
+  const t = fakeDb.tenants.find((x) => x.id === args.p_tenant)
+  if (!reasonOk) return err('22023')
+  if (!t) return err('P0002')
+  if (fn === 'platform_set_trial') {
+    const ends = args.p_ends_at == null ? null : String(args.p_ends_at)
+    if (ends !== null && new Date(ends).getTime() <= Date.now()) return err('22023')
+    t.trial_ends_at = ends
+    return Promise.resolve({ data: structuredClone(t), error: null })
+  }
+  if (fn === 'platform_update_plan') {
+    const kind = args.p_kind
+    const extraD = Number(args.p_extra_doctors)
+    const extraB = Number(args.p_extra_branches)
+    if (kind === 'independent' && (extraD > 3 || extraB > 0)) return err('22023')
+    const next = { ...t, kind, extra_doctors: extraD, extra_branches: extraB }
+    for (const cat of ['doctors', 'staff', 'interns', 'branches'] as const) {
+      const limit = planLimit(next, cat)
+      const used = planUsed(t.id, cat)
+      if (limit !== null && used > limit) return err('DL001', `La clínica usa ${used} y el plan quedaría en ${limit}. Primero que archive o quite lo que sobra.`)
+    }
+    Object.assign(t, { kind, extra_doctors: extraD, extra_branches: extraB })
+    return Promise.resolve({ data: structuredClone(t), error: null })
+  }
+  if (fn === 'admin_set_tenant_status') {
+    t.status = args.p_status
+    return Promise.resolve({ data: structuredClone(t), error: null })
+  }
+  return null
+}
 // Como la base: la fecha de un movimiento es la del día en la zona de la clínica (no UTC).
 const localDate = (iso: unknown) => {
   const v = String(iso)
@@ -1089,7 +1238,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (calendar) return calendar
   const commission = commissionRpc(fn, args)
   if (commission) return commission
-  if (fn === 'am_i_platform_admin') return Promise.resolve({ data: false, error: null })
+  const plan = planRpc(fn, args)
+  if (plan) return plan
   if (fn === 'accept_privacy_notice') {
     const notice = fakeDb.privacy_notices.find((n) => n.is_current)
     if (!notice || notice.version !== args.p_version) return Promise.resolve({ data: null, error: { code: '22023', message: 'cambió' } })
@@ -2108,6 +2258,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const b = fakeDb.branches.find((x) => x.id === args.p_branch)
     const dup = fakeDb.chairs.some((c) => c.branch_id === args.p_branch && String(c.name).toLowerCase() === String(args.p_name).trim().toLowerCase())
     if (dup) return Promise.resolve({ data: null, error: { code: '23505', message: 'dup' } })
+    if (fakeDb.chairs.filter((c) => c.branch_id === args.p_branch && c.is_active !== false).length >= 15) return err('DL001', 'Llegaste al máximo de 15 sillones en esta sucursal.')
     const row = { id: `chair-${fakeDb.chairs.length + 1}`, tenant_id: b?.tenant_id, branch_id: args.p_branch, name: String(args.p_name).trim(), is_active: true, created_at: `2026-11-16T00:00:0${fakeDb.chairs.length}Z` }
     fakeDb.chairs.push(row)
     return Promise.resolve({ data: row, error: null })
@@ -2118,6 +2269,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     return Promise.resolve({ data: c ?? null, error: null })
   }
   if (fn === 'create_branch') {
+    const full = planRoom(args.p_tenant, 'branches')
+    if (full) return full
     const row = { id: `branch-${fakeDb.branches.length + 1}`, tenant_id: args.p_tenant, name: args.p_name, address: args.p_address ?? '', is_active: true, created_at: '2026-11-16T01:00:00Z' }
     fakeDb.branches.push(row)
     return Promise.resolve({ data: row, error: null })
@@ -2179,6 +2332,10 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     if (fn === 'create_doctor' && !['doctor', 'doctor_collab', 'doctor_intern'].includes(String(args.p_role ?? 'doctor'))) return err('22023')
     if (name.length > 120 || (name.length < 2 && (offline || name !== ''))) return err('22023')
     if (badDoctorFields(args)) return err('22023')
+    if (!target) {
+      const full = planRoom(tenant, args.p_role === 'doctor_intern' ? 'interns' : 'doctors')
+      if (full) return full
+    }
     const m: Row = target ?? { id: `m-doc-${fakeDb.memberships.length + 1}`, tenant_id: tenant, user_id: null, role: args.p_role ?? 'doctor', status: 'active', created_at: '2026-11-23T12:00:00Z' }
     m.display_name = name
     if (!target) fakeDb.memberships.push(m)
@@ -2188,7 +2345,14 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (fn === 'update_member_role' || fn === 'revoke_member') {
     const m = fakeDb.memberships.find((x) => x.id === args.p_membership)
     if (m && fn === 'update_member_role' && m.user_id == null && !['doctor', 'doctor_collab', 'doctor_intern'].includes(String(args.p_role))) return err('22023')
-    if (m && fn === 'update_member_role') m.role = args.p_role
+    if (m && fn === 'update_member_role') {
+      const before = m.status === 'revoked' ? [] : memberCats(m.role, m.attends)
+      for (const cat of memberCats(args.p_role, m.attends)) {
+        const full = before.includes(cat) ? null : planRoom(m.tenant_id, cat, m.id)
+        if (full) return full
+      }
+      m.role = args.p_role
+    }
     if (m && fn === 'revoke_member') m.status = 'revoked'
     return Promise.resolve({ data: m ?? null, error: null })
   }
@@ -2246,6 +2410,7 @@ export function resetFakeSupabase() {
   fakeSupabase.auth.setSession.mockReset()
   for (const k of Object.keys(fakeDb) as (keyof Db)[]) fakeDb[k] = []
   fakeStorage.length = 0
+  fakePlatform.admin = false
   for (const k of Object.keys(rpcOverrides)) delete rpcOverrides[k]
   for (const k of Object.keys(functionOverrides)) delete functionOverrides[k]
 }

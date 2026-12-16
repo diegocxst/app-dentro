@@ -57,6 +57,7 @@ import { NewLeadPage } from '@/pages/leads/NewLeadPage'
 import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
+import { PlatformPage } from '@/pages/platform/PlatformPage'
 import { GUIDE_PATH, SECTIONS } from './navigation'
 
 const guest = (page: ReactNode) => <GuestOnly>{page}</GuestOnly>
@@ -94,6 +95,8 @@ export const routes: RouteObject[] = [
       { path: '/bienvenida/equipo', element: <RequireClinic><StepTeamPage /></RequireClinic> },
       { path: '/bienvenida/tratamientos', element: <RequireClinic><StepTreatmentsPage /></RequireClinic> },
       { path: '/bienvenida/whatsapp', element: <RequireClinic><StepWhatsappPage /></RequireClinic> },
+      // Panel de la plataforma (M15-A): solo superadmin; no exige clínica propia.
+      { path: '/plataforma', element: <PlatformPage /> },
       // Panel de la clínica activa.
       {
         path: '/',

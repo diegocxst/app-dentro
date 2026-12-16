@@ -9,6 +9,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { Alert } from '@/components/ui/Alert'
 import { useRevalidateOnNavigate } from '@/hooks/useRevalidateOnNavigate'
+import { readOnlyReason, showTrialWarning, trialState, trialWarningText } from '@/lib/plans'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 /**
@@ -22,7 +23,11 @@ export function AppLayout() {
   // Si alguien guardó un cambio (horario, sucursales, datos de la clínica), al entrar a otra
   // sección se ve sin refrescar el navegador.
   useRevalidateOnNavigate(pathname, revalidate)
-  const suspended = active?.tenant.status === 'suspended'
+  // Hora de entrada (pureza de render); al navegar se revalida la clínica.
+  const [now] = useState(() => new Date())
+  const readOnly = active ? readOnlyReason(active.tenant, now) : null
+  const trial = active ? trialState(active.tenant.trial_ends_at, now) : null
+  const trialWarning = active?.role === 'owner' && readOnly === null && trial !== null && trial.kind === 'trial' && showTrialWarning(trial) ? trial.daysLeft : null
   // El menú móvil queda abierto solo en la ruta donde se abrió: al navegar se cierra solo.
   const [menuAt, setMenuAt] = useState<string | null>(null)
   const menuOpen = menuAt === pathname
@@ -44,9 +49,19 @@ export function AppLayout() {
           <div className="mb-6 empty:hidden">
             <OfflineBanner />
           </div>
-          {suspended && (
+          {readOnly === 'suspended' && (
             <Alert tone="warning" title="Tu clínica está en solo lectura" className="mb-6">
               Puedes consultar tu información, pero no hacer cambios. Escríbenos a soporte para reactivarla.
+            </Alert>
+          )}
+          {readOnly === 'trial_expired' && (
+            <Alert tone="warning" title="Tu prueba de 30 días terminó" className="mb-6">
+              Tu clínica está en solo lectura: puedes consultar tu información, pero no hacer cambios. Escríbenos para activar tu plan.
+            </Alert>
+          )}
+          {trialWarning !== null && (
+            <Alert tone="info" title={trialWarningText(trialWarning)} className="mb-6">
+              Al terminar, tu clínica queda en solo lectura. Escríbenos para elegir tu plan y seguir sin pausas.
             </Alert>
           )}
           <SectionErrorBoundary resetKey={pathname}>

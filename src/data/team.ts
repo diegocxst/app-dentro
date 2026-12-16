@@ -1,6 +1,7 @@
 import type { Tables, TenantRole } from '@/lib/db'
 import type { AssignableRole } from '@/lib/roles'
 import { memberName } from '@/lib/doctors'
+import { planLimitMessage } from '@/lib/errors'
 import { parseHours, type OpeningHours } from '@/lib/hours'
 import { supabase } from '@/lib/supabase'
 
@@ -102,6 +103,7 @@ export async function inviteMember(input: { tenantId: string; email: string; rol
   const ctx = (error as { context?: Response }).context
   const body = ctx && typeof ctx.json === 'function' ? ((await ctx.json().catch(() => null)) as { status?: string; code?: string; message?: string } | null) : null
   if (body?.status === 'email_failed') return 'email_failed'
+  if (body?.code === 'plan_limit') throw new InviteError('plan_limit', planLimitMessage({ message: body.message }))
   throw new InviteError(body?.code ?? 'network', body?.message ?? 'No pudimos enviar la invitación. Revisa tu conexión y vuelve a intentarlo.')
 }
 
