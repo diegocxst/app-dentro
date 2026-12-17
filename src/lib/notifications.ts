@@ -115,7 +115,7 @@ export function describe(n: NotificationItem, today: string) {
       label: KIND_LABEL[n.kind],
       title: n.ticket_subject ?? 'Tu ticket de soporte',
       detail: [n.ticket_number != null ? `#${n.ticket_number}` : null, n.ticket_status ? TICKET_STATUS[n.ticket_status] : null].filter(Boolean).join(' · '),
-      href: n.ticket_id ? `/ayuda/${n.ticket_id}` : '/ayuda',
+      href: n.ticket_id ? `/ayuda/${n.ticket_id}` : '/ayuda?vista=tickets',
     }
   }
   const who = n.actor_name ?? undefined

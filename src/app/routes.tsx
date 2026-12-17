@@ -58,6 +58,7 @@ import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
 import { PlatformPage } from '@/pages/platform/PlatformPage'
+import { HelpArticlePage } from '@/pages/help/HelpArticlePage'
 import { NewTicketPage } from '@/pages/support/NewTicketPage'
 import { SupportPage } from '@/pages/support/SupportPage'
 import { TicketPage } from '@/pages/support/TicketPage'
@@ -149,6 +150,8 @@ export const routes: RouteObject[] = [
           // M15-B2-A: Ayuda y soporte (todos los roles).
           { path: 'ayuda', element: <SupportPage /> },
           { path: 'ayuda/nuevo', element: <NewTicketPage /> },
+          // M15-B2-B: un artículo de la guía.
+          { path: 'ayuda/guia/:id', element: <HelpArticlePage /> },
           { path: 'ayuda/:id', element: <TicketPage /> },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },

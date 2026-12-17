@@ -1,5 +1,6 @@
 import { useId, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { HelpButton } from '@/components/help/HelpButton'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { PlatformBell } from '@/components/platform/PlatformBell'
 import { Badge } from '@/components/ui/Badge'
@@ -110,6 +111,7 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
         <div className="grow" />
         {!admin && <ClinicSwitcher />}
         {!admin && <BranchSelect />}
+        {!admin && <HelpButton />}
         {admin ? <PlatformBell /> : <NotificationBell />}
         {!admin && (
           <div data-tour="nuevo" className="hidden lg:block">
@@ -127,6 +129,7 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
             <span className="truncate font-display text-ui font-bold">{admin ? 'dentro - Admin' : clinic.displayName}</span>
             <span className="truncate text-label font-normal text-ink-muted">{admin ? 'Panel de la plataforma' : branchName}</span>
           </div>
+          {!admin && <HelpButton />}
           {admin ? <PlatformBell /> : <NotificationBell />}
         </div>
         {!admin && <SearchField />}

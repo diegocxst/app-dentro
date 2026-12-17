@@ -34,6 +34,8 @@ export type TicketDetail = TicketSummary & { tenant_id: string; tenant_name: str
 export type TicketPage = { total: number; items: TicketSummary[]; open?: number }
 
 export const SUPPORT_PATH = '/ayuda'
+/** La pestaña «Tickets» de Ayuda y soporte. */
+export const SUPPORT_TICKETS_PATH = '/ayuda?vista=tickets'
 export const PLATFORM_TICKETS_PATH = '/plataforma/tickets'
 export const SUPPORT_BUCKET = 'support-attachments'
 export const TICKETS_PER_PAGE = 25

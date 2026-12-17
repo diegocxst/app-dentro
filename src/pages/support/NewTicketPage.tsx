@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { createTicket } from '@/data/support'
 import { rpcErrorMessage } from '@/lib/errors'
-import { BODY_MAX, checkFiles, KIND_LABEL, kindsFor, SUBJECT_MAX, SUPPORT_PATH, type TicketKind } from '@/lib/support'
+import { BODY_MAX, checkFiles, KIND_LABEL, kindsFor, SUBJECT_MAX, SUPPORT_PATH, SUPPORT_TICKETS_PATH, type TicketKind } from '@/lib/support'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -97,7 +97,7 @@ export function NewTicketPage() {
           <Button type="submit" loading={busy}>
             Enviar ticket
           </Button>
-          <Link to={SUPPORT_PATH} className="inline-flex min-h-11 items-center px-2 text-ui font-semibold text-violet">
+          <Link to={SUPPORT_TICKETS_PATH} className="inline-flex min-h-11 items-center px-2 text-ui font-semibold text-violet">
             Cancelar
           </Link>
         </div>

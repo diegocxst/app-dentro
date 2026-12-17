@@ -34,6 +34,9 @@ describe('M15-B2-A · Ayuda y soporte en la clínica', () => {
     const [menu] = screen.getAllByRole('navigation', { name: 'Menú principal' })
     await user.click(within(menu!).getByRole('link', { name: 'Ayuda y soporte' }))
     expect(await screen.findByRole('heading', { name: 'Ayuda y soporte' })).toBeInTheDocument()
+    // M15-B2-B: abre en «Guía»; los tickets van en su pestaña.
+    expect(screen.getByRole('tab', { name: 'Guía' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('tab', { name: 'Tickets' }))
     expect(await screen.findByText('Aún no tienes tickets')).toBeInTheDocument()
 
     await user.click(screen.getAllByRole('link', { name: 'Nuevo ticket' })[0]!)
@@ -90,7 +93,7 @@ describe('M15-B2-A · Ayuda y soporte en la clínica', () => {
   it('recepción ve solo los suyos; la dueña, todos', async () => {
     seedTicket({ id: 'st-otro', number: 13, created_by: 'u-otra', subject: 'Ticket de otra persona' })
     fakeDb.memberships.push({ id: 'm-otra', tenant_id: TENANT_ID, user_id: 'u-otra', role: 'reception', status: 'active', display_name: 'Lucía' })
-    await renderApp('/ayuda', { role: 'reception' })
+    await renderApp('/ayuda?vista=tickets', { role: 'reception' })
     expect(await screen.findByText('Aún no tienes tickets')).toBeInTheDocument()
     expect(screen.queryByText('Ticket de otra persona')).not.toBeInTheDocument()
   })
@@ -99,7 +102,7 @@ describe('M15-B2-A · Ayuda y soporte en la clínica', () => {
     const user = userEvent.setup()
     seedTicket({ status: 'resuelto', last_from: 'platform' })
     fakeDb.support_messages.push({ id: 'sm-2', tenant_id: TENANT_ID, ticket_id: 'st-1', author: SUPER, from_platform: true, body: 'Ya quedó. Recarga la página.', created_at: new Date().toISOString() })
-    await renderApp('/ayuda')
+    await renderApp('/ayuda?vista=tickets')
     const link = await screen.findByRole('link', { name: /No carga la agenda/ })
     expect(within(link).getByText('Resuelto')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: /No carga la agenda/ }))

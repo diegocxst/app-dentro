@@ -5,7 +5,7 @@ import { TicketConversation } from '@/components/support/TicketConversation'
 import { Alert } from '@/components/ui/Alert'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getTicket } from '@/data/support'
-import { SUPPORT_PATH, type TicketDetail } from '@/lib/support'
+import { SUPPORT_TICKETS_PATH, type TicketDetail } from '@/lib/support'
 import { useRecentNotifications } from '@/hooks/useNotifications'
 import { PageHeader } from '@/pages/PageHeader'
 
@@ -38,7 +38,7 @@ export function TicketPage() {
   const t = state.data
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <Link to={SUPPORT_PATH} className="self-start text-caption font-semibold text-violet">
+      <Link to={SUPPORT_TICKETS_PATH} className="self-start text-caption font-semibold text-violet">
         ← Ayuda y soporte
       </Link>
       {state.failed && !t ? (
