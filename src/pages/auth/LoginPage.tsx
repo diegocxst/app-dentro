@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { markFreshLogin } from '@/auth/platformLanding'
 import { safeNextPath } from '@/auth/safeNextPath'
 import { ResendConfirmation } from '@/components/auth/ResendConfirmation'
 import { Alert } from '@/components/ui/Alert'
@@ -38,7 +39,10 @@ export function LoginPage() {
       if (error.code === 'email_not_confirmed') setUnconfirmed(email)
       return
     }
-    navigate(safeNextPath(state?.from), { replace: true })
+    const next = safeNextPath(state?.from)
+    // Sin una página pedida, el superadmin entra a dentro - Admin (M15-B1).
+    if (next === '/') markFreshLogin()
+    navigate(next, { replace: true })
   })
 
   const footer =

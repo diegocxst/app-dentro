@@ -92,7 +92,10 @@ describe('M15-A · panel de la plataforma', () => {
     fakePlatform.admin = true
     const { router } = await renderApp('/', { tenant: fakeTenant() })
     const group = (await screen.findAllByRole('group', { name: 'Administración de dentro' }))[0]!
-    expect(group).toHaveClass('border-t')
+    // M15-B1: dentro - Admin va hasta arriba, luego el separador y el menú de la clínica.
+    expect(group).toHaveClass('border-b')
+    const inicio = within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('link', { name: 'Inicio' })
+    expect(group.compareDocumentPosition(inicio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const link = within(group).getByRole('link', { name: 'dentro - Admin' })
     expect(link).toHaveAttribute('href', '/plataforma')
     await router.navigate('/plataforma')

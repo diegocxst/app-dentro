@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -258,7 +258,7 @@ const err = (code: string, message: string = code) => Promise.resolve({ data: nu
 
 // ------------------------------------------------------------ planes (0051) --
 /** Superadmin de plataforma en las pruebas (como `private.platform_admins`). */
-export const fakePlatform = { admin: false }
+export const fakePlatform = { admin: false, spaceOver: false, spaceCheckedOn: '' }
 type PlanCat = 'doctors' | 'staff' | 'interns' | 'branches'
 const memberCats = (role: unknown, attends: unknown): PlanCat[] => {
   const out: PlanCat[] = []
@@ -324,6 +324,7 @@ function planRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     m.attends = args.p_attends === true
     return Promise.resolve({ data: structuredClone(m), error: null })
   }
+  if (fn === 'list_platform_notifications' || fn === 'open_platform_notifications') return platformNoticesRpc(fn, args)
   if (!fn.startsWith('platform_') && fn !== 'admin_set_tenant_status') return null
   if (!fakePlatform.admin) return err('42501')
   const reasonOk = String(args.p_reason ?? '').trim().length >= 5
@@ -378,7 +379,9 @@ function planRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   if (fn === 'platform_set_trial') {
     const ends = args.p_ends_at == null ? null : String(args.p_ends_at)
     if (ends !== null && new Date(ends).getTime() <= Date.now()) return err('22023')
+    const wasTrial = t.trial_ends_at != null
     t.trial_ends_at = ends
+    if (wasTrial && ends === null && t.status === 'active') notifyManagers(t.id, 'account_active')
     return Promise.resolve({ data: structuredClone(t), error: null })
   }
   if (fn === 'platform_update_plan') {
@@ -392,14 +395,95 @@ function planRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       const used = planUsed(t.id, cat)
       if (limit !== null && used > limit) return err('DL001', `La clínica usa ${used} y el plan quedaría en ${limit}. Primero que archive o quite lo que sobra.`)
     }
+    const changed = t.kind !== kind || Number(t.extra_doctors ?? 0) !== extraD || Number(t.extra_branches ?? 0) !== extraB
     Object.assign(t, { kind, extra_doctors: extraD, extra_branches: extraB })
+    if (changed) notifyManagers(t.id, 'plan_changed')
     return Promise.resolve({ data: structuredClone(t), error: null })
   }
   if (fn === 'admin_set_tenant_status') {
+    if (t.status !== 'active' && args.p_status === 'active') notifyManagers(t.id, 'account_active')
     t.status = args.p_status
     return Promise.resolve({ data: structuredClone(t), error: null })
   }
   return null
+}
+// ------------------------------------------------- avisos de cuenta (0052) ---
+const isManager = (m: Row | undefined) => m?.role === 'owner' || m?.role === 'admin'
+/** Como el trigger tenants_notify_account: avisa a la gerencia activa. */
+function notifyManagers(tenantId: unknown, kind: 'plan_changed' | 'account_active') {
+  for (const m of fakeDb.memberships.filter((x) => x.tenant_id === tenantId && x.status === 'active' && isManager(x))) notify(tenantId, m.id, kind)
+}
+const trialEndDate = (t: Row | undefined) => (t?.trial_ends_at ? localDate(t.trial_ends_at) : null)
+/** Como private.ensure_trial_notifications: 7, 3 o 1 día (el más cercano) o vencida. */
+function ensureTrialNotices(tenantId: unknown, me: Row) {
+  const t = fakeDb.tenants.find((x) => x.id === tenantId)
+  if (!isManager(me) || !t?.trial_ends_at || t.status !== 'active') return
+  const left = new Date(String(t.trial_ends_at)).getTime() - Date.now()
+  const end = trialEndDate(t)
+  const kind = left <= 0 ? 'trial_expired' : 'trial_ending'
+  const days = left <= 0 ? null : left <= 86400000 ? 1 : left <= 3 * 86400000 ? 3 : left <= 7 * 86400000 ? 7 : undefined
+  if (days === undefined) return
+  if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n.ref_date === end && (n.notice_days ?? null) === days))
+    notify(tenantId, me.id, kind, { ref_date: end, notice_days: days })
+}
+/** Como can_see_notification (0052) para los avisos de cuenta. */
+function accountNoticeVisible(n: Row, me: Row) {
+  if (!['trial_ending', 'trial_expired', 'plan_changed', 'account_active'].includes(String(n.kind))) return true
+  if (!isManager(me)) return false
+  if (n.kind === 'plan_changed' || n.kind === 'account_active') return true
+  return trialEndDate(fakeDb.tenants.find((x) => x.id === n.tenant_id)) === n.ref_date
+}
+const accountFields = (n: Row) => {
+  const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
+  const plan = n.kind === 'plan_changed' || n.kind === 'account_active'
+  const trial = n.kind === 'trial_ending' || n.kind === 'trial_expired'
+  return { notice_days: n.notice_days ?? null, ref_date: n.ref_date ?? null, plan_kind: plan ? (t?.kind ?? null) : null, trial_ends_at: trial ? (t?.trial_ends_at ?? null) : null }
+}
+/** Como list_platform_notifications / open_platform_notifications (0052): por superadmin. */
+function platformNoticesRpc(fn: string, args: Record<string, unknown>): RpcResult {
+  if (!fakePlatform.admin) return err('42501')
+  const me = current?.user.id
+  const mine = () => fakeDb.platform_notifications.filter((n) => n.recipient === me)
+  const add = (kind: string, extra: Row) =>
+    fakeDb.platform_notifications.push({ id: `pn-${fakeDb.platform_notifications.length + 1}`, recipient: me, kind, tenant_id: null, ref_date: null, opened_at: null, created_at: new Date().toISOString(), ...extra })
+  if (fn === 'open_platform_notifications') {
+    if (args.p_id && !mine().some((n) => n.id === args.p_id)) return err('P0002', 'Aviso no encontrado')
+    const rows = mine().filter((n) => !n.opened_at && (!args.p_id || n.id === args.p_id))
+    for (const n of rows) n.opened_at = new Date().toISOString()
+    return Promise.resolve({ data: rows.length, error: null })
+  }
+  const scope = String(args.p_scope ?? 'recent')
+  if (!['recent', 'all'].includes(scope)) return err('22023', 'Filtro no válido')
+  const now = Date.now()
+  for (const t of fakeDb.tenants.filter((x) => x.status === 'active' && x.trial_ends_at != null)) {
+    const ends = new Date(String(t.trial_ends_at)).getTime()
+    if (ends > now + 3 * 86400000) continue
+    const kind = ends <= now ? 'tenant_trial_expired' : 'tenant_trial_ending'
+    const ref = trialEndDate(t)
+    if (!mine().some((n) => n.kind === kind && n.tenant_id === t.id && n.ref_date === ref)) add(kind, { tenant_id: t.id, ref_date: ref })
+  }
+  // Espacio: el resumen falso usa 850 MB de 1 GB en documentos (pasa del 80 %); una revisión al día.
+  const today = localDate(new Date(now).toISOString())
+  if (fakePlatform.spaceCheckedOn !== today) {
+    fakePlatform.spaceCheckedOn = today
+    if (!fakePlatform.spaceOver) add('space_storage', { ref_date: today })
+    fakePlatform.spaceOver = true
+  }
+  const visible = mine().filter((n) => {
+    if (n.kind !== 'tenant_trial_ending' && n.kind !== 'tenant_trial_expired') return true
+    const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
+    return t?.status === 'active' && trialEndDate(t) === n.ref_date
+  })
+  const shown = visible
+    .filter((n) => !n.opened_at || (scope === 'recent' ? now - new Date(String(n.opened_at)).getTime() < 48 * 3600000 : now - new Date(String(n.created_at)).getTime() < 15 * 86400000))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || String(b.id).localeCompare(String(a.id)))
+  const limit = Math.min(Math.max(Number(args.p_limit ?? 20), 1), 100)
+  const offset = Math.max(Number(args.p_offset ?? 0), 0)
+  const items = shown.slice(offset, offset + limit).map((n) => {
+    const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
+    return { id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, tenant_id: n.tenant_id, tenant_name: t?.display_name ?? null, tenant_kind: t?.kind ?? null, trial_ends_at: t?.trial_ends_at ?? null, ref_date: n.ref_date }
+  })
+  return Promise.resolve({ data: { total: shown.length, unread: visible.filter((n) => !n.opened_at).length, items }, error: null })
 }
 // Como la base: la fecha de un movimiento es la del día en la zona de la clínica (no UTC).
 const localDate = (iso: unknown) => {
@@ -1046,7 +1130,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         const e = fakeDb.calendar_events.find((x) => x.id === n.event_id)
         if (!e || !eventSeen(e, me)) return false
       }
-      return true
+      return accountNoticeVisible(n, me)
     }
     if (fn === 'open_notifications') {
       if (args.p_id && !fakeDb.notifications.some((n) => n.id === args.p_id && n.recipient === me.id)) return taskErr('P0002', 'Notificación no encontrada')
@@ -1083,6 +1167,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'quote_no_reply' && n.quote_id === q.id && n.ref_date === ref)) notify(q.tenant_id, me.id, 'quote_no_reply', { quote_id: q.id, ref_date: ref })
       }
     }
+    ensureTrialNotices(args.p_tenant, me)
     const mine = fakeDb.notifications.filter((n) => n.tenant_id === args.p_tenant && n.recipient === me.id && visible(n))
     const shown = mine
       .filter((n) =>
@@ -1108,6 +1193,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         patient_id: pid, patient_name: fakeDb.patients.find((p) => p.id === pid)?.full_name ?? null,
         lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
         ...eventFields(n.event_id),
+        ...accountFields(n),
       }
     })
     return Promise.resolve({ data: { total: shown.length, unread: mine.filter((n) => !n.opened_at).length, items }, error: null })
@@ -2411,6 +2497,8 @@ export function resetFakeSupabase() {
   for (const k of Object.keys(fakeDb) as (keyof Db)[]) fakeDb[k] = []
   fakeStorage.length = 0
   fakePlatform.admin = false
+  fakePlatform.spaceOver = false
+  fakePlatform.spaceCheckedOn = ''
   for (const k of Object.keys(rpcOverrides)) delete rpcOverrides[k]
   for (const k of Object.keys(functionOverrides)) delete functionOverrides[k]
 }

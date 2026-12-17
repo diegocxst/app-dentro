@@ -1,5 +1,6 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
+import { clearFreshLogin, peekFreshLogin } from '@/auth/platformLanding'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { SignOutButton } from '@/components/layout/SignOutButton'
 import { Alert } from '@/components/ui/Alert'
@@ -24,12 +25,22 @@ function CenteredMessage({ children }: { children: ReactNode }) {
  * Panel de la clínica: exige una clínica activa. Sin clínica → alta (/bienvenida).
  * Clínica cancelada → aviso, sin acceso a los datos (la RLS tampoco los entrega).
  */
-export function RequireClinic({ children }: { children: ReactNode }) {
+export function RequireClinic({ children, platformLanding = false }: { children: ReactNode; platformLanding?: boolean }) {
   const { state, active, refresh, logoUrl } = useWorkspace()
   const tenant = active?.tenant ?? null
   const identity = useMemo(() => (tenant ? identityFromTenant(tenant, logoUrl) : null), [tenant, logoUrl])
+  // M15-B1: recién iniciada la sesión, el superadmin entra a dentro - Admin (una sola vez).
+  const [freshLogin] = useState(() => platformLanding && peekFreshLogin())
+  const ready = state.status === 'ready'
+  useEffect(() => {
+    if (platformLanding && ready) clearFreshLogin()
+  }, [platformLanding, ready])
 
   if (state.status === 'loading') return <FullPageSpinner />
+  // Superadmin: al iniciar sesión, o si no tiene clínica propia, su lugar es dentro - Admin.
+  if (platformLanding && state.status === 'ready' && state.isPlatformAdmin && (freshLogin || !tenant)) {
+    return <Navigate to="/plataforma" replace />
+  }
   if (state.status === 'error') {
     return (
       <CenteredMessage>

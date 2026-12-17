@@ -43,6 +43,25 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         </div>
       </div>
 
+      {/* M15-B1: dentro - Admin va hasta arriba; luego el separador y el menú de la clínica. */}
+      {state.status === 'ready' && state.isPlatformAdmin && (
+        <div role="group" aria-label="Administración de dentro" className="-mt-3 flex flex-col gap-1 border-b border-night-border pb-3">
+          <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
+          <NavLink
+            to="/plataforma"
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
+              )
+            }
+          >
+            <Icon name="admin" />
+            <span className="grow">dentro - Admin</span>
+          </NavLink>
+        </div>
+      )}
+
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {menuFor(role).map((s) => (
           <li key={s.id}>
@@ -64,24 +83,6 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
           </li>
         ))}
       </ul>
-
-      {state.status === 'ready' && state.isPlatformAdmin && (
-        <div role="group" aria-label="Administración de dentro" className="flex flex-col gap-1 border-t border-night-border pt-3">
-          <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
-          <NavLink
-            to="/plataforma"
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-              )
-            }
-          >
-            <Icon name="admin" />
-            <span className="grow">dentro - Admin</span>
-          </NavLink>
-        </div>
-      )}
 
       <div className="grow" />
 

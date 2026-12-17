@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { LoadError } from '@/components/feedback/LoadError'
 import { SignOutButton } from '@/components/layout/SignOutButton'
+import { PlatformBell } from '@/components/platform/PlatformBell'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -27,6 +28,7 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { RequireClinic } from '@/workspace/RequireClinic'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
+import { PlatformNoticesContent } from './PlatformNoticesContent'
 import { TenantAdmin } from './TenantAdmin'
 
 const LINKS = [
@@ -38,38 +40,43 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { d
 
 /**
  * «dentro - Admin» (M15-A): solo para el superadmin (Diego y Lalo). Con clínica propia se ve con el
- * menú; sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
+ * menú (en otros colores, M15-B1); sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
+ * `view`: el resumen con las clínicas o los avisos de la plataforma (M15-B1).
  */
-export function PlatformPage() {
+export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' }) {
   const { state, active } = useWorkspace()
   if (state.status === 'loading') return <FullPageSpinner />
   if (state.status !== 'ready' || !state.isPlatformAdmin) return <Navigate to="/" replace />
+  const content = view === 'notices' ? <PlatformNoticesContent /> : <AdminContent />
   // Con clínica propia: dentro del panel, con el menú. Sin clínica (p. ej. Lalo): pantalla aparte.
   if (active) {
     return (
       <RequireClinic>
-        <AppLayout>
-          <AdminContent />
-        </AppLayout>
+        <AppLayout>{content}</AppLayout>
       </RequireClinic>
     )
   }
   return (
-    <div className="min-h-dvh bg-surface text-ink">
+    <div className="zone-admin min-h-dvh bg-surface text-ink">
       <header className="flex flex-wrap items-center gap-4 bg-night px-4 py-3 text-on-night md:px-6 lg:px-8">
-        <BrandLogo width={96} variant="negative" />
-        <span className="text-ui font-semibold">Admin</span>
+        <Link to="/plataforma" aria-label="dentro - Admin, inicio" className="flex items-center gap-3 text-on-night no-underline">
+          <BrandLogo width={96} variant="negative" />
+          <span className="text-ui font-semibold">Admin</span>
+        </Link>
         <div className="grow" />
+        <PlatformBell />
         <SignOutButton tone="night" />
       </header>
       <main id="contenido" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 md:px-6 lg:px-8">
-        <AdminContent />
+        {content}
       </main>
     </div>
   )
 }
 
 function AdminContent() {
+  const [params] = useSearchParams()
+  const search = params.get('buscar') ?? ''
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -78,7 +85,8 @@ function AdminContent() {
         description="Plan, prueba y uso de cada clínica. Solo conteos: aquí no se ven datos de pacientes."
       />
       <Overview />
-      <TenantList />
+      {/* Un aviso abre la clínica: la lista empieza buscándola por nombre. */}
+      <TenantList key={search} initialSearch={search} />
     </div>
   )
 }
@@ -175,9 +183,9 @@ function Overview() {
   )
 }
 
-function TenantList() {
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
+function TenantList({ initialSearch = '' }: { initialSearch?: string }) {
+  const [search, setSearch] = useState(initialSearch)
+  const [query, setQuery] = useState(initialSearch)
   const [filter, setFilter] = useState<PlatformFilter>('all')
   const [page, setPage] = useState(0)
   const [attempt, setAttempt] = useState(0)

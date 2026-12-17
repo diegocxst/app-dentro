@@ -141,3 +141,31 @@
 @media (prefers-reduced-motion: reduce) {
   .bell-ringing, .bell-dot-pulse { animation: none; }
 }
+
+/* dentro - Admin (M15-B1): otros colores para distinguir el panel de la plataforma del de la
+   clínica. Menú y barras en petróleo; fondo y resaltados con un tinte turquesa. */
+.zone-admin {
+  --night: #0B2A33;
+  --night-raised: #123B46;
+  --night-active: #1A4D5A;
+  --night-border: #1A4D5A;
+  --on-night-muted: #A6C6CE;
+  --surface: #F4F9FA;
+  --lavender: #E0F1F4;
+}
+:root[data-theme='dark'] .zone-admin {
+  --night: #0B2A33;
+  --night-raised: #123B46;
+  --night-active: #1A4D5A;
+  --night-border: #1A4D5A;
+  --surface: #081A1F;
+  --surface-raised: #0E262D;
+  --lavender: #15363F;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .zone-admin {
+    --surface: #081A1F;
+    --surface-raised: #0E262D;
+    --lavender: #15363F;
+  }
+}

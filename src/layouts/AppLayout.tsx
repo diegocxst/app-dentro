@@ -10,6 +10,8 @@ import { Topbar } from '@/components/layout/Topbar'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { useRevalidateOnNavigate } from '@/hooks/useRevalidateOnNavigate'
+import { cn } from '@/lib/cn'
+import { isAdminPath } from '@/lib/platformNotices'
 import { readOnlyReason, showTrialWarning, trialState, trialWarningText } from '@/lib/plans'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -37,8 +39,10 @@ export function AppLayout({ children }: { children?: ReactNode }) {
   const [menuAt, setMenuAt] = useState<string | null>(null)
   const menuOpen = menuAt === pathname
   const closeMenu = useCallback(() => setMenuAt(null), [])
+  // M15-B1: en dentro - Admin cambian los colores, la campana y el banner (sin avisos de la clínica).
+  const admin = isAdminPath(pathname)
   return (
-    <div className="flex min-h-dvh bg-surface text-ink">
+    <div className={cn('flex min-h-dvh bg-surface text-ink', admin && 'zone-admin')} data-zone={admin ? 'admin' : undefined}>
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-violet focus:px-4 focus:py-2 focus:text-on-violet"
@@ -49,17 +53,17 @@ export function AppLayout({ children }: { children?: ReactNode }) {
         <Sidebar />
       </div>
       <div className="flex min-w-0 grow flex-col">
-        <Topbar onOpenMenu={() => setMenuAt(pathname)} menuOpen={menuOpen} />
+        <Topbar onOpenMenu={() => setMenuAt(pathname)} menuOpen={menuOpen} admin={admin} />
         <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-480 grow px-4 pt-6 pb-44 outline-none md:px-6 lg:px-8 lg:pt-8 lg:pb-12">
           <div className="mb-6 empty:hidden">
             <OfflineBanner />
           </div>
-          {readOnly === 'suspended' && (
+          {!admin && readOnly === 'suspended' && (
             <Alert tone="warning" title="Tu clínica está en solo lectura" className="mb-6">
               Puedes consultar tu información, pero no hacer cambios. Escríbenos a soporte para reactivarla.
             </Alert>
           )}
-          {readOnly === 'trial_expired' && (
+          {!admin && readOnly === 'trial_expired' && (
             <Alert tone="warning" title="Tu prueba de 30 días terminó" className="mb-6">
               Tu clínica está en solo lectura: puedes consultar tu información, pero no hacer cambios. Escríbenos para activar tu plan.
             </Alert>
@@ -70,7 +74,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
               {trialWarningText(trialNote.daysLeft)} Termina el {trialNote.endsAt.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.
             </p>
           )}
-          {trialWarning !== null && (
+          {!admin && trialWarning !== null && (
             <Alert tone="info" title={trialWarningText(trialWarning)} className="mb-6">
               Al terminar, tu clínica queda en solo lectura. Escríbenos para elegir tu plan y seguir sin pausas.
             </Alert>
@@ -82,7 +86,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
       </div>
       <MobileTabBar />
       {menuOpen && <MobileMenu onClose={closeMenu} />}
-      <div data-tour="nuevo" className="fixed right-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 lg:hidden">
+      <div data-tour="nuevo" hidden={admin} className="fixed right-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 lg:hidden">
         <NewMenu variant="fab" />
       </div>
     </div>

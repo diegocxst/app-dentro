@@ -1,7 +1,10 @@
 import { useId, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { PlatformBell } from '@/components/platform/PlatformBell'
+import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
+import { cn } from '@/lib/cn'
 import { useClinic } from '@/lib/clinic-context'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicSwitcher } from './ClinicSwitcher'
@@ -86,12 +89,12 @@ function MenuButton({ onClick, open }: { onClick: () => void; open: boolean }) {
 }
 
 /** Barra superior. Réplica de `Barra.dc.html` (escritorio) y del encabezado de `Movil-MiDia.dc.html` (móvil). */
-export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => void; menuOpen?: boolean }) {
+export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpenMenu?: () => void; menuOpen?: boolean; admin?: boolean }) {
   const clinic = useClinic()
   const { branches, activeBranchId } = useWorkspace()
   const branchName = branches.find((b) => b.id === activeBranchId)?.name
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-surface-raised">
+    <header className={cn('sticky top-0 z-20 border-b bg-surface-raised', admin ? 'border-b-4 border-night' : 'border-border')}>
       {/* Escritorio y tablet */}
       <div className="hidden min-h-16 items-center gap-3 px-6 py-3 md:flex lg:gap-4 lg:px-8">
         <div className="flex shrink-0 items-center gap-3 lg:hidden">
@@ -99,11 +102,15 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
           <ClinicAvatar size="md" />
           <span className="font-display text-ui font-bold">{clinic.displayName}</span>
         </div>
-        <SearchField className="max-w-120 min-w-0 flex-[1_1_200px]" />
+        {admin ? (
+          <Badge tone="info">dentro - Admin</Badge>
+        ) : (
+          <SearchField className="max-w-120 min-w-0 flex-[1_1_200px]" />
+        )}
         <div className="grow" />
-        <ClinicSwitcher />
-        <BranchSelect />
-        <NotificationBell />
+        {!admin && <ClinicSwitcher />}
+        {!admin && <BranchSelect />}
+        {admin ? <PlatformBell /> : <NotificationBell />}
         <div data-tour="nuevo" className="hidden lg:block">
           <NewMenu variant="button" />
         </div>
@@ -115,12 +122,12 @@ export function Topbar({ onOpenMenu, menuOpen = false }: { onOpenMenu?: () => vo
           {onOpenMenu && <MenuButton onClick={onOpenMenu} open={menuOpen} />}
           <ClinicAvatar size="md" />
           <div className="flex min-w-0 grow flex-col">
-            <span className="truncate font-display text-ui font-bold">{clinic.displayName}</span>
-            <span className="truncate text-label font-normal text-ink-muted">{branchName}</span>
+            <span className="truncate font-display text-ui font-bold">{admin ? 'dentro - Admin' : clinic.displayName}</span>
+            <span className="truncate text-label font-normal text-ink-muted">{admin ? 'Panel de la plataforma' : branchName}</span>
           </div>
-          <NotificationBell />
+          {admin ? <PlatformBell /> : <NotificationBell />}
         </div>
-        <SearchField />
+        {!admin && <SearchField />}
       </div>
     </header>
   )

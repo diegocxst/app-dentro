@@ -97,11 +97,13 @@ export const routes: RouteObject[] = [
       { path: '/bienvenida/whatsapp', element: <RequireClinic><StepWhatsappPage /></RequireClinic> },
       // Panel de la plataforma (M15-A): solo superadmin; no exige clínica propia.
       { path: '/plataforma', element: <PlatformPage /> },
+      // M15-B1: avisos de la plataforma (campana propia, sin mezclar con los de la clínica).
+      { path: '/plataforma/avisos', element: <PlatformPage view="notices" /> },
       // Panel de la clínica activa.
       {
         path: '/',
         element: (
-          <RequireClinic>
+          <RequireClinic platformLanding>
             <AppLayout />
           </RequireClinic>
         ),

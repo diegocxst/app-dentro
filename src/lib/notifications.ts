@@ -4,7 +4,10 @@ import { dueLabel } from './tasks'
 
 /** Reglas puras de las notificaciones (M8-A). */
 
-export type NotificationKind = 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
+export type NotificationKind =
+  | 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
+  // M15-B1: avisos de cuenta (solo gerencia).
+  | 'trial_ending' | 'trial_expired' | 'plan_changed' | 'account_active'
 export type NotificationScope = 'recent' | 'all'
 
 /** Una notificación (lo que devuelve `list_notifications`). */
@@ -33,6 +36,11 @@ export type NotificationItem = {
   event_all_day?: boolean | null
   event_for_team?: boolean | null
   event_repeat?: string | null
+  /** M15-B1: avisos de cuenta. */
+  notice_days?: number | null
+  ref_date?: string | null
+  plan_kind?: 'clinic' | 'independent' | null
+  trial_ends_at?: string | null
 }
 
 export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
@@ -49,10 +57,48 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   task_reminder: 'Recordatorio',
   quote_no_reply: 'Presupuesto sin respuesta',
   event: 'Evento en el calendario',
+  trial_ending: 'Prueba gratis',
+  trial_expired: 'Tu prueba terminó',
+  plan_changed: 'Tu plan cambió',
+  account_active: 'Tu cuenta está activa',
+}
+
+const ACCOUNT_KINDS: readonly NotificationKind[] = ['trial_ending', 'trial_expired', 'plan_changed', 'account_active']
+const PLAN_NAME = { clinic: 'Clínica', independent: 'Consultorio' } as const
+const LONG_DAY = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', timeZone: DEFAULT_TZ })
+
+/** Avisos de cuenta (M15-B1): llevan a Inicio, donde está la tarjeta «Prueba gratis». */
+function describeAccount(n: NotificationItem) {
+  const ends = n.trial_ends_at ? LONG_DAY.format(new Date(n.trial_ends_at)) : null
+  const plan = n.plan_kind ? PLAN_NAME[n.plan_kind] : null
+  if (n.kind === 'trial_ending') {
+    const days = n.notice_days ?? 0
+    return {
+      label: KIND_LABEL.trial_ending,
+      title: days === 1 ? 'Tu prueba termina mañana' : `Te quedan ${days} días de prueba`,
+      detail: ends ? `Termina el ${ends}. Escríbenos para elegir tu plan.` : 'Escríbenos para elegir tu plan.',
+      href: '/',
+    }
+  }
+  if (n.kind === 'trial_expired') {
+    return {
+      label: KIND_LABEL.trial_expired,
+      title: 'Tu clínica está en solo lectura',
+      detail: 'Escríbenos para activar tu plan.',
+      href: '/',
+    }
+  }
+  return {
+    label: KIND_LABEL[n.kind],
+    title: n.kind === 'account_active' ? 'Ya puedes usar dentro sin límite de tiempo' : plan ? `Ahora tienes el plan ${plan}` : 'Revisa los límites de tu plan',
+    detail: plan ? `Plan ${plan}` : '',
+    href: '/',
+  }
 }
 
 /** Texto y enlace de una notificación. */
 export function describe(n: NotificationItem, today: string) {
+  if (ACCOUNT_KINDS.includes(n.kind)) return describeAccount(n)
   const who = n.actor_name ?? undefined
   const about = n.patient_name ?? (n.lead_name ? `Lead · ${n.lead_name}` : null)
   if (n.kind === 'quote_no_reply') {

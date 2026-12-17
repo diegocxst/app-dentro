@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0051 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (M15-B1): 0052 a mano (list_platform_notifications, open_platform_notifications, notifications.notice_days) hasta aplicarla.
 export type Json =
   | string
   | number
@@ -1459,6 +1460,7 @@ export type Database = {
           event_id: string | null
           id: string
           kind: string
+          notice_days: number | null
           opened_at: string | null
           quote_id: string | null
           recipient: string
@@ -1473,6 +1475,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           kind: string
+          notice_days?: number | null
           opened_at?: string | null
           quote_id?: string | null
           recipient: string
@@ -1486,6 +1489,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           kind?: string
+          notice_days?: number | null
           opened_at?: string | null
           quote_id?: string | null
           recipient?: string
@@ -3535,6 +3539,10 @@ export type Database = {
         }
         Returns: Json
       }
+      list_platform_notifications: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string }
+        Returns: Json
+      }
       list_quote_followups: { Args: { p_quote: string }; Returns: Json }
       list_tasks: {
         Args: {
@@ -3590,6 +3598,7 @@ export type Database = {
         Returns: number
       }
       open_patient: { Args: { p_patient: string }; Returns: Json }
+      open_platform_notifications: { Args: { p_id?: string }; Returns: number }
       owner_dashboard: {
         Args: { p_period?: string; p_tenant: string }
         Returns: Json

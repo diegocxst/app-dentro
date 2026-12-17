@@ -4,17 +4,31 @@ import { useClinicToday } from '@/hooks/useClinicToday'
 import { cn } from '@/lib/cn'
 import { ago, describe, type NotificationItem } from '@/lib/notifications'
 
+type Notice = { id: string; created_at: string; opened_at: string | null }
+type Described = { label: string; title: string; detail: string; href: string }
+
 /**
  * Lista de notificaciones (campana, Inicio y página). Las no abiertas llevan un fondo
  * lavanda sutil y un punto; tocar una la marca abierta y lleva a lo que avisa.
+ * M15-B1: con `describeItem` sirve también para los avisos de dentro - Admin.
  */
-export function NotificationList({ items, onOpen, compact = false }: { items: NotificationItem[]; onOpen: (n: NotificationItem) => void; compact?: boolean }) {
+export function NotificationList<T extends Notice = NotificationItem>({
+  items,
+  onOpen,
+  compact = false,
+  describeItem,
+}: {
+  items: T[]
+  onOpen: (n: T) => void
+  compact?: boolean
+  describeItem?: (n: T) => Described
+}) {
   const today = useClinicToday()
   const [now] = useState(() => Date.now())
   return (
     <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {items.map((n) => {
-        const d = describe(n, today)
+        const d = describeItem ? describeItem(n) : describe(n as unknown as NotificationItem, today)
         const unread = !n.opened_at
         return (
           <li key={n.id}>
