@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -258,7 +258,8 @@ const err = (code: string, message: string = code) => Promise.resolve({ data: nu
 
 // ------------------------------------------------------------ planes (0051) --
 /** Superadmin de plataforma en las pruebas (como `private.platform_admins`). */
-export const fakePlatform = { admin: false, spaceOver: false, spaceCheckedOn: '' }
+/** `adminIds`: superadmins que reciben los avisos de tickets (como `private.platform_admins`). */
+export const fakePlatform = { admin: false, spaceOver: false, spaceCheckedOn: '', adminIds: [] as string[] }
 type PlanCat = 'doctors' | 'staff' | 'interns' | 'branches'
 const memberCats = (role: unknown, attends: unknown): PlanCat[] => {
   const out: PlanCat[] = []
@@ -481,9 +482,151 @@ function platformNoticesRpc(fn: string, args: Record<string, unknown>): RpcResul
   const offset = Math.max(Number(args.p_offset ?? 0), 0)
   const items = shown.slice(offset, offset + limit).map((n) => {
     const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
-    return { id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, tenant_id: n.tenant_id, tenant_name: t?.display_name ?? null, tenant_kind: t?.kind ?? null, trial_ends_at: t?.trial_ends_at ?? null, ref_date: n.ref_date }
+    return { id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, tenant_id: n.tenant_id, tenant_name: t?.display_name ?? null, tenant_kind: t?.kind ?? null, trial_ends_at: t?.trial_ends_at ?? null, ref_date: n.ref_date, ...ticketFields(n.ticket_id) }
   })
   return Promise.resolve({ data: { total: shown.length, unread: visible.filter((n) => !n.opened_at).length, items }, error: null })
+}
+// ------------------------------------------------ tickets de soporte (0053) --
+const SUPPORT_STATUS = ['abierto', 'en_proceso', 'resuelto']
+const supportMember = (tenant: unknown) => {
+  const t = fakeDb.tenants.find((x) => x.id === tenant)
+  return t && t.status !== 'cancelled' ? taskMe(tenant) : undefined
+}
+/** Como private.can_see_ticket: plataforma, quien lo abrió o la gerencia. */
+const ticketSeen = (t: Row) => {
+  if (fakePlatform.admin) return true
+  const me = supportMember(t.tenant_id)
+  return !!me && (t.created_by === current?.user.id || isManager(me))
+}
+const authorName = (tenant: unknown, uid: unknown) => {
+  const m = fakeDb.memberships.find((x) => x.tenant_id === tenant && x.user_id === uid)
+  return (m ? memberLabel(m) : String(fakeDb.profiles.find((p) => p.id === uid)?.full_name ?? '').trim()) || null
+}
+function ticketFields(id: unknown) {
+  const t = fakeDb.support_tickets.find((x) => x.id === id)
+  return { ticket_id: id ?? null, ticket_number: t?.number ?? null, ticket_subject: t?.subject ?? null, ticket_status: t?.status ?? null, ticket_kind: t?.kind ?? null }
+}
+const ticketSummary = (t: Row) => ({
+  id: t.id, number: t.number, kind: t.kind, subject: t.subject, status: t.status, last_from: t.last_from, created_at: t.created_at,
+  last_message_at: t.last_message_at, mine: t.created_by === current?.user.id, author_name: authorName(t.tenant_id, t.created_by),
+  tenant_id: t.tenant_id, tenant_name: fakeDb.tenants.find((x) => x.id === t.tenant_id)?.display_name ?? null,
+})
+const byLast = (a: Row, b: Row) => String(b.last_message_at).localeCompare(String(a.last_message_at)) || String(a.id).localeCompare(String(b.id))
+const okBody = (v: unknown) => { const n = String(v ?? '').trim().length; return n >= 1 && n <= 4000 }
+/** Como notify_ticket_clinic: quien lo abrió y la dueña o el dueño; uno sin abrir por ticket y tipo. */
+function notifyTicketClinic(t: Row, kind: string) {
+  for (const m of fakeDb.memberships.filter((x) => x.tenant_id === t.tenant_id && x.status === 'active' && (x.user_id === t.created_by || x.role === 'owner'))) {
+    const open = fakeDb.notifications.find((n) => n.recipient === m.id && n.kind === kind && n.ticket_id === t.id && !n.opened_at)
+    if (open) open.created_at = new Date().toISOString()
+    else notify(t.tenant_id, m.id, kind, { ticket_id: t.id })
+  }
+}
+/** Como notify_ticket_platform: a cada superadmin (en las pruebas, `fakePlatform.adminIds`). */
+function notifyTicketPlatform(t: Row, kind: string) {
+  for (const uid of fakePlatform.adminIds) {
+    const open = fakeDb.platform_notifications.find((n) => n.recipient === uid && n.kind === kind && n.ticket_id === t.id && !n.opened_at)
+    if (open) open.created_at = new Date().toISOString()
+    else fakeDb.platform_notifications.push({ id: `pn-${fakeDb.platform_notifications.length + 1}`, recipient: uid, kind, tenant_id: t.tenant_id, ticket_id: t.id, ref_date: null, opened_at: null, created_at: new Date().toISOString() })
+  }
+}
+function addMessage(t: Row, body: unknown, fromPlatform: boolean) {
+  const m = { id: `sm-${fakeDb.support_messages.length + 1}`, tenant_id: t.tenant_id, ticket_id: t.id, author: current?.user.id, from_platform: fromPlatform, body: String(body).trim(), created_at: new Date().toISOString() }
+  fakeDb.support_messages.push(m)
+  t.last_message_at = m.created_at
+  t.last_from = fromPlatform ? 'platform' : 'clinic'
+  return m
+}
+const supportPage = (rows: Row[], args: Record<string, unknown>) => {
+  const limit = Math.min(Math.max(Number(args.p_limit ?? 25), 1), 100)
+  const offset = Math.max(Number(args.p_offset ?? 0), 0)
+  return rows.slice(offset, offset + limit).map(ticketSummary)
+}
+function supportRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  if (fn === 'create_support_ticket') {
+    const me = supportMember(args.p_tenant)
+    if (!me) return err('42501', 'Sin acceso')
+    if (!['duda', 'falla', 'plan'].includes(String(args.p_kind))) return err('22023', 'Elige el tipo de ticket')
+    if (args.p_kind === 'plan' && !isManager(me)) return err('42501', 'Solo la gerencia pide cambios de plan')
+    const subject = String(args.p_subject ?? '').trim()
+    if (subject.length < 3 || subject.length > 120 || !okBody(args.p_body)) return err('22023', 'Revisa el asunto y el mensaje')
+    const now = new Date().toISOString()
+    const t: Row = { id: `st-${fakeDb.support_tickets.length + 1}`, number: fakeDb.support_tickets.length + 1, tenant_id: args.p_tenant, created_by: current?.user.id, kind: args.p_kind, subject, status: 'abierto', last_from: 'clinic', created_at: now, last_message_at: now }
+    fakeDb.support_tickets.push(t)
+    const m = addMessage(t, args.p_body, false)
+    notifyTicketPlatform(t, 'ticket_new')
+    return Promise.resolve({ data: { id: t.id, number: t.number, message_id: m.id }, error: null })
+  }
+  if (fn === 'reply_support_ticket') {
+    const t = fakeDb.support_tickets.find((x) => x.id === args.p_ticket)
+    const me = t ? supportMember(t.tenant_id) : undefined
+    if (!t || !me || !(t.created_by === current?.user.id || isManager(me))) return err('P0002', 'Ticket no encontrado')
+    if (!okBody(args.p_body)) return err('22023', 'Escribe tu mensaje')
+    const m = addMessage(t, args.p_body, false)
+    if (t.status === 'resuelto') t.status = 'abierto'
+    notifyTicketPlatform(t, 'ticket_message')
+    return Promise.resolve({ data: { message_id: m.id, status: t.status }, error: null })
+  }
+  if (fn === 'platform_reply_ticket' || fn === 'platform_set_ticket_status' || fn === 'platform_tickets') {
+    if (!fakePlatform.admin) return err('42501')
+    if (args.p_status != null && !SUPPORT_STATUS.includes(String(args.p_status))) return err('22023', 'Estatus no válido')
+    if (fn === 'platform_tickets') {
+      const q = String(args.p_search ?? '').trim().toLowerCase()
+      const rows = fakeDb.support_tickets.filter((t) => (!args.p_status || t.status === args.p_status) && (!q
+        || String(t.subject).toLowerCase().includes(q) || String(fakeDb.tenants.find((x) => x.id === t.tenant_id)?.display_name ?? '').toLowerCase().includes(q)
+        || String(t.number) === q.replace(/^#/, '')))
+        .sort((a, b) => Number(a.status === 'resuelto') - Number(b.status === 'resuelto') || byLast(a, b))
+      return Promise.resolve({ data: { total: rows.length, open: fakeDb.support_tickets.filter((t) => t.status !== 'resuelto').length, items: supportPage(rows, args) }, error: null })
+    }
+    const t = fakeDb.support_tickets.find((x) => x.id === args.p_ticket)
+    if (!t) return err('P0002', 'Ticket no encontrado')
+    if (fn === 'platform_set_ticket_status') {
+      if (args.p_status == null) return err('22023', 'Estatus no válido')
+      if (t.status !== args.p_status) {
+        t.status = args.p_status
+        notifyTicketClinic(t, 'ticket_status')
+      }
+      return Promise.resolve({ data: { status: t.status }, error: null })
+    }
+    if (!okBody(args.p_body)) return err('22023', 'Escribe tu respuesta')
+    const m = addMessage(t, args.p_body, true)
+    if (args.p_status) t.status = args.p_status
+    notifyTicketClinic(t, 'ticket_reply')
+    for (const n of fakeDb.platform_notifications.filter((x) => x.ticket_id === t.id && x.recipient === current?.user.id && !x.opened_at)) n.opened_at = new Date().toISOString()
+    return Promise.resolve({ data: { message_id: m.id, status: t.status }, error: null })
+  }
+  if (fn === 'list_support_tickets') {
+    const me = supportMember(args.p_tenant)
+    if (!me) return err('42501', 'Sin acceso')
+    if (args.p_status != null && !SUPPORT_STATUS.includes(String(args.p_status))) return err('22023', 'Filtro no válido')
+    const rows = fakeDb.support_tickets
+      .filter((t) => t.tenant_id === args.p_tenant && (isManager(me) || t.created_by === current?.user.id) && (!args.p_status || t.status === args.p_status))
+      .sort(byLast)
+    return Promise.resolve({ data: { total: rows.length, items: supportPage(rows, args) }, error: null })
+  }
+  if (fn === 'get_support_ticket') {
+    const t = fakeDb.support_tickets.find((x) => x.id === args.p_ticket)
+    if (!t || !ticketSeen(t)) return err('P0002', 'Ticket no encontrado')
+    const messages = fakeDb.support_messages.filter((m) => m.ticket_id === t.id).map((m) => ({
+      id: m.id, body: m.body, from_platform: m.from_platform, created_at: m.created_at, mine: m.author === current?.user.id,
+      author_name: m.from_platform ? null : authorName(t.tenant_id, m.author),
+      attachments: fakeDb.support_attachments.filter((a) => a.message_id === m.id).map((a) => ({ id: a.id, path: a.storage_path, mime: a.mime, size: a.size_bytes })),
+    }))
+    return Promise.resolve({ data: { ...ticketSummary(t), messages }, error: null })
+  }
+  if (fn === 'attach_support_files') {
+    const m = fakeDb.support_messages.find((x) => x.id === args.p_message)
+    if (!m || m.author !== current?.user.id) return err('P0002', 'Mensaje no encontrado')
+    const paths = (args.p_paths as string[] | undefined) ?? []
+    if (paths.length === 0 || paths.length + fakeDb.support_attachments.filter((a) => a.message_id === m.id).length > 3) return err('22023', 'Hasta 3 capturas por mensaje')
+    for (const path of paths) {
+      if (!path.startsWith(`${String(m.tenant_id)}/${String(m.ticket_id)}/`)) return err('22023', 'La captura no corresponde a este ticket')
+      const obj = fakeStorage.find((o) => o.bucket === 'support-attachments' && o.path === path)
+      if (!obj) return err('P0002', 'No encontramos la captura subida')
+      fakeDb.support_attachments.push({ id: `sa-${fakeDb.support_attachments.length + 1}`, tenant_id: m.tenant_id, ticket_id: m.ticket_id, message_id: m.id, storage_path: path, mime: obj.type, size_bytes: 1 })
+    }
+    return Promise.resolve({ data: paths.length, error: null })
+  }
+  return null
 }
 // Como la base: la fecha de un movimiento es la del día en la zona de la clínica (no UTC).
 const localDate = (iso: unknown) => {
@@ -1130,6 +1273,10 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         const e = fakeDb.calendar_events.find((x) => x.id === n.event_id)
         if (!e || !eventSeen(e, me)) return false
       }
+      if (n.ticket_id) {
+        const st = fakeDb.support_tickets.find((x) => x.id === n.ticket_id)
+        if (!st || !ticketSeen(st)) return false
+      }
       return accountNoticeVisible(n, me)
     }
     if (fn === 'open_notifications') {
@@ -1193,6 +1340,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         patient_id: pid, patient_name: fakeDb.patients.find((p) => p.id === pid)?.full_name ?? null,
         lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
         ...eventFields(n.event_id),
+        ...ticketFields(n.ticket_id),
         ...accountFields(n),
       }
     })
@@ -1324,6 +1472,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (calendar) return calendar
   const commission = commissionRpc(fn, args)
   if (commission) return commission
+  const support = supportRpc(fn, args)
+  if (support) return support
   const plan = planRpc(fn, args)
   if (plan) return plan
   if (fn === 'accept_privacy_notice') {
@@ -2499,6 +2649,7 @@ export function resetFakeSupabase() {
   fakePlatform.admin = false
   fakePlatform.spaceOver = false
   fakePlatform.spaceCheckedOn = ''
+  fakePlatform.adminIds = []
   for (const k of Object.keys(rpcOverrides)) delete rpcOverrides[k]
   for (const k of Object.keys(functionOverrides)) delete functionOverrides[k]
 }

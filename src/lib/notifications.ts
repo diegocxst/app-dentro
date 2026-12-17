@@ -8,6 +8,8 @@ export type NotificationKind =
   | 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
   // M15-B1: avisos de cuenta (solo gerencia).
   | 'trial_ending' | 'trial_expired' | 'plan_changed' | 'account_active'
+  // M15-B2-A: tickets de soporte (quien lo abrió y la dueña o el dueño).
+  | 'ticket_reply' | 'ticket_status'
 export type NotificationScope = 'recent' | 'all'
 
 /** Una notificación (lo que devuelve `list_notifications`). */
@@ -41,6 +43,11 @@ export type NotificationItem = {
   ref_date?: string | null
   plan_kind?: 'clinic' | 'independent' | null
   trial_ends_at?: string | null
+  /** M15-B2-A: ticket de soporte. */
+  ticket_id?: string | null
+  ticket_number?: number | null
+  ticket_subject?: string | null
+  ticket_status?: 'abierto' | 'en_proceso' | 'resuelto' | null
 }
 
 export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
@@ -61,7 +68,11 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   trial_expired: 'Tu prueba terminó',
   plan_changed: 'Tu plan cambió',
   account_active: 'Tu cuenta está activa',
+  ticket_reply: 'Soporte te contestó',
+  ticket_status: 'Tu ticket cambió',
 }
+
+const TICKET_STATUS = { abierto: 'Abierto', en_proceso: 'En proceso', resuelto: 'Resuelto' } as const
 
 const ACCOUNT_KINDS: readonly NotificationKind[] = ['trial_ending', 'trial_expired', 'plan_changed', 'account_active']
 const PLAN_NAME = { clinic: 'Clínica', independent: 'Consultorio' } as const
@@ -99,6 +110,14 @@ function describeAccount(n: NotificationItem) {
 /** Texto y enlace de una notificación. */
 export function describe(n: NotificationItem, today: string) {
   if (ACCOUNT_KINDS.includes(n.kind)) return describeAccount(n)
+  if (n.kind === 'ticket_reply' || n.kind === 'ticket_status') {
+    return {
+      label: KIND_LABEL[n.kind],
+      title: n.ticket_subject ?? 'Tu ticket de soporte',
+      detail: [n.ticket_number != null ? `#${n.ticket_number}` : null, n.ticket_status ? TICKET_STATUS[n.ticket_status] : null].filter(Boolean).join(' · '),
+      href: n.ticket_id ? `/ayuda/${n.ticket_id}` : '/ayuda',
+    }
+  }
   const who = n.actor_name ?? undefined
   const about = n.patient_name ?? (n.lead_name ? `Lead · ${n.lead_name}` : null)
   if (n.kind === 'quote_no_reply') {

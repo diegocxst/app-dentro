@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { OfflineBanner } from '@/components/feedback/OfflineBanner'
 import { SectionErrorBoundary } from '@/components/feedback/SectionErrorBoundary'
 import { MobileMenu } from '@/components/layout/MobileMenu'
@@ -13,6 +13,7 @@ import { useRevalidateOnNavigate } from '@/hooks/useRevalidateOnNavigate'
 import { cn } from '@/lib/cn'
 import { isAdminPath } from '@/lib/platformNotices'
 import { readOnlyReason, showTrialWarning, trialState, trialWarningText } from '@/lib/plans'
+import { newTicketHref, PREFILL } from '@/lib/support'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 /**
@@ -60,12 +61,12 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           </div>
           {!admin && readOnly === 'suspended' && (
             <Alert tone="warning" title="Tu clínica está en solo lectura" className="mb-6">
-              Puedes consultar tu información, pero no hacer cambios. Escríbenos a soporte para reactivarla.
+              Puedes consultar tu información, pero no hacer cambios. <Link to={newTicketHref(PREFILL.reactivate)} className="font-semibold text-violet">Escríbenos a soporte</Link> para reactivarla.
             </Alert>
           )}
           {!admin && readOnly === 'trial_expired' && (
             <Alert tone="warning" title="Tu prueba de 30 días terminó" className="mb-6">
-              Tu clínica está en solo lectura: puedes consultar tu información, pero no hacer cambios. Escríbenos para activar tu plan.
+              Tu clínica está en solo lectura: puedes consultar tu información, pero no hacer cambios. <Link to={newTicketHref(PREFILL.activatePlan)} className="font-semibold text-violet">Escríbenos</Link> para activar tu plan.
             </Alert>
           )}
           {trialNote && (
@@ -76,7 +77,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           )}
           {!admin && trialWarning !== null && (
             <Alert tone="info" title={trialWarningText(trialWarning)} className="mb-6">
-              Al terminar, tu clínica queda en solo lectura. Escríbenos para elegir tu plan y seguir sin pausas.
+              Al terminar, tu clínica queda en solo lectura. <Link to={newTicketHref(PREFILL.choosePlan)} className="font-semibold text-violet">Escríbenos</Link> para elegir tu plan y seguir sin pausas.
             </Alert>
           )}
           <SectionErrorBoundary resetKey={pathname}>

@@ -58,6 +58,9 @@ import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
 import { PlatformPage } from '@/pages/platform/PlatformPage'
+import { NewTicketPage } from '@/pages/support/NewTicketPage'
+import { SupportPage } from '@/pages/support/SupportPage'
+import { TicketPage } from '@/pages/support/TicketPage'
 import { GUIDE_PATH, SECTIONS } from './navigation'
 
 const guest = (page: ReactNode) => <GuestOnly>{page}</GuestOnly>
@@ -99,6 +102,9 @@ export const routes: RouteObject[] = [
       { path: '/plataforma', element: <PlatformPage /> },
       // M15-B1: avisos de la plataforma (campana propia, sin mezclar con los de la clínica).
       { path: '/plataforma/avisos', element: <PlatformPage view="notices" /> },
+      // M15-B2-A: tickets de soporte de todas las clínicas.
+      { path: '/plataforma/tickets', element: <PlatformPage view="tickets" /> },
+      { path: '/plataforma/tickets/:id', element: <PlatformPage view="ticket" /> },
       // Panel de la clínica activa.
       {
         path: '/',
@@ -140,6 +146,10 @@ export const routes: RouteObject[] = [
           { path: 'cobros/nuevo', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><RegisterPaymentPage /></Allow> },
           { path: 'cobros/:id/comprobante', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><SendReceiptPage /></Allow> },
           { path: 'buscar', element: <SearchPage /> },
+          // M15-B2-A: Ayuda y soporte (todos los roles).
+          { path: 'ayuda', element: <SupportPage /> },
+          { path: 'ayuda/nuevo', element: <NewTicketPage /> },
+          { path: 'ayuda/:id', element: <TicketPage /> },
           { path: 'pacientes', element: <PatientsPage /> },
           { path: 'pacientes/nuevo', element: <NewPatientPage /> },
           { path: 'pacientes/:id', element: <PatientPage /> },

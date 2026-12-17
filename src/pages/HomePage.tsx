@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { newTicketHref } from '@/lib/support'
 import { useAuth } from '@/auth/auth-context'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
@@ -84,6 +86,12 @@ export function HomePage() {
             </svg>
             Repetir el recorrido
           </button>
+          <Link to={newTicketHref()} className="flex min-h-11 items-center gap-2.5 self-start text-ui text-ink no-underline hover:text-violet">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-violet">
+              <path d="M4 5h16v11H8l-4 4z" />
+            </svg>
+            Escríbenos
+          </Link>
         </section>
       </div>
     </>

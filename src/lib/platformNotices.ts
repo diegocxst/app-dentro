@@ -2,7 +2,7 @@ import { DEFAULT_TZ } from './agenda'
 
 /** Reglas puras de los avisos de dentro - Admin (M15-B1). Van aparte de los de la clínica. */
 
-export type PlatformNoticeKind = 'tenant_new' | 'tenant_trial_ending' | 'tenant_trial_expired' | 'space_db' | 'space_storage'
+export type PlatformNoticeKind = 'tenant_new' | 'tenant_trial_ending' | 'tenant_trial_expired' | 'space_db' | 'space_storage' | 'ticket_new' | 'ticket_message'
 
 /** Un aviso de la plataforma (lo que devuelve `list_platform_notifications`). */
 export type PlatformNotice = {
@@ -15,6 +15,11 @@ export type PlatformNotice = {
   tenant_kind: 'clinic' | 'independent' | null
   trial_ends_at: string | null
   ref_date: string | null
+  /** M15-B2-A: ticket de soporte. */
+  ticket_id?: string | null
+  ticket_number?: number | null
+  ticket_subject?: string | null
+  ticket_kind?: 'duda' | 'falla' | 'plan' | null
 }
 
 export type PlatformNoticePage = { total: number; unread: number; items: PlatformNotice[] }
@@ -23,6 +28,7 @@ export const PLATFORM_NOTICES_PATH = '/plataforma/avisos'
 
 const LONG_DAY = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', timeZone: DEFAULT_TZ })
 const PLAN = { clinic: 'Clínica', independent: 'Consultorio' } as const
+const TICKET_KIND = { duda: 'Duda', falla: 'Falla', plan: 'Cambio de plan' } as const
 
 /** Enlace a la clínica dentro del panel (la lista la busca por nombre). */
 export const tenantHref = (name: string | null) => (name ? `/plataforma?${new URLSearchParams({ buscar: name }).toString()}` : '/plataforma')
@@ -40,6 +46,14 @@ export function describePlatformNotice(n: PlatformNotice) {
       return { label: 'Prueba vencida', title: name, detail: 'Quedó en solo lectura', href: tenantHref(n.tenant_name) }
     case 'space_db':
       return { label: 'Espacio', title: 'La base de datos pasó del 80 %', detail: 'Es momento de revisar el plan de pago de Supabase.', href: '/plataforma' }
+    case 'ticket_new':
+    case 'ticket_message':
+      return {
+        label: n.kind === 'ticket_new' ? `Ticket nuevo${n.ticket_kind ? ` · ${TICKET_KIND[n.ticket_kind]}` : ''}` : 'Respuesta en un ticket',
+        title: n.ticket_subject ?? 'Ticket de soporte',
+        detail: [n.ticket_number != null ? `#${n.ticket_number}` : null, n.tenant_name].filter(Boolean).join(' · '),
+        href: n.ticket_id ? `/plataforma/tickets/${n.ticket_id}` : '/plataforma/tickets',
+      }
     case 'space_storage':
       return { label: 'Espacio', title: 'Los documentos pasaron del 80 %', detail: 'Es momento de revisar el plan de pago de Supabase.', href: '/plataforma' }
   }

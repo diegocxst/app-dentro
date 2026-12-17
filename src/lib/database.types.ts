@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0052 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (M15-B2-A): 0053 a mano (RPC de tickets y notifications.ticket_id) hasta aplicarla.
 export type Json =
   | string
   | number
@@ -1464,6 +1465,7 @@ export type Database = {
           quote_id: string | null
           recipient: string
           ref_date: string | null
+          ticket_id: string | null
           task_id: string | null
           tenant_id: string
         }
@@ -1479,6 +1481,7 @@ export type Database = {
           quote_id?: string | null
           recipient: string
           ref_date?: string | null
+          ticket_id?: string | null
           task_id?: string | null
           tenant_id: string
         }
@@ -1493,6 +1496,7 @@ export type Database = {
           quote_id?: string | null
           recipient?: string
           ref_date?: string | null
+          ticket_id?: string | null
           task_id?: string | null
           tenant_id?: string
         }
@@ -2880,6 +2884,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attach_support_files: { Args: { p_message: string; p_paths: string[] }; Returns: number }
+      create_support_ticket: {
+        Args: { p_body: string; p_kind: string; p_subject: string; p_tenant: string }
+        Returns: Json
+      }
+      get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
+      list_support_tickets: {
+        Args: { p_limit?: number; p_offset?: number; p_status?: string; p_tenant: string }
+        Returns: Json
+      }
+      platform_reply_ticket: {
+        Args: { p_body: string; p_status?: string; p_ticket: string }
+        Returns: Json
+      }
+      platform_set_ticket_status: { Args: { p_status: string; p_ticket: string }; Returns: Json }
+      platform_tickets: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string; p_status?: string }
+        Returns: Json
+      }
+      reply_support_ticket: { Args: { p_body: string; p_ticket: string }; Returns: Json }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number

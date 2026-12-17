@@ -7,6 +7,7 @@ import { roleTag, withTitle } from '@/lib/identity'
 import { Icon } from '@/components/ui/Icon'
 import { useClinic } from '@/lib/clinic-context'
 import { cn } from '@/lib/cn'
+import { PLATFORM_TICKETS_PATH, SUPPORT_PATH } from '@/lib/support'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicAvatar } from './ClinicAvatar'
 import { SignOutButton } from './SignOutButton'
@@ -49,6 +50,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
           <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
           <NavLink
             to="/plataforma"
+            end
             className={({ isActive }) =>
               cn(
                 'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
@@ -58,6 +60,18 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
           >
             <Icon name="admin" />
             <span className="grow">dentro - Admin</span>
+          </NavLink>
+          <NavLink
+            to={PLATFORM_TICKETS_PATH}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
+              )
+            }
+          >
+            <Icon name="ayuda" />
+            <span className="grow">Tickets de soporte</span>
           </NavLink>
         </div>
       )}
@@ -86,6 +100,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
 
       <div className="grow" />
 
+      <div className="-mb-3 flex flex-col gap-1">
       {canSeeGuide(role) && (
       <NavLink
         to={GUIDE_PATH}
@@ -104,6 +119,21 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         </span>
       </NavLink>
       )}
+
+      {/* M15-B2-A: Ayuda y soporte, junto a la Guía de inicio, para todos los roles. */}
+      <NavLink
+        to={SUPPORT_PATH}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-11 items-center gap-2.5 rounded-nav px-3 text-caption font-semibold text-on-night no-underline',
+            isActive ? 'bg-night-active' : 'hover:bg-night-raised',
+          )
+        }
+      >
+        <Icon name="ayuda" size={18} className="text-on-night-muted" />
+        <span className="grow">Ayuda y soporte</span>
+      </NavLink>
+      </div>
 
       <div className="-my-3 flex flex-col">
         <SignOutButton tone="night" />
