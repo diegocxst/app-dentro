@@ -75,7 +75,7 @@ export function TenantAdmin({ tenant: t, now, onChanged }: { tenant: PlatformTen
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-48">
-            <Input label="Extender hasta" type="date" value={trialDate} min={dateInDays(now, 1)} max={dateInDays(now, 365)} onChange={(e) => setTrialDate(e.target.value)} />
+            <Input label="Extender hasta" hint="La clínica ve el aviso desde 7 días antes." type="date" value={trialDate} min={dateInDays(now, 1)} max={dateInDays(now, 365)} onChange={(e) => setTrialDate(e.target.value)} />
           </div>
           <Button
             variant="secondary"

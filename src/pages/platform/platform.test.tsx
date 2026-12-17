@@ -64,6 +64,7 @@ describe('M15-A · panel de la plataforma', () => {
     const norte = await screen.findByRole('article', { name: 'Consultorio Ficticio Norte' })
     await userEvent.click(within(norte).getByRole('button', { name: 'Administrar' }))
 
+    expect(within(norte).getByText('La clínica ve el aviso desde 7 días antes.')).toBeInTheDocument()
     await userEvent.click(within(norte).getByRole('button', { name: 'Activar (pagó)' }))
     expect(within(norte).getByText('Escribe el motivo (al menos 5 letras).')).toBeInTheDocument()
     expect(rpcCalls('platform_set_trial')).toHaveLength(0)
