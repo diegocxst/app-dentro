@@ -14,10 +14,10 @@
 ## M15-B2-B · Guía por sección (rama `feature/e3-m15-b2b-guia`, 2026-12-17)
 - **Decisiones de Diego (2026-12-17, `docs/decisiones.md`):** artículos en el código, uno por pantalla, «?» con panel lateral (hoja en móvil), «Ayuda y soporte» con pestañas Guía | Tickets.
 - **Hecho (sin migración):** `src/lib/help.ts` con 15 artículos (3 a 6 pasos, «Ten en cuenta» y relacionados; cada rol ve los de sus secciones), buscador sin acentos y el artículo de cada pantalla. «?» en la barra superior (escritorio y móvil, no en dentro - Admin) que abre el panel con «Ver toda la guía» y «Escríbenos» (ticket de duda «Duda sobre <artículo>»); el panel va en un portal para quedar sobre la barra inferior en móvil. `/ayuda` abre en «Guía» (buscador y tarjetas); «Tickets» en `?vista=tickets` (ahí regresan «Volver», «Cancelar» y los avisos sin ticket). `/ayuda/guia/:id` muestra el artículo. «Ver la guía» en «¿Tienes dudas?» de Inicio. 9 pruebas nuevas.
-- **Verificación:** tsc, eslint, **656 pruebas ×3**, base TODO OK, build OK. Revisión visual en `localhost` (recepción en Dientitos): panel de Agenda en escritorio, guía en `/ayuda` y hoja de Pacientes en móvil; sin errores en consola. **Falta:** que Diego revise los textos de los artículos y haga sus pruebas guiadas.
+- **Verificación:** tsc, eslint, **656 pruebas ×3**, base TODO OK, build OK. Revisión visual en `localhost` (recepción en Dientitos): panel de Agenda en escritorio, guía en `/ayuda` y hoja de Pacientes en móvil; sin errores en consola. **Pruebas guiadas y textos de los artículos: Diego, todo bien (2026-12-17).**
 
 ## Lo próximo, en orden
-1. **M15-B2-B:** revisión de textos y pruebas guiadas de Diego; luego integrar y publicar. Después **B3** anuncios.
+1. **M15-B2-B:** integrar en `main` y subir («Sí, integra y sube»); luego publicar. Después **B3** anuncios.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
