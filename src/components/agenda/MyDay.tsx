@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { BrandWord } from '@/brand/BrandWord'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -135,7 +136,9 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 rounded-lg bg-violet p-5 text-on-violet shadow-fab sm:p-6">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-[22px] leading-7 font-bold md:text-title">Tu negocio, por dentro</h1>
+          <h1 className="m-0 text-[22px] leading-7 font-bold md:text-title">
+            Tu negocio, por <BrandWord onBrand />
+          </h1>
           <p className="m-0 text-ui text-on-violet/85">{[dayLabel(today), branch?.name].filter(Boolean).join(' · ')}</p>
           {greeting && <p className="m-0 text-ui font-semibold">{greeting}</p>}
         </div>
