@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0051 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (M15-B1): 0052 a mano (list_platform_notifications, open_platform_notifications, notifications.notice_days) hasta aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0052 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2182,6 +2181,45 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "memberships"
             referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      platform_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          opened_at: string | null
+          recipient: string
+          ref_date: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          opened_at?: string | null
+          recipient: string
+          ref_date?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          opened_at?: string | null
+          recipient?: string
+          ref_date?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_notifications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }

@@ -59,6 +59,7 @@ describe('M15-B1 · dos campanas sin mezclar', () => {
     await screen.findByRole('heading', { name: 'Clínicas de dentro' })
     expect(document.querySelector('[data-zone="admin"]')).toHaveClass('zone-admin')
     expect(screen.queryAllByRole('button', { name: /^Notificaciones/ })).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Nuevo/ })).not.toBeInTheDocument()
     const [bell] = await screen.findAllByRole('button', { name: /Avisos de dentro - Admin: \d sin abrir/ })
     await userEvent.click(bell!)
     const panel = await screen.findByRole('dialog', { name: 'Avisos de dentro - Admin' })

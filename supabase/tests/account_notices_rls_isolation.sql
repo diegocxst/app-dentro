@@ -175,7 +175,8 @@ select pg_temp.assert_true(
 select pg_temp.logout();
 
 -- ------------------------------------------------------------- espacio ------
-update private.platform_space_state set over = true, since = current_date - 3, checked_on = current_date - 1;
+-- Sin revisión previa (no usar current_date: va en UTC y en México puede seguir siendo «hoy»).
+update private.platform_space_state set over = true, since = date '2026-01-01', checked_on = null;
 select pg_temp.login_as('super');
 select public.list_platform_notifications();
 select pg_temp.logout();

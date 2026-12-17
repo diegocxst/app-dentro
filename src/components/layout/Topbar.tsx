@@ -111,9 +111,11 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
         {!admin && <ClinicSwitcher />}
         {!admin && <BranchSelect />}
         {admin ? <PlatformBell /> : <NotificationBell />}
-        <div data-tour="nuevo" className="hidden lg:block">
-          <NewMenu variant="button" />
-        </div>
+        {!admin && (
+          <div data-tour="nuevo" className="hidden lg:block">
+            <NewMenu variant="button" />
+          </div>
+        )}
       </div>
 
       {/* Móvil */}
