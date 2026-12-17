@@ -15,7 +15,7 @@ Plan paso a paso para publicar la app. Está escrito para que **cualquier sesió
 | DNS | **En Hostinger:** en Neubox solo se cambian los servidores de nombres (nameservers) por los de Hostinger; subdominio, SSL y registros de Resend se manejan en Hostinger. |
 | Primera publicación | Lo que hay en `main` (hasta HC-A). El odontograma (HC-C1) entra en la siguiente publicación, cuando Diego lo apruebe. |
 | Correo (B4) | **Resend, plan gratuito**, conectado a Supabase como SMTP con el dominio. |
-| Registro | **Cerrado** mientras la app tenga datos ficticios (`VITE_SIGNUP_MODE=closed`): nadie de fuera se da de alta; Diego entra con su cuenta e invita a su equipo. |
+| Registro | **Abierto desde M15-B1 (Diego, 2026-12-16)** (`VITE_SIGNUP_MODE=open`): cualquiera registra su clínica en `app.dentro.mx/registro` (enlace «Registra tu clínica» en Ingresar) y en la futura página de inicio (M14); empieza con 30 días de prueba y la plataforma lo ve en dentro - Admin. Antes estaba cerrado mientras la app tenía solo datos ficticios. Diego asume el riesgo de pacientes reales antes de P5 (decisión de M14). |
 
 ### Línea de tiempo (recomendación aprobada por Diego, 2026-11-30)
 | Momento | Qué se publica | Quién la usa |
@@ -49,7 +49,7 @@ Se ponen en `.env.production.local` (fuera de git) **en la computadora que hace 
 - `VITE_SUPABASE_URL` — URL del proyecto.
 - `VITE_SUPABASE_PUBLISHABLE_KEY` — clave **pública** (publishable/anon). Nunca la `service_role` ni `sb_secret_`.
 - `VITE_SITE_URL` — `https://app.dentro.mx` (para los enlaces de los correos).
-- `VITE_SIGNUP_MODE` — **`closed`** mientras haya datos ficticios (oculta el registro de dueños).
+- `VITE_SIGNUP_MODE` — **`open`** desde M15-B1 (2026-12-16). Con `closed` se oculta el registro de dueños.
 
 ### Secretos de las Edge Functions (solo nombres)
 - `SITE_URL` — lista de direcciones de la app separadas por comas; la primera es la pública. **Desde 2026-12-07 vale `https://app.dentro.mx,http://localhost:5173`** (Paso 4).
