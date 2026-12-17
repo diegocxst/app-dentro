@@ -65,22 +65,25 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         ))}
       </ul>
 
-      <div className="grow" />
-
       {state.status === 'ready' && state.isPlatformAdmin && (
-        <NavLink
-          to="/plataforma"
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-              isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-            )
-          }
-        >
-          <Icon name="admin" />
-          <span className="grow">dentro - Admin</span>
-        </NavLink>
+        <div role="group" aria-label="Administración de dentro" className="flex flex-col gap-1 border-t border-night-border pt-3">
+          <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
+          <NavLink
+            to="/plataforma"
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
+              )
+            }
+          >
+            <Icon name="admin" />
+            <span className="grow">dentro - Admin</span>
+          </NavLink>
+        </div>
       )}
+
+      <div className="grow" />
 
       {canSeeGuide(role) && (
       <NavLink

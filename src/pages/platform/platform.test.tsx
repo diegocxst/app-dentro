@@ -91,7 +91,9 @@ describe('M15-A · panel de la plataforma', () => {
   it('el superadmin ve «dentro - Admin» en el menú y el panel conserva el menú', async () => {
     fakePlatform.admin = true
     const { router } = await renderApp('/', { tenant: fakeTenant() })
-    const link = (await screen.findAllByRole('link', { name: 'dentro - Admin' }))[0]
+    const group = (await screen.findAllByRole('group', { name: 'Administración de dentro' }))[0]!
+    expect(group).toHaveClass('border-t')
+    const link = within(group).getByRole('link', { name: 'dentro - Admin' })
     expect(link).toHaveAttribute('href', '/plataforma')
     await router.navigate('/plataforma')
     expect(await screen.findByRole('heading', { name: 'Clínicas de dentro' })).toBeInTheDocument()
