@@ -41,7 +41,7 @@
 - **Datos ficticios del recorrido (cuenta de Diego):** lead/paciente «Lead Recorrido Ficticio» (EXP-0008, tel. 55 0000 0001), citas 17 dic 11:00, 14 dic 18:00 (No asistió) y 19:00 (Llegó), 15 dic 16:00 y 17:30 con Luis Cast, P-0012 aceptado, pagos R-0012 y R-0013.
 
 ## Lo próximo, en orden
-1. **M15-A** terminar las pruebas guiadas de Diego e integrar. Luego **M15-B** (decidido 2026-12-16): **B1** avisos de cuenta y de plataforma en la campana, **B2** chat de soporte clínica ↔ plataforma, **B3** anuncios.
+1. **M15-A** terminar las pruebas guiadas de Diego e integrar. Luego **M15-B** (decidido 2026-12-16): **B1** avisos de cuenta y de plataforma en la campana, **B2** «Ayuda y soporte» (guía por sección + tickets) y «Tickets de soporte» en dentro - Admin, **B3** anuncios.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
