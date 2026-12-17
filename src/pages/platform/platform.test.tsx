@@ -17,7 +17,7 @@ describe('M15-A · panel de la plataforma', () => {
   it('solo el superadmin entra; los demás regresan a su clínica', async () => {
     const { router } = await renderApp('/plataforma')
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-    expect(screen.queryByRole('link', { name: 'Plataforma' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'dentro - Admin' })).not.toBeInTheDocument()
     expect(rpcCalls('platform_overview')).toHaveLength(0)
   })
 
@@ -88,10 +88,24 @@ describe('M15-A · panel de la plataforma', () => {
     expect(within(card).getByText(/\$696/)).toBeInTheDocument()
   })
 
-  it('el superadmin ve «Plataforma» en el menú', async () => {
+  it('el superadmin ve «dentro - Admin» en el menú y el panel conserva el menú', async () => {
     fakePlatform.admin = true
-    await renderApp('/', { tenant: fakeTenant() })
-    expect((await screen.findAllByRole('link', { name: 'Plataforma' }))[0]).toHaveAttribute('href', '/plataforma')
+    const { router } = await renderApp('/', { tenant: fakeTenant() })
+    const link = (await screen.findAllByRole('link', { name: 'dentro - Admin' }))[0]
+    expect(link).toHaveAttribute('href', '/plataforma')
+    await router.navigate('/plataforma')
+    expect(await screen.findByRole('heading', { name: 'Clínicas de dentro' })).toBeInTheDocument()
+    const menu = screen.getByRole('navigation', { name: 'Menú principal' })
+    expect(within(menu).getByRole('link', { name: 'Agenda' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'dentro - Admin' })).toHaveClass('bg-night-active')
+  })
+
+  it('sin clínica propia, el panel se abre en su pantalla', async () => {
+    fakePlatform.admin = true
+    seedOtherClinic()
+    await renderApp('/plataforma', { tenant: null })
+    expect(await screen.findByRole('heading', { name: 'Clínicas de dentro' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Menú principal' })).not.toBeInTheDocument()
   })
 })
 
@@ -101,8 +115,17 @@ describe('M15-A · prueba de 30 días en la clínica', () => {
     expect(await screen.findByText('Te quedan 5 días de prueba.')).toBeInTheDocument()
   })
 
-  it('con 20 días por delante, o para recepción, no hay aviso', async () => {
-    await renderApp('/', { tenant: fakeTenant({ trial_ends_at: inDays(20) }) })
+  it('con 20 días por delante, Inicio dice cuántos quedan (sin aviso en las demás pantallas)', async () => {
+    const { router } = await renderApp('/', { tenant: fakeTenant({ trial_ends_at: inDays(19.5) }) })
+    expect(await screen.findByText(/Te quedan 20 días de prueba\. Termina el/)).toBeInTheDocument()
+    expect(screen.getByText('Prueba gratis')).toBeInTheDocument()
+    await router.navigate('/agenda')
+    await screen.findByRole('heading', { name: 'Agenda' })
+    expect(screen.queryByText(/días de prueba/)).not.toBeInTheDocument()
+  })
+
+  it('recepción no ve los días de prueba', async () => {
+    await renderApp('/', { tenant: fakeTenant({ trial_ends_at: inDays(4.5) }), role: 'reception' })
     await screen.findByRole('main')
     expect(screen.queryByText(/días de prueba/)).not.toBeInTheDocument()
   })

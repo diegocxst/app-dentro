@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Navigate } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { LoadError } from '@/components/feedback/LoadError'
 import { SignOutButton } from '@/components/layout/SignOutButton'
@@ -23,6 +23,8 @@ import {
   usageText,
   type PlatformFilter,
 } from '@/lib/plans'
+import { AppLayout } from '@/layouts/AppLayout'
+import { RequireClinic } from '@/workspace/RequireClinic'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
 import { TenantAdmin } from './TenantAdmin'
@@ -35,35 +37,48 @@ const LINKS = [
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
- * Panel de la plataforma (M15-A): solo para el superadmin (Diego y Lalo). Fuera del panel de la
- * clínica para que funcione también sin clínica propia. Solo conteos: nunca datos clínicos.
+ * «dentro - Admin» (M15-A): solo para el superadmin (Diego y Lalo). Con clínica propia se ve con el
+ * menú; sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
  */
 export function PlatformPage() {
   const { state, active } = useWorkspace()
   if (state.status === 'loading') return <FullPageSpinner />
   if (state.status !== 'ready' || !state.isPlatformAdmin) return <Navigate to="/" replace />
+  // Con clínica propia: dentro del panel, con el menú. Sin clínica (p. ej. Lalo): pantalla aparte.
+  if (active) {
+    return (
+      <RequireClinic>
+        <AppLayout>
+          <AdminContent />
+        </AppLayout>
+      </RequireClinic>
+    )
+  }
   return (
     <div className="min-h-dvh bg-surface text-ink">
       <header className="flex flex-wrap items-center gap-4 bg-night px-4 py-3 text-on-night md:px-6 lg:px-8">
         <BrandLogo width={96} variant="negative" />
-        <span className="text-ui font-semibold">Plataforma</span>
+        <span className="text-ui font-semibold">Admin</span>
         <div className="grow" />
-        {active && (
-          <Link to="/" className="text-ui font-medium text-on-night no-underline hover:underline">
-            Ir a {active.tenant.display_name}
-          </Link>
-        )}
         <SignOutButton tone="night" />
       </header>
-      <main id="contenido" className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-6 pb-16 md:px-6 lg:px-8">
-        <PageHeader
-          eyebrow="Plataforma"
-          title="Clínicas de dentro"
-          description="Plan, prueba y uso de cada clínica. Solo conteos: aquí no se ven datos de pacientes."
-        />
-        <Overview />
-        <TenantList />
+      <main id="contenido" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 md:px-6 lg:px-8">
+        <AdminContent />
       </main>
+    </div>
+  )
+}
+
+function AdminContent() {
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow="dentro - Admin"
+        title="Clínicas de dentro"
+        description="Plan, prueba y uso de cada clínica. Solo conteos: aquí no se ven datos de pacientes."
+      />
+      <Overview />
+      <TenantList />
     </div>
   )
 }

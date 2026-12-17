@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { OfflineBanner } from '@/components/feedback/OfflineBanner'
 import { SectionErrorBoundary } from '@/components/feedback/SectionErrorBoundary'
@@ -8,6 +8,7 @@ import { NewMenu } from '@/components/layout/NewMenu'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { Alert } from '@/components/ui/Alert'
+import { Badge } from '@/components/ui/Badge'
 import { useRevalidateOnNavigate } from '@/hooks/useRevalidateOnNavigate'
 import { readOnlyReason, showTrialWarning, trialState, trialWarningText } from '@/lib/plans'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -17,7 +18,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
  * - Escritorio (≥1024 px): menú lateral `night` + barra superior.
  * - Móvil y tablet: barra superior compacta con ☰ (menú completo) + barra inferior + botón flotante "+ Nuevo".
  */
-export function AppLayout() {
+export function AppLayout({ children }: { children?: ReactNode }) {
   const { active, revalidate } = useWorkspace()
   const { pathname } = useLocation()
   // Si alguien guardó un cambio (horario, sucursales, datos de la clínica), al entrar a otra
@@ -27,7 +28,11 @@ export function AppLayout() {
   const [now] = useState(() => new Date())
   const readOnly = active ? readOnlyReason(active.tenant, now) : null
   const trial = active ? trialState(active.tenant.trial_ends_at, now) : null
-  const trialWarning = active?.role === 'owner' && readOnly === null && trial !== null && trial.kind === 'trial' && showTrialWarning(trial) ? trial.daysLeft : null
+  // Días de prueba: la gerencia los ve siempre en Inicio; desde 7 días antes, como aviso en todo el panel.
+  const manager = active?.role === 'owner' || active?.role === 'admin'
+  const inTrial = manager && readOnly === null && trial !== null && trial.kind === 'trial' ? trial : null
+  const trialWarning = inTrial && showTrialWarning(inTrial) ? inTrial.daysLeft : null
+  const trialNote = inTrial && trialWarning === null && pathname === '/' ? inTrial : null
   // El menú móvil queda abierto solo en la ruta donde se abrió: al navegar se cierra solo.
   const [menuAt, setMenuAt] = useState<string | null>(null)
   const menuOpen = menuAt === pathname
@@ -59,13 +64,19 @@ export function AppLayout() {
               Tu clínica está en solo lectura: puedes consultar tu información, pero no hacer cambios. Escríbenos para activar tu plan.
             </Alert>
           )}
+          {trialNote && (
+            <p className="mb-6 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
+              <Badge tone="info">Prueba gratis</Badge>
+              {trialWarningText(trialNote.daysLeft)} Termina el {trialNote.endsAt.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.
+            </p>
+          )}
           {trialWarning !== null && (
             <Alert tone="info" title={trialWarningText(trialWarning)} className="mb-6">
               Al terminar, tu clínica queda en solo lectura. Escríbenos para elegir tu plan y seguir sin pausas.
             </Alert>
           )}
           <SectionErrorBoundary resetKey={pathname}>
-            <Outlet />
+            {children ?? <Outlet />}
           </SectionErrorBoundary>
         </main>
       </div>

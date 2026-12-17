@@ -70,10 +70,15 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
       {state.status === 'ready' && state.isPlatformAdmin && (
         <NavLink
           to="/plataforma"
-          className="flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium text-on-night-muted no-underline hover:bg-night-raised hover:text-on-night"
+          className={({ isActive }) =>
+            cn(
+              'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+              isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
+            )
+          }
         >
-          <Icon name="configuracion" />
-          <span className="grow">Plataforma</span>
+          <Icon name="admin" />
+          <span className="grow">dentro - Admin</span>
         </NavLink>
       )}
 
