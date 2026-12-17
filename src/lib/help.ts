@@ -204,7 +204,26 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     notes: ['Los avisos abiertos se quitan de la campana 48 horas después.'],
     keywords: 'avisos campana alerta notificación leída',
     paths: [/^\/notificaciones/],
-    related: ['seguimientos'],
+    related: ['seguimientos', 'anuncios'],
+  },
+  {
+    id: 'anuncios',
+    title: 'Anuncios',
+    summary: 'Avisos para todo el equipo: cambios de horario, juntas, novedades de tu clínica y de dentro.',
+    steps: [
+      'En «Anuncios» ves los de tu clínica y los de dentro. Los que no has leído tienen la marca «Nuevo».',
+      'Toca un anuncio para leerlo completo. Al abrirlo queda como leído.',
+      'Si diriges la clínica, toca «Nuevo anuncio». Escribe el título y el texto; si quieres, agrega un enlace y una fecha de fin.',
+      'Para cambiarlo o quitarlo, ábrelo y toca «Editar» o «Archivar».',
+    ],
+    notes: [
+      'Cuando se publica un anuncio, a tu equipo le llega un aviso en la campana y lo ve en Inicio hasta leerlo.',
+      'Con fecha de fin, deja de mostrarse al día siguiente. Los archivados y vencidos quedan en «Pasados».',
+      'Los anuncios no llevan imágenes ni datos de pacientes.',
+    ],
+    keywords: 'anuncio comunicado aviso equipo junta horario novedad publicar archivar',
+    paths: [/^\/anuncios/],
+    related: ['notificaciones', 'inicio'],
   },
   {
     id: 'comisiones',

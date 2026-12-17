@@ -9,6 +9,7 @@ export type SectionId =
   | 'cobros'
   | 'seguimientos'
   | 'notificaciones'
+  | 'anuncios'
   | 'doctores'
   | 'crece'
   | 'configuracion'
@@ -22,7 +23,7 @@ export type Section = {
   empty: { title: string; description: string }
 }
 
-/** Las 11 secciones del menú, en el orden del mockup `Menu.dc.html`. */
+/** Las secciones del menú, en el orden del mockup `Menu.dc.html` (más «Anuncios», M15-B3). */
 export const SECTIONS: readonly Section[] = [
   {
     id: 'inicio',
@@ -102,6 +103,16 @@ export const SECTIONS: readonly Section[] = [
     empty: {
       title: 'No tienes notificaciones',
       description: 'Aquí verás las tareas que te asignen, las de hoy, las vencidas, tus recordatorios y los presupuestos sin respuesta.',
+    },
+  },
+  {
+    id: 'anuncios',
+    label: 'Anuncios',
+    path: '/anuncios',
+    icon: 'anuncios',
+    empty: {
+      title: 'No hay anuncios',
+      description: 'Aquí verás los anuncios de tu clínica y de dentro: cambios de horario, juntas, novedades.',
     },
   },
   {

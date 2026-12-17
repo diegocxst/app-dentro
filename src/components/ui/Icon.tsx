@@ -19,6 +19,7 @@ const PATHS = {
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
   notificaciones: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  anuncios: 'M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11',
   mas_nuevo: 'M12 5v14M5 12h14',
   check: 'M5 12l5 5 9-10',
   menu: 'M4 7h16M4 12h16M4 17h16',

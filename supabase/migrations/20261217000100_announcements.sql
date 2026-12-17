@@ -118,8 +118,11 @@ begin
   if v_a.from_platform then
     raise exception 'Los anuncios de dentro no se pueden cambiar' using errcode = '42501';
   end if;
+  if not private.has_role(v_a.tenant_id, array['owner', 'admin']::public.tenant_role[]) then
+    raise exception 'Solo la dueña, el dueño o la administración cambian anuncios' using errcode = '42501';
+  end if;
   if not private.can_write(v_a.tenant_id, array['owner', 'admin']::public.tenant_role[]) then
-    raise exception 'Sin permiso para cambiar anuncios' using errcode = '42501';
+    raise exception 'Tu clínica está en solo lectura' using errcode = '42501';
   end if;
   if v_a.created_by is distinct from (select auth.uid())
      and not (p_owner_any and private.has_role(v_a.tenant_id, array['owner']::public.tenant_role[])) then
@@ -174,8 +177,11 @@ declare
   v_id uuid;
 begin
   perform private.require_uid();
-  if not private.can_write(p_tenant, array['owner', 'admin']::public.tenant_role[]) then
+  if not private.has_role(p_tenant, array['owner', 'admin']::public.tenant_role[]) then
     raise exception 'Solo la dueña, el dueño o la administración publican anuncios' using errcode = '42501';
+  end if;
+  if not private.can_write(p_tenant, array['owner', 'admin']::public.tenant_role[]) then
+    raise exception 'Tu clínica está en solo lectura' using errcode = '42501';
   end if;
   perform private.check_announcement(p_title, p_body, p_link, p_ends_on, (now() at time zone private.tenant_tz(p_tenant))::date);
   insert into public.announcements (tenant_id, title, body, link_url, ends_on, created_by)

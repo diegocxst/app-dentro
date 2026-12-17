@@ -13,6 +13,7 @@ import { PageHeader } from './PageHeader'
 import { sectionById } from '@/app/navigation'
 import { MyDay } from '@/components/agenda/MyDay'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
+import { HomeAnnouncements } from '@/components/announcements/HomeAnnouncements'
 import { OwnerDashboard } from '@/components/home/OwnerDashboard'
 import { DoctorSummary } from '@/components/home/DoctorSummary'
 import { canSeeGuide, isTreating } from '@/lib/access'
@@ -35,6 +36,7 @@ export function HomePage() {
         <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
           <MyDay />
+          <HomeAnnouncements />
           <HomeNotices />
           <DoctorSummary />
         </div>
@@ -48,6 +50,7 @@ export function HomePage() {
         <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
           <MyDay />
+          <HomeAnnouncements />
           <HomeNotices />
           <OwnerDashboard />
         </div>
@@ -71,6 +74,7 @@ export function HomePage() {
       <div className="flex flex-col gap-8">
         <GuideCard />
         <MyDay />
+        <HomeAnnouncements />
         <HomeNotices />
 
         <OwnerDashboard />

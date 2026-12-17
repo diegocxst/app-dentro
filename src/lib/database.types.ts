@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0053 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL (M15-B3): 0054 a mano (RPC de anuncios y notifications.announcement_id) hasta aplicarla.
 export type Json =
   | string
   | number
@@ -1455,6 +1456,7 @@ export type Database = {
       notifications: {
         Row: {
           actor: string | null
+          announcement_id: string | null
           created_at: string
           event_id: string | null
           id: string
@@ -1471,6 +1473,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor?: string | null
+          announcement_id?: string | null
           created_at?: string
           event_id?: string | null
           id?: string
@@ -1486,6 +1489,7 @@ export type Database = {
         }
         Update: {
           actor?: string | null
+          announcement_id?: string | null
           created_at?: string
           event_id?: string | null
           id?: string
@@ -3036,6 +3040,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      archive_announcement: { Args: { p_id: string }; Returns: undefined }
+      create_announcement: {
+        Args: { p_body: string; p_ends_on?: string; p_link?: string; p_tenant: string; p_title: string }
+        Returns: Json
+      }
+      get_announcement: { Args: { p_id: string; p_tenant: string }; Returns: Json }
+      list_announcements: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string; p_tenant: string }
+        Returns: Json
+      }
+      platform_announcements: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string }
+        Returns: Json
+      }
+      platform_archive_announcement: { Args: { p_id: string }; Returns: undefined }
+      platform_create_announcement: {
+        Args: { p_audience: string; p_body: string; p_ends_on?: string; p_link?: string; p_tenant: string; p_title: string }
+        Returns: Json
+      }
+      platform_update_announcement: {
+        Args: { p_body: string; p_ends_on?: string; p_id: string; p_link?: string; p_title: string }
+        Returns: undefined
+      }
+      read_announcement: { Args: { p_id: string; p_tenant: string }; Returns: undefined }
+      update_announcement: {
+        Args: { p_body: string; p_ends_on?: string; p_id: string; p_link?: string; p_title: string }
+        Returns: undefined
+      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number

@@ -10,6 +10,8 @@ export type NotificationKind =
   | 'trial_ending' | 'trial_expired' | 'plan_changed' | 'account_active'
   // M15-B2-A: tickets de soporte (quien lo abrió y la dueña o el dueño).
   | 'ticket_reply' | 'ticket_status'
+  // M15-B3: anuncio de la clínica o de la plataforma.
+  | 'announcement'
 export type NotificationScope = 'recent' | 'all'
 
 /** Una notificación (lo que devuelve `list_notifications`). */
@@ -48,6 +50,10 @@ export type NotificationItem = {
   ticket_number?: number | null
   ticket_subject?: string | null
   ticket_status?: 'abierto' | 'en_proceso' | 'resuelto' | null
+  /** M15-B3: anuncio. */
+  announcement_id?: string | null
+  announcement_title?: string | null
+  announcement_from_platform?: boolean | null
 }
 
 export type NotificationPage = { total: number; unread: number; items: NotificationItem[] }
@@ -70,6 +76,7 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   account_active: 'Tu cuenta está activa',
   ticket_reply: 'Soporte te contestó',
   ticket_status: 'Tu ticket cambió',
+  announcement: 'Nuevo anuncio',
 }
 
 const TICKET_STATUS = { abierto: 'Abierto', en_proceso: 'En proceso', resuelto: 'Resuelto' } as const
@@ -116,6 +123,14 @@ export function describe(n: NotificationItem, today: string) {
       title: n.ticket_subject ?? 'Tu ticket de soporte',
       detail: [n.ticket_number != null ? `#${n.ticket_number}` : null, n.ticket_status ? TICKET_STATUS[n.ticket_status] : null].filter(Boolean).join(' · '),
       href: n.ticket_id ? `/ayuda/${n.ticket_id}` : '/ayuda?vista=tickets',
+    }
+  }
+  if (n.kind === 'announcement') {
+    return {
+      label: n.announcement_from_platform ? 'Anuncio de dentro' : KIND_LABEL.announcement,
+      title: n.announcement_title ?? 'Anuncio',
+      detail: '',
+      href: n.announcement_id ? `/anuncios/${n.announcement_id}` : '/anuncios',
     }
   }
   const who = n.actor_name ?? undefined

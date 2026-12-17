@@ -28,6 +28,7 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { RequireClinic } from '@/workspace/RequireClinic'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
+import { PlatformAnnouncementsContent } from './PlatformAnnouncementsContent'
 import { PlatformNoticesContent } from './PlatformNoticesContent'
 import { PlatformTicketContent, PlatformTicketsContent } from './PlatformTicketsContent'
 import { TenantAdmin } from './TenantAdmin'
@@ -44,12 +45,12 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { d
  * menú (en otros colores, M15-B1); sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
  * `view`: el resumen con las clínicas o los avisos de la plataforma (M15-B1).
  */
-export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' }) {
+export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' | 'announcements' }) {
   const { state, active } = useWorkspace()
   if (state.status === 'loading') return <FullPageSpinner />
   if (state.status !== 'ready' || !state.isPlatformAdmin) return <Navigate to="/" replace />
   const content =
-    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : <AdminContent />
+    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : view === 'announcements' ? <PlatformAnnouncementsContent /> : <AdminContent />
   // Con clínica propia: dentro del panel, con el menú. Sin clínica (p. ej. Lalo): pantalla aparte.
   if (active) {
     return (
@@ -71,6 +72,9 @@ export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices
           </Link>
           <Link to="/plataforma/tickets" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
             Tickets de soporte
+          </Link>
+          <Link to="/plataforma/anuncios" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+            Anuncios
           </Link>
         </nav>
         <div className="grow" />

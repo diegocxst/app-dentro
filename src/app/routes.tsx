@@ -62,6 +62,10 @@ import { HelpArticlePage } from '@/pages/help/HelpArticlePage'
 import { NewTicketPage } from '@/pages/support/NewTicketPage'
 import { SupportPage } from '@/pages/support/SupportPage'
 import { TicketPage } from '@/pages/support/TicketPage'
+import { AnnouncementFormPage } from '@/pages/announcements/AnnouncementFormPage'
+import { AnnouncementPage } from '@/pages/announcements/AnnouncementPage'
+import { AnnouncementsPage } from '@/pages/announcements/AnnouncementsPage'
+import { canPublish } from '@/lib/announcements'
 import { GUIDE_PATH, SECTIONS } from './navigation'
 
 const guest = (page: ReactNode) => <GuestOnly>{page}</GuestOnly>
@@ -106,6 +110,8 @@ export const routes: RouteObject[] = [
       // M15-B2-A: tickets de soporte de todas las clínicas.
       { path: '/plataforma/tickets', element: <PlatformPage view="tickets" /> },
       { path: '/plataforma/tickets/:id', element: <PlatformPage view="ticket" /> },
+      // M15-B3: anuncios de la plataforma.
+      { path: '/plataforma/anuncios', element: <PlatformPage view="announcements" /> },
       // Panel de la clínica activa.
       {
         path: '/',
@@ -115,7 +121,7 @@ export const routes: RouteObject[] = [
           </RequireClinic>
         ),
         children: [
-          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores' && s.id !== 'seguimientos' && s.id !== 'notificaciones').map((s): RouteObject =>
+          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores' && s.id !== 'seguimientos' && s.id !== 'notificaciones' && s.id !== 'anuncios').map((s): RouteObject =>
             s.path === '/'
               ? { index: true, element: <HomePage /> }
               : { path: s.path.slice(1), element: <Allow when={(r) => canSeeSection(r, s.id)}><SectionPage id={s.id} /></Allow> },
@@ -135,6 +141,11 @@ export const routes: RouteObject[] = [
           { path: 'presupuestos/:id/enviar', element: <Allow when={(r) => canSeeSection(r, 'presupuestos')}><SendQuotePage /></Allow> },
           { path: 'seguimientos', element: <TasksPage /> },
           { path: 'notificaciones', element: <NotificationsPage /> },
+          // M15-B3: Anuncios (todos los roles leen; la gerencia publica).
+          { path: 'anuncios', element: <AnnouncementsPage /> },
+          { path: 'anuncios/nuevo', element: <Allow when={canPublish} to="/anuncios"><AnnouncementFormPage /></Allow> },
+          { path: 'anuncios/:id', element: <AnnouncementPage /> },
+          { path: 'anuncios/:id/editar', element: <Allow when={canPublish} to="/anuncios"><AnnouncementFormPage /></Allow> },
           { path: 'seguimientos/nueva', element: <TaskFormPage /> },
           { path: 'seguimientos/:id', element: <TaskFormPage /> },
           { path: 'cobros', element: <Allow when={(r) => canSeeSection(r, 'cobros')}><CobrosPage /></Allow> },

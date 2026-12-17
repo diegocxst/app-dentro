@@ -74,9 +74,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[]; announcements: Row[]; announcement_reads: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [], announcements: [], announcement_reads: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -541,6 +541,155 @@ const supportPage = (rows: Row[], args: Record<string, unknown>) => {
   const offset = Math.max(Number(args.p_offset ?? 0), 0)
   return rows.slice(offset, offset + limit).map(ticketSummary)
 }
+// ------------------------------------------------------- anuncios (0054) ----
+const annToday = () => todayIn(DEFAULT_TZ)
+const annWritable = (tenant: unknown) => {
+  const t = fakeDb.tenants.find((x) => x.id === tenant)
+  return !!t && t.status === 'active' && (t.trial_ends_at == null || new Date(String(t.trial_ends_at)).getTime() > Date.now())
+}
+/** Como private.can_see_announcement: vigente y para mí dentro de esta clínica. */
+function annVisible(a: Row, tenant: unknown, me: Row | undefined) {
+  if (!me || a.archived_at) return false
+  if (a.ends_on && String(a.ends_on) < annToday()) return false
+  if (!(a.tenant_id === tenant || (a.tenant_id == null && a.from_platform))) return false
+  return a.audience === 'team' || isManager(me)
+}
+const annRead = (memberId: unknown, id: unknown) => fakeDb.announcement_reads.some((r) => r.member_id === memberId && r.announcement_id === id)
+function annJson(a: Row, tenant: unknown, me: Row) {
+  const mine = a.created_by === current?.user.id
+  const canWrite = isManager(me) && annWritable(tenant)
+  return {
+    id: a.id, title: a.title, body: a.body, link_url: a.link_url ?? null, ends_on: a.ends_on ?? null, from_platform: !!a.from_platform, audience: a.audience,
+    created_at: a.created_at, updated_at: a.updated_at, archived_at: a.archived_at ?? null,
+    author_name: a.from_platform ? null : authorName(tenant, a.created_by),
+    read: annRead(me.id, a.id), mine,
+    can_edit: !a.from_platform && !a.archived_at && mine && canWrite,
+    can_archive: !a.from_platform && !a.archived_at && (mine || me.role === 'owner') && canWrite,
+    reads: !a.from_platform && isManager(me) ? fakeDb.announcement_reads.filter((r) => r.tenant_id === tenant && r.announcement_id === a.id).length : null,
+  }
+}
+function annCheck(args: Record<string, unknown>): RpcResult | null {
+  const title = String(args.p_title ?? '').trim()
+  const body = String(args.p_body ?? '').trim()
+  const link = String(args.p_link ?? '').trim()
+  if (title.length < 3 || title.length > 120) return err('22023', 'Escribe el título (de 3 a 120 letras)')
+  if (!body || body.length > 2000) return err('22023', 'Escribe el texto (hasta 2000 letras)')
+  if (link && (link.length > 500 || !/^(https?:\/\/\S+|\/\S*)$/.test(link))) return err('22023', 'El enlace debe empezar con https://')
+  if (args.p_ends_on && String(args.p_ends_on) < annToday()) return err('22023', 'La fecha de fin no puede ser anterior a hoy')
+  return null
+}
+const annContent = (args: Record<string, unknown>) => ({
+  title: String(args.p_title).trim(), body: String(args.p_body).trim(), link_url: String(args.p_link ?? '').trim() || null, ends_on: args.p_ends_on ?? null,
+})
+/** Como ensure_announcement_notifications: vigentes sin leer, posteriores a mi alta y no míos. */
+function ensureAnnouncementNotices(tenant: unknown, me: Row) {
+  for (const a of fakeDb.announcements) {
+    if (!annVisible(a, tenant, me) || a.created_by === me.user_id || annRead(me.id, a.id)) continue
+    if (String(a.created_at) < String(me.created_at ?? '')) continue
+    if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'announcement' && n.announcement_id === a.id)) notify(tenant, me.id, 'announcement', { announcement_id: a.id })
+  }
+}
+function announcementFields(n: Row) {
+  const a = fakeDb.announcements.find((x) => x.id === n.announcement_id)
+  return { announcement_id: n.announcement_id ?? null, announcement_title: a?.title ?? null, announcement_from_platform: a ? !!a.from_platform : null }
+}
+function announcementRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  const page = <T,>(rows: T[]) => {
+    const limit = Math.min(Math.max(Number(args.p_limit ?? 20), 1), 100)
+    const offset = Math.max(Number(args.p_offset ?? 0), 0)
+    return rows.slice(offset, offset + limit)
+  }
+  const newest = (a: Row, b: Row) => String(b.created_at).localeCompare(String(a.created_at)) || String(a.id).localeCompare(String(b.id))
+  if (fn === 'list_announcements') {
+    const me = supportMember(args.p_tenant)
+    if (!me) return err('42501', 'Sin acceso')
+    const scope = String(args.p_scope ?? 'active')
+    if (!['active', 'unread', 'past'].includes(scope)) return err('22023', 'Filtro no válido')
+    if (scope === 'past' && !isManager(me)) return err('42501', 'Sin acceso')
+    const visible = fakeDb.announcements.filter((a) => annVisible(a, args.p_tenant, me))
+    const found = scope === 'past'
+      ? fakeDb.announcements.filter((a) => a.tenant_id === args.p_tenant && !a.from_platform && (a.archived_at || (a.ends_on && String(a.ends_on) < annToday())))
+      : visible.filter((a) => scope === 'active' || !annRead(me.id, a.id))
+    return ok({ total: found.length, unread: visible.filter((a) => !annRead(me.id, a.id)).length, items: page([...found].sort(newest)).map((a) => annJson(a, args.p_tenant, me)) })
+  }
+  if (fn === 'get_announcement' || fn === 'read_announcement') {
+    const me = supportMember(args.p_tenant)
+    if (!me) return err('42501', 'Sin acceso')
+    const a = fakeDb.announcements.find((x) => x.id === args.p_id)
+    const seen = !!a && (annVisible(a, args.p_tenant, me) || (fn === 'get_announcement' && a.tenant_id === args.p_tenant && !a.from_platform && isManager(me)))
+    if (!a || !seen) return err('P0002', 'Anuncio no encontrado')
+    if (fn === 'get_announcement') return ok(annJson(a, args.p_tenant, me))
+    if (!annRead(me.id, a.id)) fakeDb.announcement_reads.push({ tenant_id: args.p_tenant, member_id: me.id, announcement_id: a.id, read_at: new Date().toISOString() })
+    for (const n of fakeDb.notifications.filter((x) => x.recipient === me.id && x.kind === 'announcement' && x.announcement_id === a.id && !x.opened_at)) n.opened_at = new Date().toISOString()
+    return ok(null)
+  }
+  if (fn === 'create_announcement') {
+    const me = supportMember(args.p_tenant)
+    if (!isManager(me)) return err('42501', 'Solo la dueña, el dueño o la administración publican anuncios')
+    if (!annWritable(args.p_tenant)) return err('42501', 'Tu clínica está en solo lectura')
+    const bad = annCheck(args)
+    if (bad) return bad
+    const now = new Date().toISOString()
+    const a: Row = { id: `an-${fakeDb.announcements.length + 1}`, tenant_id: args.p_tenant, from_platform: false, audience: 'team', ...annContent(args), created_by: current?.user.id, created_at: now, updated_at: now, archived_at: null }
+    fakeDb.announcements.push(a)
+    return ok({ id: a.id })
+  }
+  if (fn === 'update_announcement' || fn === 'archive_announcement') {
+    const a = fakeDb.announcements.find((x) => x.id === args.p_id)
+    const me = a?.tenant_id ? supportMember(a.tenant_id) : undefined
+    if (!a || !me) return err('P0002', 'Anuncio no encontrado')
+    if (a.from_platform) return err('42501', 'Los anuncios de dentro no se pueden cambiar')
+    if (!isManager(me)) return err('42501', 'Solo la dueña, el dueño o la administración cambian anuncios')
+    if (!annWritable(a.tenant_id)) return err('42501', 'Tu clínica está en solo lectura')
+    if (a.created_by !== current?.user.id && !(fn === 'archive_announcement' && me.role === 'owner')) return err('42501', 'Solo quien lo publicó puede cambiarlo')
+    if (a.archived_at) return err('22023', 'El anuncio ya está archivado')
+    if (fn === 'archive_announcement') {
+      a.archived_at = new Date().toISOString()
+      return ok(null)
+    }
+    const bad = annCheck(args)
+    if (bad) return bad
+    Object.assign(a, annContent(args), { updated_at: new Date().toISOString() })
+    return ok(null)
+  }
+  if (fn.startsWith('platform_') && fn.includes('announcement')) {
+    if (!fakePlatform.admin) return err('42501', 'Solo la plataforma puede hacer esto')
+    if (fn === 'platform_announcements') {
+      if (!['active', 'past'].includes(String(args.p_scope ?? 'active'))) return err('22023', 'Filtro no válido')
+      const active = (args.p_scope ?? 'active') === 'active'
+      const rows = fakeDb.announcements.filter((a) => a.from_platform && active === (!a.archived_at && (!a.ends_on || String(a.ends_on) >= annToday()))).sort(newest)
+      return ok({ total: rows.length, items: page(rows).map((a) => ({
+        id: a.id, title: a.title, body: a.body, link_url: a.link_url ?? null, ends_on: a.ends_on ?? null, audience: a.audience,
+        tenant_id: a.tenant_id ?? null, tenant_name: fakeDb.tenants.find((t) => t.id === a.tenant_id)?.display_name ?? null,
+        created_at: a.created_at, updated_at: a.updated_at, archived_at: a.archived_at ?? null,
+        reads: fakeDb.announcement_reads.filter((r) => r.announcement_id === a.id).length,
+      })) })
+    }
+    if (fn === 'platform_create_announcement') {
+      if (!['team', 'management'].includes(String(args.p_audience))) return err('22023', 'Elige a quién va el anuncio')
+      if (args.p_tenant != null && !fakeDb.tenants.some((t) => t.id === args.p_tenant && t.status !== 'cancelled')) return err('P0002', 'Clínica no encontrada')
+      const bad = annCheck(args)
+      if (bad) return bad
+      const now = new Date().toISOString()
+      const a: Row = { id: `an-${fakeDb.announcements.length + 1}`, tenant_id: args.p_tenant ?? null, from_platform: true, audience: args.p_audience, ...annContent(args), created_by: current?.user.id, created_at: now, updated_at: now, archived_at: null }
+      fakeDb.announcements.push(a)
+      return ok({ id: a.id })
+    }
+    const a = fakeDb.announcements.find((x) => x.id === args.p_id && x.from_platform)
+    if (!a) return err('P0002', 'Anuncio no encontrado')
+    if (a.archived_at) return err('22023', 'El anuncio ya está archivado')
+    if (fn === 'platform_archive_announcement') {
+      a.archived_at = new Date().toISOString()
+      return ok(null)
+    }
+    const bad = annCheck(args)
+    if (bad) return bad
+    Object.assign(a, annContent(args), { updated_at: new Date().toISOString() })
+    return ok(null)
+  }
+  return null
+}
+
 function supportRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   if (fn === 'create_support_ticket') {
     const me = supportMember(args.p_tenant)
@@ -1277,6 +1426,10 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         const st = fakeDb.support_tickets.find((x) => x.id === n.ticket_id)
         if (!st || !ticketSeen(st)) return false
       }
+      if (n.announcement_id) {
+        const an = fakeDb.announcements.find((x) => x.id === n.announcement_id)
+        if (!an || !annVisible(an, args.p_tenant, me)) return false
+      }
       return accountNoticeVisible(n, me)
     }
     if (fn === 'open_notifications') {
@@ -1315,6 +1468,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       }
     }
     ensureTrialNotices(args.p_tenant, me)
+    ensureAnnouncementNotices(args.p_tenant, me)
     const mine = fakeDb.notifications.filter((n) => n.tenant_id === args.p_tenant && n.recipient === me.id && visible(n))
     const shown = mine
       .filter((n) =>
@@ -1341,6 +1495,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
         ...eventFields(n.event_id),
         ...ticketFields(n.ticket_id),
+        ...announcementFields(n),
         ...accountFields(n),
       }
     })
@@ -1474,6 +1629,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (commission) return commission
   const support = supportRpc(fn, args)
   if (support) return support
+  const announcement = announcementRpc(fn, args)
+  if (announcement) return announcement
   const plan = planRpc(fn, args)
   if (plan) return plan
   if (fn === 'accept_privacy_notice') {
