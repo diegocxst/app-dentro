@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-16 · Por: Diego (con Claude)
+Última actualización: 2026-12-17 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -19,6 +19,7 @@
 
 ## Lo próximo, en orden
 1. **M15-B2-B** guía por sección (búsqueda y «?» por pantalla) y **B3** anuncios.
+   - **Para retomar B2-B (2026-12-17):** las decisiones grandes ya están en `docs/decisiones.md` (fila «M15-B2 · Ayuda y soporte», 2026-12-16): B2-B = guía por sección con buscador y «?» en cada pantalla; los artículos los escribe Claude y los revisa Diego. La guía vive en la pantalla «Ayuda y soporte» (`/ayuda`, hoy solo tickets: `src/pages/support/SupportPage.tsx`). Empezar por el paso 1 del ciclo (requisitos y maqueta) y preguntar solo lo que falte (p. ej. qué secciones y si los artículos van en código o en la base). Rama nueva `feature/e3-m15-b2b-guia` desde `main`.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
@@ -36,6 +37,7 @@
 ## Datos ficticios en dev (no son reales; no borrar sin permiso)
 - Clínica de Diego «Dientitos». Sucursal principal, sillones No.1 y No.2, horario 09:00–20:00.
 - Pacientes ficticios: «Paciente Ficticio Prueba» (`ce3d88e9-aac9-4ae1-8950-3e3b3059cddf`, con documento, ARCO atendida, cita, presupuesto P-0001 aceptado y pago R-0001), «Lead Ficticio Prueba» convertido (`9f76352f-4001-44cc-b7e0-57aae75550df`), y otras fichas de prueba (Ana Díaz, Ficticio, Firma Ficticia Uno, Juanito perez, Ramer Ficticio).
+- Ticket de soporte ficticio **#4 «Prueba ficticia de soporte»** (Dientitos, abierto por `hola.grater`, «En proceso») y el que Diego abrió en sus pruebas guiadas.
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
