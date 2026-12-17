@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0054 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (M15-B3): 0055 a mano (set_announcement_image y announcements.image_*) hasta aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0055 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -3147,10 +3146,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      set_announcement_image: {
-        Args: { p_alt?: string; p_id: string; p_path?: string }
-        Returns: Json
-      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4336,6 +4331,10 @@ export type Database = {
       save_treatments: {
         Args: { p_items: Json; p_tenant: string }
         Returns: number
+      }
+      set_announcement_image: {
+        Args: { p_alt?: string; p_id: string; p_path?: string }
+        Returns: Json
       }
       set_appointment_status: {
         Args: {
