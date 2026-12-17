@@ -6,7 +6,7 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B1 · Avisos** (publicada 2026-12-16).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B2-A · Tickets de soporte** (integrada 2026-12-16, sin publicar).
 - **En línea** (`app.dentro.mx`): publicado **`a082fa7`** (M15-B1 · Avisos, registro abierto, 2026-12-16).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0053 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 50 migraciones aplicadas, 607 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
@@ -18,7 +18,7 @@
 - **Aplicada (2026-12-16, «Sí, apruébalo y aplica»):** solo 0053 en el dry-run; suites remotas OK (tickets, avisos de cuenta, notificaciones, recordatorios, eventos y planes); tipos regenerados (0001–0053, sin provisionales); advisors sin novedades (122 RPC `security definer`, 8 nuevas, y contraseñas filtradas). Revisión visual en `localhost` con la sesión de superadmin (recepción en Dientitos): ticket ficticio **#4 «Prueba ficticia de soporte»** abierto, contestado como plataforma con «En proceso», aviso «Soporte te contestó» en la campana de la clínica y marcado al abrir el ticket; dentro - Admin en petróleo con «Por contestar»; escritorio y móvil; sin errores nuevos en consola. Los números #1–#3 los gastaron las suites (revierten datos, no el contador). **Pruebas guiadas de Diego: todo bien (2026-12-16).**
 
 ## Lo próximo, en orden
-1. **M15-B2-A** aplicar, probar, integrar y publicar; luego **M15-B2-B** guía por sección (búsqueda y «?» por pantalla) y **B3** anuncios.
+1. **M15-B2-A** publicar; luego **M15-B2-B** guía por sección (búsqueda y «?» por pantalla) y **B3** anuncios.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
@@ -46,6 +46,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-16: M15-B2-A · **Tickets de soporte** (0053 `support_tickets`: «Ayuda y soporte» en la clínica con capturas, «Escríbenos» con el pedido escrito, «Tickets de soporte» en dentro - Admin, avisos en las dos campanas) integrada en `main` y subida. 647 pruebas, base TODO OK. Falta publicar.
 - 2026-12-16: M15-B1 · **Avisos en dos campanas** (0052 `account_notices`: avisos de cuenta para la gerencia y avisos de la plataforma por superadmin; entrada a dentro - Admin al iniciar sesión, dentro - Admin arriba del menú y en colores petróleo; registro abierto en el build de producción) integrada en `main` y subida. 637 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-16: M15-A · **dentro - Admin, planes y prueba de 30 días** (0051 `platform_plans`; límites del plan, solo lectura al vencer, panel con uso de Supabase y acciones con motivo, «Atiendo pacientes», días de prueba en Inicio, separador «Administración»; `invite-member` desplegada) integrada en `main` y subida. 626 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-16: E5 · **limpieza 0050** (ya no existe el seguimiento sin nota) integrada en `main` y subida. 607 pruebas, base TODO OK. Sin cambios en pantallas: no hace falta publicar.
