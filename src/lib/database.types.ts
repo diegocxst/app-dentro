@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0052 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (M15-B2-A): 0053 a mano (RPC de tickets y notifications.ticket_id) hasta aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0053 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1465,9 +1464,9 @@ export type Database = {
           quote_id: string | null
           recipient: string
           ref_date: string | null
-          ticket_id: string | null
           task_id: string | null
           tenant_id: string
+          ticket_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1481,9 +1480,9 @@ export type Database = {
           quote_id?: string | null
           recipient: string
           ref_date?: string | null
-          ticket_id?: string | null
           task_id?: string | null
           tenant_id: string
+          ticket_id?: string | null
         }
         Update: {
           actor?: string | null
@@ -1496,9 +1495,9 @@ export type Database = {
           quote_id?: string | null
           recipient?: string
           ref_date?: string | null
-          ticket_id?: string | null
           task_id?: string | null
           tenant_id?: string
+          ticket_id?: string | null
         }
         Relationships: [
           {
@@ -1541,6 +1540,13 @@ export type Database = {
             columns: ["tenant_id", "task_id"]
             isOneToOne: false
             referencedRelation: "tasks"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "notifications_ticket_fkey"
+            columns: ["tenant_id", "ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
             referencedColumns: ["tenant_id", "id"]
           },
         ]
@@ -2197,6 +2203,7 @@ export type Database = {
           recipient: string
           ref_date: string | null
           tenant_id: string | null
+          ticket_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2207,6 +2214,7 @@ export type Database = {
           recipient: string
           ref_date?: string | null
           tenant_id?: string | null
+          ticket_id?: string | null
         }
         Update: {
           created_at?: string
@@ -2216,6 +2224,7 @@ export type Database = {
           recipient?: string
           ref_date?: string | null
           tenant_id?: string | null
+          ticket_id?: string | null
         }
         Relationships: [
           {
@@ -2223,6 +2232,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_notifications_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
             referencedColumns: ["id"]
           },
         ]
@@ -2627,6 +2643,142 @@ export type Database = {
           },
         ]
       }
+      support_attachments: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          mime: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          mime: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          ticket_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          mime?: string
+          size_bytes?: number
+          storage_path?: string
+          tenant_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_attachments_tenant_id_message_id_fkey"
+            columns: ["tenant_id", "message_id"]
+            isOneToOne: false
+            referencedRelation: "support_messages"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "support_attachments_tenant_id_ticket_id_fkey"
+            columns: ["tenant_id", "ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      support_messages: {
+        Row: {
+          author: string | null
+          body: string
+          created_at: string
+          from_platform: boolean
+          id: string
+          tenant_id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          body: string
+          created_at?: string
+          from_platform?: boolean
+          id?: string
+          tenant_id: string
+          ticket_id: string
+        }
+        Update: {
+          author?: string | null
+          body?: string
+          created_at?: string
+          from_platform?: boolean
+          id?: string
+          tenant_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_tenant_id_ticket_id_fkey"
+            columns: ["tenant_id", "ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          last_from: string
+          last_message_at: string
+          number: number
+          status: string
+          subject: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          last_from?: string
+          last_message_at?: string
+          number?: never
+          status?: string
+          subject: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          last_from?: string
+          last_message_at?: string
+          number?: never
+          status?: string
+          subject?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           appointment_day: string | null
@@ -2884,26 +3036,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      attach_support_files: { Args: { p_message: string; p_paths: string[] }; Returns: number }
-      create_support_ticket: {
-        Args: { p_body: string; p_kind: string; p_subject: string; p_tenant: string }
-        Returns: Json
-      }
-      get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
-      list_support_tickets: {
-        Args: { p_limit?: number; p_offset?: number; p_status?: string; p_tenant: string }
-        Returns: Json
-      }
-      platform_reply_ticket: {
-        Args: { p_body: string; p_status?: string; p_ticket: string }
-        Returns: Json
-      }
-      platform_set_ticket_status: { Args: { p_status: string; p_ticket: string }; Returns: Json }
-      platform_tickets: {
-        Args: { p_limit?: number; p_offset?: number; p_search?: string; p_status?: string }
-        Returns: Json
-      }
-      reply_support_ticket: { Args: { p_body: string; p_ticket: string }; Returns: Json }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3002,6 +3134,10 @@ export type Database = {
           patient_id: string
           validated: boolean
         }[]
+      }
+      attach_support_files: {
+        Args: { p_message: string; p_paths: string[] }
+        Returns: number
       }
       authorize_document_access: {
         Args: { p_action: string; p_document: string }
@@ -3375,6 +3511,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_support_ticket: {
+        Args: {
+          p_body: string
+          p_kind: string
+          p_subject: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       create_task: {
         Args: {
           p_assigned_to?: string
@@ -3520,6 +3665,7 @@ export type Database = {
         Returns: Json
       }
       export_patient_data: { Args: { p_patient: string }; Returns: Json }
+      get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
       lead_patient_matches: {
         Args: { p_lead: string }
         Returns: {
@@ -3606,6 +3752,15 @@ export type Database = {
         Returns: Json
       }
       list_quote_followups: { Args: { p_quote: string }; Returns: Json }
+      list_support_tickets: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       list_tasks: {
         Args: {
           p_limit?: number
@@ -3704,6 +3859,14 @@ export type Database = {
       }
       plan_usage: { Args: { p_tenant: string }; Returns: Json }
       platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_reply_ticket: {
+        Args: { p_body: string; p_status?: string; p_ticket: string }
+        Returns: Json
+      }
+      platform_set_ticket_status: {
+        Args: { p_status: string; p_ticket: string }
+        Returns: Json
+      }
       platform_set_trial: {
         Args: { p_ends_at: string; p_reason: string; p_tenant: string }
         Returns: {
@@ -3746,6 +3909,15 @@ export type Database = {
           p_limit?: number
           p_offset?: number
           p_search?: string
+        }
+        Returns: Json
+      }
+      platform_tickets: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
         }
         Returns: Json
       }
@@ -3880,6 +4052,10 @@ export type Database = {
       reopen_odontogram_entry: {
         Args: { p_entry: string; p_reason: string }
         Returns: string
+      }
+      reply_support_ticket: {
+        Args: { p_body: string; p_ticket: string }
+        Returns: Json
       }
       revoke_invitation: {
         Args: { p_invitation: string }
