@@ -8,17 +8,18 @@
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B2-B · Guía por sección** (publicada 2026-12-17).
 - **En línea** (`app.dentro.mx`): publicado **`aed7aa4`** (M15-B2-B · Guía por sección, 2026-12-17).
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0053 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0054 aplicadas** (0054 desde la rama de M15-B3, aún sin publicar). Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 53 migraciones aplicadas, 656 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## M15-B3 · Anuncios (rama `feature/e3-m15-b3-anuncios`, 2026-12-17) — EN CURSO
 - **Decisiones de Diego (2026-12-17, `docs/decisiones.md`).** Detalles que eligió Claude (por confirmar en la prueba guiada): leído por membresía; el aviso de la campana se crea al consultarla (cubre a quien entra después y a clínicas nuevas), solo de anuncios publicados después de que la persona se unió y nunca a quien publicó; la fecha de fin incluye ese día; enlace `https://…` o una ruta de la app (`/agenda`); la gerencia ve «Pasados» (archivados o vencidos) y cuántas personas leyeron cada anuncio de la clínica; en solo lectura no se publica pero sí se lee.
 - **Hecho:** migración **0054** `announcements` (anuncios, lecturas, aviso `announcement` en la campana, 10 RPC) + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `3b32518`. Interfaz: «Anuncios» en el menú para todos (después de Notificaciones), lista con «Nuevo» en los no leídos, detalle que marca leído, «Nuevo anuncio», «Editar» y «Archivar» para la gerencia, «Vigentes | Pasados»; tarjeta «Anuncios» en Inicio con los no leídos; aviso en la campana que abre el anuncio; artículo «Anuncios» en la guía. dentro - Admin: «Anuncios de dentro» (a todas o a una clínica, a todo el equipo o solo a la gerencia; editar y archivar). Tipos **⚠️ PROVISIONALES**, fake con las mismas reglas y 11 pruebas nuevas.
-- **Verificación:** tsc, eslint, **667 pruebas ×3**, base TODO OK, build OK. Sin revisión visual todavía: 0054 no está aplicada (se hace en el paso 8). No rompe lo publicado (solo agrega; `list_notifications` devuelve campos nuevos).
-- **Falta:** «Sí, apruébalo y aplica» → aplicar 0054, suites remotas, tipos, advisors, revisión visual y pruebas guiadas de Diego.
+- **Verificación:** tsc, eslint, **667 pruebas ×3**, base TODO OK, build OK. No rompe lo publicado (solo agrega; `list_notifications` devuelve campos nuevos).
+- **Aplicada (2026-12-17, «Sí, apruébalo y aplica»):** solo 0054 en el dry-run; suites remotas OK (anuncios, notificaciones, tickets, avisos de cuenta, recordatorios, momentos de aviso, vencidas, eventos y planes); tipos regenerados (0001–0054, sin provisionales); advisors sin novedades (las 10 RPC nuevas `security definer`, como todas, y contraseñas filtradas). Revisión visual en `localhost` sin crear datos (recepción y superadmin en Dientitos): «Anuncios» vacío en escritorio y móvil, «Anuncios de dentro» y su formulario; consola sin errores nuevos.
+- **Falta:** pruebas guiadas de Diego; luego «Sí, integra y sube» y publicar.
 
 ## Lo próximo, en orden
-1. **M15-B3 · Anuncios:** aplicar 0054 con «Sí, apruébalo y aplica» (paso 8 del ciclo), luego integrar y publicar.
+1. **M15-B3 · Anuncios:** 0054 aplicada; esperar las pruebas guiadas de Diego, luego integrar y publicar.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

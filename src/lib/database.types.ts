@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0053 · 2026-12-16. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL (M15-B3): 0054 a mano (RPC de anuncios y notifications.announcement_id) hasta aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0054 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -46,6 +45,100 @@ export type Database = {
             columns: ["notice_id"]
             isOneToOne: false
             referencedRelation: "privacy_notices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      announcement_reads: {
+        Row: {
+          announcement_id: string
+          member_id: string
+          read_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          member_id: string
+          read_at?: string
+          tenant_id: string
+        }
+        Update: {
+          announcement_id?: string
+          member_id?: string
+          read_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_reads_tenant_id_member_id_fkey"
+            columns: ["tenant_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      announcements: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          audience: string
+          body: string
+          created_at: string
+          created_by: string | null
+          ends_on: string | null
+          from_platform: boolean
+          id: string
+          link_url: string | null
+          tenant_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          audience?: string
+          body: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          from_platform?: boolean
+          id?: string
+          link_url?: string | null
+          tenant_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          audience?: string
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          from_platform?: boolean
+          id?: string
+          link_url?: string | null
+          tenant_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -1504,6 +1597,13 @@ export type Database = {
           ticket_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_event_fkey"
             columns: ["tenant_id", "event_id"]
@@ -3040,34 +3140,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      archive_announcement: { Args: { p_id: string }; Returns: undefined }
-      create_announcement: {
-        Args: { p_body: string; p_ends_on?: string; p_link?: string; p_tenant: string; p_title: string }
-        Returns: Json
-      }
-      get_announcement: { Args: { p_id: string; p_tenant: string }; Returns: Json }
-      list_announcements: {
-        Args: { p_limit?: number; p_offset?: number; p_scope?: string; p_tenant: string }
-        Returns: Json
-      }
-      platform_announcements: {
-        Args: { p_limit?: number; p_offset?: number; p_scope?: string }
-        Returns: Json
-      }
-      platform_archive_announcement: { Args: { p_id: string }; Returns: undefined }
-      platform_create_announcement: {
-        Args: { p_audience: string; p_body: string; p_ends_on?: string; p_link?: string; p_tenant: string; p_title: string }
-        Returns: Json
-      }
-      platform_update_announcement: {
-        Args: { p_body: string; p_ends_on?: string; p_id: string; p_link?: string; p_title: string }
-        Returns: undefined
-      }
-      read_announcement: { Args: { p_id: string; p_tenant: string }; Returns: undefined }
-      update_announcement: {
-        Args: { p_body: string; p_ends_on?: string; p_id: string; p_link?: string; p_title: string }
-        Returns: undefined
-      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3167,6 +3239,7 @@ export type Database = {
           validated: boolean
         }[]
       }
+      archive_announcement: { Args: { p_id: string }; Returns: undefined }
       attach_support_files: {
         Args: { p_message: string; p_paths: string[] }
         Returns: number
@@ -3261,6 +3334,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      create_announcement: {
+        Args: {
+          p_body: string
+          p_ends_on?: string
+          p_link?: string
+          p_tenant: string
+          p_title: string
+        }
+        Returns: Json
       }
       create_appointment: {
         Args: {
@@ -3697,6 +3780,10 @@ export type Database = {
         Returns: Json
       }
       export_patient_data: { Args: { p_patient: string }; Returns: Json }
+      get_announcement: {
+        Args: { p_id: string; p_tenant: string }
+        Returns: Json
+      }
       get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
       lead_patient_matches: {
         Args: { p_lead: string }
@@ -3710,6 +3797,15 @@ export type Database = {
       lead_stats: { Args: { p_since: string; p_tenant: string }; Returns: Json }
       list_agenda_tasks: {
         Args: { p_from: string; p_tenant: string; p_to: string }
+        Returns: Json
+      }
+      list_announcements: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_scope?: string
+          p_tenant: string
+        }
         Returns: Json
       }
       list_appointments: {
@@ -3890,6 +3986,25 @@ export type Database = {
         Returns: Json
       }
       plan_usage: { Args: { p_tenant: string }; Returns: Json }
+      platform_announcements: {
+        Args: { p_limit?: number; p_offset?: number; p_scope?: string }
+        Returns: Json
+      }
+      platform_archive_announcement: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      platform_create_announcement: {
+        Args: {
+          p_audience: string
+          p_body: string
+          p_ends_on?: string
+          p_link?: string
+          p_tenant: string
+          p_title: string
+        }
+        Returns: Json
+      }
       platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_reply_ticket: {
         Args: { p_body: string; p_status?: string; p_ticket: string }
@@ -3953,6 +4068,16 @@ export type Database = {
         }
         Returns: Json
       }
+      platform_update_announcement: {
+        Args: {
+          p_body: string
+          p_ends_on?: string
+          p_id: string
+          p_link?: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       platform_update_plan: {
         Args: {
           p_extra_branches: number
@@ -3998,6 +4123,10 @@ export type Database = {
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
         Returns: Json
+      }
+      read_announcement: {
+        Args: { p_id: string; p_tenant: string }
+        Returns: undefined
       }
       receivables: {
         Args: { p_tenant: string }
@@ -4698,6 +4827,16 @@ export type Database = {
       sign_evolution_note: { Args: { p_note: string }; Returns: Json }
       signature_image: { Args: { p_signature: string }; Returns: Json }
       task_bell: { Args: { p_tenant: string }; Returns: Json }
+      update_announcement: {
+        Args: {
+          p_body: string
+          p_ends_on?: string
+          p_id: string
+          p_link?: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       update_appointment: {
         Args: {
           p_appointment: string
