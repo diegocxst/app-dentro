@@ -4,7 +4,7 @@ import { AnnouncementForm } from '@/components/announcements/AnnouncementForm'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { createAnnouncement, getAnnouncement, updateAnnouncement } from '@/data/announcements'
+import { createAnnouncement, getAnnouncement, saveAnnouncementImage, updateAnnouncement } from '@/data/announcements'
 import { announcementErrorMessage, announcementHref, ANNOUNCEMENTS_PATH, emptyDraft, type AnnouncementDraft } from '@/lib/announcements'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -23,7 +23,7 @@ export function AnnouncementFormPage() {
     if (!tenantId || !id) return
     let current = true
     getAnnouncement(tenantId, id).then(
-      (a) => current && setState({ key, failed: false, locked: !a.can_edit, draft: { title: a.title, body: a.body, link: a.link_url ?? '', endsOn: a.ends_on ?? '' } }),
+      (a) => current && setState({ key, failed: false, locked: !a.can_edit, draft: { title: a.title, body: a.body, link: a.link_url ?? '', endsOn: a.ends_on ?? '', currentImage: a.image_path ?? null, imageAlt: a.image_alt ?? '' } }),
       () => current && setState({ key, draft: null, failed: true }),
     )
     return () => {
@@ -35,13 +35,10 @@ export function AnnouncementFormPage() {
     if (!tenantId) return 'Elige una clínica.'
     try {
       const content = { title: d.title, body: d.body, link: d.link, endsOn: d.endsOn }
-      if (id) {
-        await updateAnnouncement(id, content)
-        void navigate(announcementHref(id), { state: { updated: true } })
-      } else {
-        const newId = await createAnnouncement(tenantId, content)
-        void navigate(announcementHref(newId), { state: { created: true } })
-      }
+      const target = id ?? (await createAnnouncement(tenantId, content))
+      if (id) await updateAnnouncement(id, content)
+      const imageOk = await saveAnnouncementImage({ id: target, from_platform: false, tenant_id: tenantId }, d)
+      void navigate(announcementHref(target), { state: { [id ? 'updated' : 'created']: true, imageFailed: !imageOk } })
       return null
     } catch (err) {
       return announcementErrorMessage(err as { code?: string; message?: string })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnnouncementForm } from '@/components/announcements/AnnouncementForm'
+import { AnnouncementImage } from '@/components/announcements/AnnouncementImage'
 import { AnnouncementLink } from '@/components/announcements/AnnouncementLink'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Badge } from '@/components/ui/Badge'
@@ -9,7 +10,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { platformAnnouncements, platformArchiveAnnouncement, platformCreateAnnouncement, platformUpdateAnnouncement } from '@/data/announcements'
+import { platformAnnouncements, platformArchiveAnnouncement, platformCreateAnnouncement, platformUpdateAnnouncement, saveAnnouncementImage } from '@/data/announcements'
+import { useAnnouncementImages } from '@/hooks/useAnnouncementImages'
 import { fetchPlatformTenants, type PlatformTenant } from '@/data/platform'
 import {
   announcementErrorMessage,
@@ -70,10 +72,10 @@ export function PlatformAnnouncementsContent() {
         <Card className="flex flex-col gap-4">
           <h2 className="m-0 text-subtitle">Nuevo anuncio</h2>
           <NewPlatformAnnouncement
-            onDone={() => {
+            onDone={(imageOk) => {
               setCreating(false)
               setScope('active')
-              reload('Publicaste el anuncio.')
+              reload(imageOk ? 'Publicaste el anuncio.' : 'Publicaste el anuncio, pero no pudimos subir la imagen. Inténtalo de nuevo desde «Editar».')
             }}
             onCancel={() => setCreating(false)}
           />
@@ -119,7 +121,7 @@ export function PlatformAnnouncementsContent() {
   )
 }
 
-function NewPlatformAnnouncement({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+function NewPlatformAnnouncement({ onDone, onCancel }: { onDone: (imageOk: boolean) => void; onCancel: () => void }) {
   const [target, setTarget] = useState<'all' | 'one'>('all')
   const [audience, setAudience] = useState<AnnouncementAudience>('team')
   const [search, setSearch] = useState('')
@@ -142,8 +144,8 @@ function NewPlatformAnnouncement({ onDone, onCancel }: { onDone: () => void; onC
   const submit = async (d: AnnouncementDraft) => {
     if (target === 'one' && !tenantId) return 'Busca y elige la clínica.'
     try {
-      await platformCreateAnnouncement({ tenantId: target === 'one' ? tenantId : null, audience, title: d.title, body: d.body, link: d.link, endsOn: d.endsOn })
-      onDone()
+      const id = await platformCreateAnnouncement({ tenantId: target === 'one' ? tenantId : null, audience, title: d.title, body: d.body, link: d.link, endsOn: d.endsOn })
+      onDone(await saveAnnouncementImage({ id, from_platform: true, tenant_id: null }, d))
       return null
     } catch (err) {
       return announcementErrorMessage(err as Errorish)
@@ -212,12 +214,14 @@ function PlatformAnnouncementCard({ a, onChanged }: { a: PlatformAnnouncement; o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const open = !a.archived_at
+  const urls = useAnnouncementImages([a.image_path])
 
   const save = async (d: AnnouncementDraft) => {
     try {
       await platformUpdateAnnouncement(a.id, { title: d.title, body: d.body, link: d.link, endsOn: d.endsOn })
+      const imageOk = await saveAnnouncementImage({ id: a.id, from_platform: true, tenant_id: null }, d)
       setEditing(false)
-      onChanged('Guardaste los cambios.')
+      onChanged(imageOk ? 'Guardaste los cambios.' : 'Guardaste los cambios, pero no pudimos subir la imagen.')
       return null
     } catch (err) {
       return announcementErrorMessage(err as Errorish)
@@ -240,7 +244,7 @@ function PlatformAnnouncementCard({ a, onChanged }: { a: PlatformAnnouncement; o
       {editing ? (
         <AnnouncementForm
           label={`Editar ${a.title}`}
-          initial={{ title: a.title, body: a.body, link: a.link_url ?? '', endsOn: a.ends_on ?? '' }}
+          initial={{ title: a.title, body: a.body, link: a.link_url ?? '', endsOn: a.ends_on ?? '', currentImage: a.image_path ?? null, imageAlt: a.image_alt ?? '' }}
           submitLabel="Guardar cambios"
           onSubmit={save}
           onCancel={
@@ -251,6 +255,11 @@ function PlatformAnnouncementCard({ a, onChanged }: { a: PlatformAnnouncement; o
         />
       ) : (
         <>
+          {a.image_path && (
+            <div className="max-w-md">
+              <AnnouncementImage url={urls[a.image_path]} alt={a.image_alt || a.title} variant="banner" />
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="m-0 text-ui font-semibold">{a.title}</h3>
             <Badge tone="info">{a.tenant_id ? (a.tenant_name ?? 'Una clínica') : 'Todas las clínicas'}</Badge>

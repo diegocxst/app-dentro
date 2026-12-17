@@ -11,6 +11,9 @@ export type Announcement = {
   body: string
   link_url: string | null
   ends_on: string | null
+  /** Imagen de portada (0055): ruta en el bucket privado y descripción opcional. */
+  image_path?: string | null
+  image_alt?: string | null
   from_platform: boolean
   audience: AnnouncementAudience
   created_at: string
@@ -33,6 +36,8 @@ export type PlatformAnnouncement = {
   body: string
   link_url: string | null
   ends_on: string | null
+  image_path?: string | null
+  image_alt?: string | null
   audience: AnnouncementAudience
   tenant_id: string | null
   tenant_name: string | null
@@ -69,8 +74,50 @@ export function linkProblem(link: string): string | null {
 /** Ruta dentro de la app (se abre sin salir) o enlace externo. */
 export const isInternalLink = (link: string) => link.startsWith('/') && !link.startsWith('//')
 
-export type AnnouncementDraft = { title: string; body: string; link: string; endsOn: string }
+/**
+ * Lo que se escribe en el formulario. Imagen: `image` es una nueva por subir; `currentImage`,
+ * la que ya tiene (se quita con `removeImage`).
+ */
+export type AnnouncementDraft = {
+  title: string
+  body: string
+  link: string
+  endsOn: string
+  image?: File | null
+  currentImage?: string | null
+  removeImage?: boolean
+  imageAlt?: string
+}
 export const emptyDraft: AnnouncementDraft = { title: '', body: '', link: '', endsOn: '' }
+
+// ---------------------------------------------------------- imagen (0055) ----
+export const IMAGE_BUCKET = 'announcement-images'
+/** Lo que se acepta al elegir: la app la reduce antes de subir. */
+export const IMAGE_INPUT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+export const IMAGE_INPUT_MAX = 5 * 1024 * 1024
+/** Lo que se sube: WebP de hasta 1600 px de ancho y 1 MB (límite del bucket). */
+export const IMAGE_MAX_WIDTH = 1600
+export const IMAGE_MAX_BYTES = 1024 * 1024
+export const IMAGE_ALT_MAX = 200
+export const IMAGE_URL_SECONDS = 3600
+
+/** Revisa la imagen elegida antes de reducirla. */
+export function imageProblem(file: File): string | null {
+  if (!(IMAGE_INPUT_TYPES as readonly string[]).includes(file.type)) return `«${file.name}» no es una imagen PNG, JPG o WebP.`
+  if (file.size > IMAGE_INPUT_MAX) return `«${file.name}» pesa más de 5 MB.`
+  return null
+}
+
+/** Ruta en el bucket (igual que la base): <clínica o plataforma>/<anuncio>/<uuid>.webp. */
+export function imagePath(a: { id: string; from_platform: boolean; tenant_id: string | null }, id: string = crypto.randomUUID()): string {
+  return `${a.from_platform ? 'plataforma' : a.tenant_id}/${a.id}/${id.toLowerCase()}.webp`
+}
+
+/** Ancho y alto para no pasar de `max` px de ancho (ni de alto, en imágenes verticales). */
+export function fitWithin(width: number, height: number, max: number = IMAGE_MAX_WIDTH): { width: number; height: number } {
+  const scale = Math.min(1, max / width, max / height)
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
 
 /** Errores del formulario (mismos límites que la base). `today` en YYYY-MM-DD. */
 export function draftProblems(d: AnnouncementDraft, today: string): Partial<Record<'title' | 'body' | 'link' | 'endsOn', string>> {

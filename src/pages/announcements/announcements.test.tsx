@@ -1,12 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { draftProblems, isInternalLink, linkProblem } from '@/lib/announcements'
+import { describe, expect, it, vi } from 'vitest'
+import { draftProblems, fitWithin, imagePath, imageProblem, isInternalLink, linkProblem } from '@/lib/announcements'
 import { describe as describeNotice, type NotificationItem } from '@/lib/notifications'
-import { fakeDb, fakePlatform, fakeSupabase, fakeTenant, fakeUser, TENANT_ID } from '@/test/fakeSupabase'
+import { fakeDb, fakePlatform, fakeStorage, fakeSupabase, fakeTenant, fakeUser, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
+// jsdom no tiene canvas: la reducción a WebP se prueba en el navegador; aquí devuelve un WebP.
+vi.mock('@/lib/announcementImage', () => ({
+  prepareAnnouncementImage: vi.fn(() => Promise.resolve(new File([new Uint8Array(1000)], 'portada.webp', { type: 'image/webp' }))),
+}))
+
 const ME = fakeUser().id
+const jpg = (name = 'cartel.jpg', size = 2048, type = 'image/jpeg') => new File([new Uint8Array(size)], name, { type })
+const IMG = (owner: string, id: string) => new RegExp(`^${owner}/${id}/[0-9a-f-]{36}\\.webp$`)
 const OWNER_M = `m-${TENANT_ID}`
 const rpcCalls = (fn: string) => fakeSupabase.rpc.mock.calls.filter(([f]) => f === fn)
 
@@ -33,6 +40,17 @@ describe('M15-B3 · reglas', () => {
     expect(isInternalLink('/agenda')).toBe(true)
     expect(isInternalLink('//otro.com')).toBe(false)
     expect(isInternalLink('https://dentro.mx')).toBe(false)
+  })
+
+  it('imagen: PNG, JPG o WebP de hasta 5 MB; se reduce a 1600 px y va en su ruta', () => {
+    expect(imageProblem(jpg())).toBeNull()
+    expect(imageProblem(jpg('a.gif', 10, 'image/gif'))).toMatch(/no es una imagen/)
+    expect(imageProblem(jpg('grande.jpg', 5 * 1024 * 1024 + 1))).toMatch(/más de 5 MB/)
+    expect(fitWithin(4000, 3000)).toEqual({ width: 1600, height: 1200 })
+    expect(fitWithin(1000, 3000)).toEqual({ width: 533, height: 1600 })
+    expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 })
+    expect(imagePath({ id: 'an', from_platform: false, tenant_id: 't1' }, 'ABC')).toBe('t1/an/abc.webp')
+    expect(imagePath({ id: 'an', from_platform: true, tenant_id: null }, 'abc')).toBe('plataforma/an/abc.webp')
   })
 
   it('el aviso de la campana lleva al anuncio', () => {
@@ -176,6 +194,78 @@ describe('M15-B3 · Anuncios en la clínica', () => {
     await user.click(within(form).getByRole('button', { name: 'Publicar' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('Tu clínica está en solo lectura.')
     expect(fakeDb.announcements).toHaveLength(0)
+  })
+})
+
+describe('M15-B3 · Imagen de portada', () => {
+  it('la dueña publica con imagen: banner en el detalle y miniatura en la lista', async () => {
+    // Sin el filtro de `accept`, para que el GIF llegue a la revisión de la app.
+    const user = userEvent.setup({ applyAccept: false })
+    await renderApp('/anuncios/nuevo')
+    const form = await screen.findByRole('form', { name: 'Anuncio' })
+    await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg('a.gif', 10, 'image/gif'))
+    expect(within(form).getByRole('alert')).toHaveTextContent(/no es una imagen/)
+    await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg())
+    expect(within(form).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(form).getByRole('img', { name: 'Vista previa de la portada' })).toHaveAttribute('src', expect.stringMatching(/^blob:/))
+    await user.type(within(form).getByLabelText('Describe la imagen (opcional)'), 'Cartel de vacaciones')
+    await user.type(within(form).getByLabelText('Título'), 'Vacaciones de diciembre')
+    await user.type(within(form).getByLabelText('Texto'), 'Cerramos del 24 al 26.')
+    await user.click(within(form).getByRole('button', { name: 'Publicar' }))
+
+    expect(await screen.findByText(/Publicaste el anuncio/)).toBeInTheDocument()
+    const a = fakeDb.announcements[0]!
+    expect(String(a.image_path)).toMatch(IMG(TENANT_ID, String(a.id)))
+    expect(a.image_alt).toBe('Cartel de vacaciones')
+    expect(fakeStorage).toEqual([expect.objectContaining({ bucket: 'announcement-images', path: a.image_path, type: 'image/webp' })])
+    expect(await screen.findByRole('img', { name: 'Cartel de vacaciones' })).toHaveAttribute('src', expect.stringContaining('token=firmado'))
+
+    await user.click(screen.getByRole('link', { name: '← Anuncios' }))
+    const item = await screen.findByRole('link', { name: /Vacaciones de diciembre/ })
+    await waitFor(() => expect(item.querySelector('img')).toHaveAttribute('src', expect.stringContaining(String(a.image_path))))
+  })
+
+  it('al cambiar la imagen se borra la anterior; también se puede quitar', async () => {
+    const user = userEvent.setup()
+    const old = `${TENANT_ID}/an-1/11111111-1111-4111-8111-111111111111.webp`
+    fakeStorage.push({ bucket: 'announcement-images', path: old, type: 'image/webp' })
+    seedAnn({ created_by: ME, image_path: old, image_alt: 'Viejo' })
+    const { router } = await renderApp('/anuncios/an-1/editar')
+    const form = await screen.findByRole('form', { name: 'Anuncio' })
+    expect(within(form).getByLabelText('Describe la imagen (opcional)')).toHaveValue('Viejo')
+    await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg('nuevo.png', 4096, 'image/png'))
+    await user.click(within(form).getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Guardaste los cambios.')).toBeInTheDocument()
+    const a = fakeDb.announcements[0]!
+    expect(a.image_path).not.toBe(old)
+    expect(String(a.image_path)).toMatch(IMG(TENANT_ID, 'an-1'))
+    await waitFor(() => expect(fakeStorage.map((o) => o.path)).toEqual([a.image_path]))
+
+    await router.navigate('/anuncios/an-1/editar')
+    const again = await screen.findByRole('form', { name: 'Anuncio' })
+    await user.click(within(again).getByRole('button', { name: 'Quitar imagen' }))
+    expect(within(again).queryByLabelText('Describe la imagen (opcional)')).not.toBeInTheDocument()
+    await user.click(within(again).getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Guardaste los cambios.')).toBeInTheDocument()
+    expect(fakeDb.announcements[0]!.image_path).toBeNull()
+    await waitFor(() => expect(fakeStorage).toHaveLength(0))
+    expect(document.querySelector('img[src*="announcement-images"]')).toBeNull()
+  })
+
+  it('la plataforma publica con imagen en su carpeta', async () => {
+    const user = userEvent.setup()
+    fakePlatform.admin = true
+    await renderApp('/plataforma/anuncios')
+    await user.click(await screen.findByRole('button', { name: 'Nuevo anuncio' }))
+    const form = await screen.findByRole('form', { name: 'Nuevo anuncio de dentro' })
+    await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg())
+    await user.type(within(form).getByLabelText('Título'), 'Mantenimiento')
+    await user.type(within(form).getByLabelText('Texto'), 'El domingo a las 23:00.')
+    await user.click(within(form).getByRole('button', { name: 'Publicar' }))
+    expect(await screen.findByText('Publicaste el anuncio.')).toBeInTheDocument()
+    const a = fakeDb.announcements[0]!
+    expect(String(a.image_path)).toMatch(IMG('plataforma', String(a.id)))
+    expect(await screen.findByRole('img', { name: 'Mantenimiento' })).toHaveAttribute('src', expect.stringContaining('token=firmado'))
   })
 })
 

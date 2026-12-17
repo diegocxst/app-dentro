@@ -67,6 +67,7 @@ export const fakeSupabase = {
         return Promise.resolve({ data: [], error: null })
       }),
       createSignedUrl: vi.fn((path: string) => Promise.resolve({ data: { signedUrl: `https://storage.test/${bucket}/${path}?token=firmado` }, error: null })),
+      createSignedUrls: vi.fn((paths: string[]) => Promise.resolve({ data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${bucket}/${path}?token=firmado`, error: null })), error: null })),
     })),
   },
   rpc: vi.fn((fn: string, args: Record<string, unknown> = {}) => rpcHandler(fn, args)),
@@ -560,6 +561,7 @@ function annJson(a: Row, tenant: unknown, me: Row) {
   const canWrite = isManager(me) && annWritable(tenant)
   return {
     id: a.id, title: a.title, body: a.body, link_url: a.link_url ?? null, ends_on: a.ends_on ?? null, from_platform: !!a.from_platform, audience: a.audience,
+    image_path: a.image_path ?? null, image_alt: a.image_alt ?? null,
     created_at: a.created_at, updated_at: a.updated_at, archived_at: a.archived_at ?? null,
     author_name: a.from_platform ? null : authorName(tenant, a.created_by),
     read: annRead(me.id, a.id), mine,
@@ -652,6 +654,26 @@ function announcementRpc(fn: string, args: Record<string, unknown>): RpcResult |
     Object.assign(a, annContent(args), { updated_at: new Date().toISOString() })
     return ok(null)
   }
+  if (fn === 'set_announcement_image') {
+    // Como 0055: quien puede editar el anuncio; ruta <dueño>/<anuncio>/<uuid>.webp ya subida.
+    const a = fakeDb.announcements.find((x) => x.id === args.p_id)
+    const me = a?.tenant_id ? supportMember(a.tenant_id) : undefined
+    if (!a || (a.from_platform ? !fakePlatform.admin : !me)) return err('P0002', 'Anuncio no encontrado')
+    if (a.archived_at) return err('22023', 'El anuncio ya está archivado')
+    const canEdit = a.from_platform ? fakePlatform.admin : a.created_by === current?.user.id && isManager(me) && annWritable(a.tenant_id)
+    if (!canEdit) return err('42501', 'Solo quien lo publicó puede cambiar la imagen')
+    const alt = String(args.p_alt ?? '').trim()
+    if (alt.length > 200) return err('22023', 'La descripción de la imagen va de hasta 200 letras')
+    const path = (args.p_path as string | null | undefined) ?? null
+    if (path) {
+      const owner = a.from_platform ? 'plataforma' : String(a.tenant_id)
+      if (!new RegExp(`^${owner}/${String(a.id)}/[0-9a-f-]{36}\\.webp$`).test(path)) return err('22023', 'La imagen no corresponde a este anuncio')
+      if (!fakeStorage.some((o) => o.bucket === 'announcement-images' && o.path === path)) return err('P0002', 'No encontramos la imagen subida')
+    }
+    const old = a.image_path !== path ? (a.image_path ?? null) : null
+    Object.assign(a, { image_path: path, image_alt: path ? alt || null : null, updated_at: new Date().toISOString() })
+    return ok({ old_path: old })
+  }
   if (fn.startsWith('platform_') && fn.includes('announcement')) {
     if (!fakePlatform.admin) return err('42501', 'Solo la plataforma puede hacer esto')
     if (fn === 'platform_announcements') {
@@ -660,6 +682,7 @@ function announcementRpc(fn: string, args: Record<string, unknown>): RpcResult |
       const rows = fakeDb.announcements.filter((a) => a.from_platform && active === (!a.archived_at && (!a.ends_on || String(a.ends_on) >= annToday()))).sort(newest)
       return ok({ total: rows.length, items: page(rows).map((a) => ({
         id: a.id, title: a.title, body: a.body, link_url: a.link_url ?? null, ends_on: a.ends_on ?? null, audience: a.audience,
+        image_path: a.image_path ?? null, image_alt: a.image_alt ?? null,
         tenant_id: a.tenant_id ?? null, tenant_name: fakeDb.tenants.find((t) => t.id === a.tenant_id)?.display_name ?? null,
         created_at: a.created_at, updated_at: a.updated_at, archived_at: a.archived_at ?? null,
         reads: fakeDb.announcement_reads.filter((r) => r.announcement_id === a.id).length,

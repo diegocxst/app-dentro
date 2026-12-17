@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { AnnouncementImage } from '@/components/announcements/AnnouncementImage'
 import { AnnouncementLink } from '@/components/announcements/AnnouncementLink'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
@@ -10,6 +11,7 @@ import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { archiveAnnouncement, getAnnouncement, readAnnouncement } from '@/data/announcements'
 import { announcementErrorMessage, ANNOUNCEMENTS_PATH, endsLabel, publishedLabel, readsLabel, sourceLabel, type Announcement } from '@/lib/announcements'
+import { useAnnouncementImages } from '@/hooks/useAnnouncementImages'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -19,7 +21,7 @@ export function AnnouncementPage() {
   const { active } = useWorkspace()
   const tenantId = active?.tenant_id
   const navigate = useNavigate()
-  const flash = (useLocation().state as { created?: boolean; updated?: boolean } | null) ?? null
+  const flash = (useLocation().state as { created?: boolean; updated?: boolean; imageFailed?: boolean } | null) ?? null
   const [attempt, setAttempt] = useState(0)
   const key = `${tenantId}|${id}|${attempt}`
   const [state, setState] = useState<{ key: string; data: Announcement | null; failed: boolean; gone?: boolean }>({ key: '', data: null, failed: false })
@@ -56,6 +58,7 @@ export function AnnouncementPage() {
   }
 
   const a = state.key === key ? state.data : null
+  const urls = useAnnouncementImages([a?.image_path])
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <Link to={ANNOUNCEMENTS_PATH} className="self-start text-caption font-semibold text-violet">
@@ -82,6 +85,8 @@ export function AnnouncementPage() {
           />
           {flash?.created && <Alert tone="success">Publicaste el anuncio. Tu equipo lo verá en la campana y en Inicio.</Alert>}
           {flash?.updated && <Alert tone="success">Guardaste los cambios.</Alert>}
+          {flash?.imageFailed && <Alert tone="warning">No pudimos subir la imagen. Inténtalo de nuevo desde «Editar».</Alert>}
+          {a.image_path && <AnnouncementImage url={urls[a.image_path]} alt={a.image_alt || a.title} variant="banner" />}
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2 text-caption text-ink-muted">
               {a.from_platform && <Badge tone="info">De dentro</Badge>}

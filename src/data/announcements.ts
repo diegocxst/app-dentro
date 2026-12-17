@@ -1,4 +1,5 @@
-import { ANNOUNCEMENTS_PER_PAGE, type Announcement, type AnnouncementAudience, type AnnouncementPage, type AnnouncementScope, type PlatformAnnouncementPage } from '@/lib/announcements'
+import { prepareAnnouncementImage } from '@/lib/announcementImage'
+import { ANNOUNCEMENTS_PER_PAGE, IMAGE_BUCKET, IMAGE_URL_SECONDS, imagePath, type Announcement, type AnnouncementAudience, type AnnouncementDraft, type AnnouncementPage, type AnnouncementScope, type PlatformAnnouncementPage } from '@/lib/announcements'
 import { supabase } from '@/lib/supabase'
 
 /** Anuncios (M15-B3): todo por RPC (0054). */
@@ -86,4 +87,67 @@ export async function platformUpdateAnnouncement(id: string, c: Content): Promis
 export async function platformArchiveAnnouncement(id: string): Promise<void> {
   const { error } = await supabase.rpc('platform_archive_announcement', { p_id: id })
   if (error) throw error
+}
+
+// ---------------------------------------------------------- imagen (0055) ----
+type ImageOwner = { id: string; from_platform: boolean; tenant_id: string | null }
+
+/**
+ * Pone, cambia o quita la portada según el formulario. La imagen nueva se reduce a WebP,
+ * se sube y se liga; la anterior se borra del bucket. Devuelve `false` si algo falló
+ * (el anuncio ya quedó guardado: se puede volver a intentar desde «Editar»).
+ */
+export async function saveAnnouncementImage(a: ImageOwner, d: AnnouncementDraft): Promise<boolean> {
+  const alt = d.imageAlt?.trim() ?? ''
+  const current = d.currentImage ?? null
+  let path: string | null
+  try {
+    if (d.image) {
+      const file = await prepareAnnouncementImage(d.image)
+      path = imagePath(a)
+      const up = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: 'image/webp', upsert: false })
+      if (up.error) return false
+    } else if (current && d.removeImage) {
+      path = null
+    } else if (current) {
+      path = current
+    } else {
+      return true
+    }
+    const { data, error } = await supabase.rpc('set_announcement_image', {
+      p_id: a.id,
+      // NULL quita la imagen: el generador marca el argumento como string.
+      p_path: path as string,
+      ...(path && alt ? { p_alt: alt } : {}),
+    })
+    if (error) return false
+    const old = (data as unknown as { old_path: string | null } | null)?.old_path
+    if (old) await supabase.storage.from(IMAGE_BUCKET).remove([old]).catch(() => undefined)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const urlCache = new Map<string, { url: string; until: number }>()
+
+/** Enlaces firmados y temporales de las portadas (se reusan mientras sigan vigentes). */
+export async function announcementImageUrls(paths: string[]): Promise<Record<string, string>> {
+  const now = Date.now()
+  const out: Record<string, string> = {}
+  const missing = [...new Set(paths)].filter((p) => {
+    const hit = urlCache.get(p)
+    if (hit && hit.until > now) out[p] = hit.url
+    return !out[p]
+  })
+  if (missing.length > 0) {
+    const { data, error } = await supabase.storage.from(IMAGE_BUCKET).createSignedUrls(missing, IMAGE_URL_SECONDS)
+    if (error) throw error
+    for (const r of data ?? []) {
+      if (!r.path || !r.signedUrl) continue
+      out[r.path] = r.signedUrl
+      urlCache.set(r.path, { url: r.signedUrl, until: now + (IMAGE_URL_SECONDS - 60) * 1000 })
+    }
+  }
+  return out
 }
