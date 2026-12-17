@@ -17,7 +17,7 @@
 - **Verificación:** tsc, eslint, **656 pruebas ×3**, base TODO OK, build OK. Revisión visual en `localhost` (recepción en Dientitos): panel de Agenda en escritorio, guía en `/ayuda` y hoja de Pacientes en móvil; sin errores en consola. **Pruebas guiadas y textos de los artículos: Diego, todo bien (2026-12-17).**
 
 ## Lo próximo, en orden
-1. **M15-B3** anuncios (la plataforma a todos o a una clínica; la clínica a su equipo). M15-B2-B ya está publicada.
+1. **M15-B3 · Anuncios** (rama nueva `feature/e3-m15-b3-anuncios` desde `main`). **Decisiones ya tomadas (2026-12-17, `docs/decisiones.md`):** publica la gerencia (dueño y administración) para su equipo y la plataforma a todas las clínicas o a una y a todo el equipo o solo la gerencia; página «Anuncios» en el menú, aviso en la campana y tarjeta en Inicio con los no leídos; título, texto, enlace y fecha de fin opcionales, sin imágenes; se archiva, no se borra. **Retomar en el paso 3 del ciclo** (rama, migración 0054 con suite de 6 actores y mutaciones). Reusar el patrón de avisos de 0052 (`account_notices`) y de 0053 (`support_tickets`).
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
