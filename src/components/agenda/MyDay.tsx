@@ -5,8 +5,11 @@ import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { TodayTasks } from '@/components/tasks/TodayTasks'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
+import { commissionSummary } from '@/data/commissions'
 import { countNewLeads } from '@/data/leads'
-import { canSeeSection } from '@/lib/access'
+import { paymentStats } from '@/data/payments'
+import { canSeeCommissions, canSeeSection, isTreating } from '@/lib/access'
+import { money } from '@/lib/quotes'
 import { addDays, DEFAULT_TZ, dayLabel, kindLabel, STATUS, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -15,15 +18,20 @@ export const NEXT_SHOWN = 4
 const GRID = 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 p-0'
 
 /**
- * Inicio (Diego, 2026-12-17): cabecera en morado con «Inicio», la fecha y «Mi día»
- * (citas de hoy con las que faltan por confirmar, leads nuevos y tareas de hoy). Debajo,
- * las citas sin marcar llegada, las siguientes y «Tareas de hoy» (maqueta Movil-MiDia, E4-B2, M8-A).
- * `greeting` va bajo la fecha y `between` entre la cabecera y las citas (primer uso: la guía).
+ * Inicio (Diego, 2026-12-17): cabecera en morado «Tu negocio, por dentro» con la fecha y
+ * «Mi día»: citas de hoy (y las que faltan por confirmar), leads nuevos, tareas de hoy y
+ * cobrado hoy (gerencia y recepción) o comisiones de hoy (doctores). Después `between`
+ * (anuncios y, en el primer uso, la guía) y en columnas: citas sin marcar llegada, las
+ * siguientes y «Tareas de hoy» (maqueta Movil-MiDia, E4-B2, M8-A). `greeting` va bajo la fecha.
  */
 export function MyDay({ greeting, between }: { greeting?: string; between?: ReactNode }) {
   const { branches, activeBranchId, active } = useWorkspace()
   const tenantId = active?.tenant_id
-  const seesLeads = canSeeSection(active?.role, 'leads')
+  const role = active?.role
+  const seesLeads = canSeeSection(role, 'leads')
+  // «Cobrado hoy»: quien ve los totales de Cobros (payment_stats). Doctores: sus comisiones.
+  const seesCollected = role === 'owner' || role === 'admin' || role === 'reception'
+  const seesCommissions = isTreating(role) && canSeeCommissions(role)
   const branch = branches.find((b) => b.id === activeBranchId) ?? null
   const tz = branch?.timezone ?? DEFAULT_TZ
   const today = todayIn(tz)
@@ -33,6 +41,7 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
   const [now] = useState(() => Date.now())
   const [tasks, setTasks] = useState<number | null>(null)
   const [leads, setLeads] = useState<number | null>(null)
+  const [cash, setCash] = useState<{ key: string; amount: number } | null>(null)
   const onTasks = useCallback((n: number) => setTasks(n), [])
 
   useEffect(() => {
@@ -62,6 +71,24 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
       current = false
     }
   }, [tenantId, seesLeads])
+
+  const cashKey = `${tenantId}|${today}|${tz}|${seesCollected ? 'c' : seesCommissions ? 'm' : ''}`
+  useEffect(() => {
+    if (!tenantId || !(seesCollected || seesCommissions)) return
+    let current = true
+    const load = seesCollected
+      ? paymentStats(tenantId, zonedToUtc(today, '00:00', tz), zonedToUtc(`${today.slice(0, 8)}01`, '00:00', tz)).then((s) => s.today)
+      : commissionSummary(tenantId, today, today).then((rows) => rows.find((r) => r.doctor_id === active?.id)?.commission ?? 0)
+    load.then(
+      (amount) => current && setCash({ key: cashKey, amount }),
+      () => undefined,
+    )
+    return () => {
+      current = false
+    }
+  }, [tenantId, today, tz, seesCollected, seesCommissions, active?.id, cashKey])
+  const cashValue = cash && cash.key === cashKey ? money(cash.amount) : '–'
+  const tiles = 2 + (seesLeads ? 1 : 0) + (seesCollected || seesCommissions ? 1 : 0)
 
   const active_ = (items ?? []).filter((a) => a.status !== 'cancelada')
   const pending = active_.filter((a) => a.status === 'programada' && new Date(a.ends_at).getTime() >= now)
@@ -108,7 +135,7 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 rounded-lg bg-violet p-5 text-on-violet shadow-fab sm:p-6">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-[22px] leading-7 font-bold md:text-title">Inicio</h1>
+          <h1 className="m-0 text-[22px] leading-7 font-bold md:text-title">Tu negocio, por dentro</h1>
           <p className="m-0 text-ui text-on-violet/85">{[dayLabel(today), branch?.name].filter(Boolean).join(' · ')}</p>
           {greeting && <p className="m-0 text-ui font-semibold">{greeting}</p>}
         </div>
@@ -117,7 +144,7 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
             <h2 id="mi-dia" className="m-0 text-label tracking-[0.06em] text-on-violet/85 uppercase">
               Mi día
             </h2>
-            <dl className={`m-0 grid gap-2 sm:gap-3 ${seesLeads ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <dl className={`m-0 grid grid-cols-2 gap-2 sm:gap-3 ${tiles === 4 ? 'lg:grid-cols-4' : tiles === 3 ? 'sm:grid-cols-3' : ''}`}>
               <div className={tile}>
                 <dt>
                   <Link to={agendaToday} className={label}>
@@ -151,6 +178,16 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
                 </dt>
                 <dd className="m-0 font-display text-title">{value(tasks)}</dd>
               </div>
+              {(seesCollected || seesCommissions) && (
+                <div className={tile}>
+                  <dt>
+                    <Link to={seesCollected ? '/cobros' : '/doctores/comisiones'} className={label}>
+                      {seesCollected ? 'Cobrado hoy' : 'Comisiones hoy'}
+                    </Link>
+                  </dt>
+                  <dd className="m-0 truncate font-display text-title tabular">{cashValue}</dd>
+                </div>
+              )}
             </dl>
           </section>
         )}
@@ -159,7 +196,10 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
       {between}
 
       {branch && (
-        <section aria-label="Citas y tareas de hoy" className="flex flex-col gap-4">
+        <section
+          aria-label="Citas y tareas de hoy"
+          className={`grid items-start gap-6 md:grid-cols-2 ${items !== null && !failed && unmarked.length > 0 ? 'lg:grid-cols-3' : ''}`}
+        >
           {failed ? (
             <LoadError title="No pudimos cargar tus citas de hoy" onRetry={() => setAttempt((n) => n + 1)} />
           ) : items === null ? (
@@ -167,7 +207,7 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
           ) : (
             <>
               {unmarked.length > 0 && (
-                <div className="flex flex-col gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                   <h3 className="m-0 text-ui font-semibold">Falta marcar si llegó</h3>
                   <ul aria-label="Falta marcar si llegó" className={GRID}>
                     {unmarked.map((a) => card(a, { tone: 'warning', label: '¿Llegó?' }))}
@@ -175,7 +215,7 @@ export function MyDay({ greeting, between }: { greeting?: string; between?: Reac
                 </div>
               )}
 
-              <div className="flex flex-col gap-2">
+              <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="m-0 text-ui font-semibold">Siguientes citas</h3>
                   {next.length > 0 && (

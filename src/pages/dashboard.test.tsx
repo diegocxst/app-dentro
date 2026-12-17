@@ -67,11 +67,11 @@ describe('E5 · reglas del tablero', () => {
   })
 })
 
-describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
+describe('E5 · «Cómo va tu clínica» en Inicio', () => {
   it('la dueña ve la frase de acción, los 4 números, el embudo, la lista y lo cobrado por doctor', async () => {
     seed()
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('Tienes 2 presupuestos sin seguimiento, por $1,700. ¿Les escribimos hoy?')).toBeInTheDocument()
     expect(calls()).toEqual([['owner_dashboard', { p_tenant: TENANT_ID, p_period: 'month' }]])
 
@@ -118,7 +118,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
       fakeDb.quotes.push({ id: `q-x${i}`, tenant_id: TENANT_ID, folio: 10 + i, patient_id: 'p-1', doctor_id: ME, title: `Extra ${i}`, status: 'presentado', total: 100, down_payment: 0, installments: 0,
         sent_at: ago(60_000), last_followup_at: null, status_changed_at: ago(60_000), created_at: ago(60_000) })
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     const row = await within(board).findByRole('region', { name: /^Presentados \(\d+\)$/ })
     expect(within(row).getAllByRole('link', { name: /^P-\d{4} · / })).toHaveLength(4)
     expect(within(row).getByRole('link', { name: 'Ver más' })).toHaveAttribute('href', '/presupuestos')
@@ -128,7 +128,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     const user = userEvent.setup()
     seed()
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     await within(board).findByText(/presupuestos sin seguimiento/)
     expect(within(board).getByRole('button', { name: 'Mes' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(within(board).getByRole('button', { name: 'Semana' }))
@@ -141,7 +141,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
 
   it('con la guía pendiente, el tablero va entre los avisos y «¿Tienes dudas?»', async () => {
     await renderApp('/', { userMeta: { tour_seen_at: '2026-11-16T00:00:00Z' } })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()
     expect(within(board).getByRole('link', { name: 'Cobrado este mes' }).closest('div')).toHaveTextContent('Sin cobros todavía')
     expect(within(board).getByText(/3 días sin seguimiento/)).toBeInTheDocument()
@@ -150,7 +150,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
   it('recepción ve inasistencias y la lista sin seguimiento, sin ningún monto', async () => {
     seed()
     await renderApp('/', { role: 'reception' })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('Tienes 2 presupuestos sin seguimiento. ¿Les escribimos hoy?')).toBeInTheDocument()
     expect(within(board).getByRole('link', { name: 'Inasistencias este mes' })).toBeInTheDocument()
     expect(within(board).queryByRole('link', { name: 'Cobrado este mes' })).not.toBeInTheDocument()
@@ -165,7 +165,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
   it('los doctores siguen con su resumen y no piden el tablero', async () => {
     await renderApp('/', { role: 'doctor' })
     expect(await screen.findByRole('region', { name: 'Mi resumen' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Tu negocio, por dentro' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Cómo va tu clínica' })).not.toBeInTheDocument()
     expect(calls()).toHaveLength(0)
   })
 
@@ -173,7 +173,7 @@ describe('E5 · «Tu negocio, por dentro» en Inicio', () => {
     const user = userEvent.setup()
     rpcOverrides.owner_dashboard = () => Promise.resolve({ data: null, error: { code: '500', message: 'caída' } })
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
-    const board = await screen.findByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = await screen.findByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('No pudimos cargar tu negocio')).toBeInTheDocument()
     delete rpcOverrides.owner_dashboard
     await user.click(within(board).getByRole('button', { name: 'Volver a intentar' }))

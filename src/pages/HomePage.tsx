@@ -32,8 +32,7 @@ export function HomePage() {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay />
-          <HomeAnnouncements />
+          <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <DoctorSummary />
         </div>
@@ -45,8 +44,7 @@ export function HomePage() {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay />
-          <HomeAnnouncements />
+          <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <OwnerDashboard />
         </div>
@@ -65,11 +63,18 @@ export function HomePage() {
   return (
     <>
       {tourOpen && <TourDialog onClose={closeTour} />}
-      {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): cabecera con Mi día, guía, citas y
-          tareas, anuncios, notificaciones, tu negocio y dudas. */}
+      {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): cabecera con Mi día, anuncios, guía,
+          citas y tareas, notificaciones, cómo va tu clínica y dudas. */}
       <div className="flex flex-col gap-8">
-        <MyDay greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`} between={<GuideCard />} />
-        <HomeAnnouncements />
+        <MyDay
+          greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`}
+          between={
+            <>
+              <HomeAnnouncements />
+              <GuideCard />
+            </>
+          }
+        />
         <HomeNotices />
 
         <OwnerDashboard />

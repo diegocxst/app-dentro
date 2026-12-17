@@ -142,7 +142,7 @@ describe('M15-B3 · Anuncios en la clínica', () => {
     await screen.findByRole('heading', { level: 1, name: 'Junta del lunes' })
     await waitFor(() => expect(fakeDb.notifications.find((n) => n.kind === 'announcement')?.opened_at).not.toBeNull())
     await user.click(screen.getAllByRole('link', { name: 'Inicio' })[0]!)
-    await screen.findByRole('heading', { level: 1, name: 'Inicio' })
+    await screen.findByRole('heading', { level: 1, name: 'Tu negocio, por dentro' })
     const again = await screen.findByRole('region', { name: /Anuncios/ })
     await waitFor(() => expect(within(again).queryByText('1 sin leer')).not.toBeInTheDocument())
     expect(within(again).getByRole('link', { name: /Junta del lunes/ })).not.toHaveTextContent('Nuevo')

@@ -31,7 +31,7 @@ describe('M15-B1 · entrar a dentro - Admin', () => {
     expect(router.state.location.pathname).toBe('/plataforma')
     // Solo al entrar: después, Inicio es el de su clínica.
     await router.navigate('/')
-    expect(await screen.findByRole('heading', { level: 1, name: /Hola|Inicio|Buen/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Hola|Inicio|Buen|Tu negocio/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 

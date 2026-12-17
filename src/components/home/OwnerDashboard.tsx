@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { BrandWord } from '@/brand/BrandWord'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -27,7 +26,8 @@ import { useWorkspace } from '@/workspace/workspace-context'
 type Kpi = { label: string; value: string; note: string; tone: BadgeTone; to: string }
 
 /**
- * «Tu negocio, por dentro» (E5 · M9, maqueta Main.dc.html): frase de acción, 4 números,
+ * «Cómo va tu clínica» (E5 · M9, maqueta Main.dc.html; antes «Tu negocio, por dentro», que
+ * ahora titula la cabecera de Inicio, Diego 2026-12-17): frase de acción, 4 números,
  * embudo de presupuestos, presupuestos sin seguimiento y cobrado por doctor. Todo viene
  * calculado del servidor (`owner_dashboard`); recepción lo recibe sin montos.
  */
@@ -61,7 +61,7 @@ export function OwnerDashboard() {
     <section aria-labelledby="tu-negocio" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="tu-negocio" className="m-0 text-subtitle">
-          Tu negocio, por <BrandWord />
+          Cómo va tu clínica
         </h2>
         <div role="group" aria-label="Periodo" className="inline-flex rounded-md border border-border bg-surface-raised p-1">
           {PERIODS.map((p) => (

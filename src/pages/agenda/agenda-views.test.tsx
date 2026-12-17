@@ -162,7 +162,7 @@ describe('M3-B · Mi día', () => {
     const done = Object.fromEntries(GUIDE_TASKS.map((t) => [t.id, true]))
     await renderApp('/', { branch: BRANCH, tenant: fakeTenant({ onboarding_state: { tasks: done } }) })
     // Cabecera de Inicio (Diego, 2026-12-17): citas de hoy con las que faltan por confirmar.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu negocio, por dentro' })).toBeInTheDocument()
     const head = await screen.findByRole('region', { name: 'Mi día' })
     await waitFor(() => expect(within(head).getByRole('link', { name: 'Citas de hoy' }).closest('dt')!.nextElementSibling).toHaveTextContent('2'))
     expect(within(head).getByRole('link', { name: '1 sin confirmar' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
@@ -210,6 +210,34 @@ describe('M3-B · Mi día', () => {
     const head = screen.getByRole('region', { name: 'Mi día' })
     expect(within(head).getByRole('link', { name: 'Citas de hoy' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
     expect(within(head).getByRole('link', { name: '6 sin confirmar' })).toHaveAttribute('href', '/agenda?fecha=2030-01-07')
+  })
+
+  it('cabecera: la gerencia ve «Cobrado hoy» y «Leads nuevos» (Diego, 2026-12-17)', async () => {
+    seed()
+    await renderApp('/', { branch: BRANCH })
+    const head = await screen.findByRole('region', { name: 'Mi día' })
+    expect(within(head).getByRole('link', { name: 'Cobrado hoy' })).toHaveAttribute('href', '/cobros')
+    expect(within(head).getByRole('link', { name: 'Leads nuevos' })).toHaveAttribute('href', '/leads')
+    await waitFor(() => expect(within(head).getByRole('link', { name: 'Cobrado hoy' }).closest('div')).toHaveTextContent(/\$0/))
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('payment_stats', expect.objectContaining({ p_tenant: TENANT_ID }))
+  })
+
+  it('cabecera: el doctor ve «Comisiones hoy» en lugar de «Cobrado hoy» y no ve leads', async () => {
+    seed()
+    await renderApp('/', { branch: BRANCH, role: 'doctor' })
+    const docHead = await screen.findByRole('region', { name: 'Mi día' })
+    expect(within(docHead).getByRole('link', { name: 'Comisiones hoy' })).toHaveAttribute('href', '/doctores/comisiones')
+    expect(within(docHead).queryByRole('link', { name: 'Cobrado hoy' })).not.toBeInTheDocument()
+    expect(within(docHead).queryByRole('link', { name: 'Leads nuevos' })).not.toBeInTheDocument()
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('commission_summary', expect.objectContaining({ p_tenant: TENANT_ID })))
+  })
+
+  it('cabecera: el pasante no ve montos', async () => {
+    seed()
+    await renderApp('/', { branch: BRANCH, role: 'doctor_intern' })
+    const internHead = await screen.findByRole('region', { name: 'Mi día' })
+    expect(within(internHead).queryByRole('link', { name: /Cobrado hoy|Comisiones hoy/ })).not.toBeInTheDocument()
+    expect(within(internHead).getByRole('link', { name: 'Tareas de hoy' })).toBeInTheDocument()
   })
 
   it('sin citas lo dice y lleva a la agenda', async () => {

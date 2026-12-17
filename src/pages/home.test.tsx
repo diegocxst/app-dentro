@@ -18,7 +18,7 @@ describe('Inicio de primer uso (E2-A)', () => {
 
   it('muestra la guía con la identidad ya hecha y el tablero en cero', async () => {
     await renderApp('/')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu negocio, por dentro' })).toBeInTheDocument()
     expect(screen.getByText(/Terminemos de armar tu clínica/)).toBeInTheDocument()
     const guide = screen.getByRole('region', { name: 'Guía de inicio' })
     expect(within(guide).getByText(/1 de 7 listos/)).toBeInTheDocument()
@@ -28,7 +28,7 @@ describe('Inicio de primer uso (E2-A)', () => {
     expect(within(guide).getByRole('link', { name: 'Agregar unidades dentales' })).toHaveAttribute('href', '/bienvenida/sucursales')
     expect(within(guide).getByRole('link', { name: 'Invitar' })).toHaveAttribute('href', '/bienvenida/equipo')
     // E5: el tablero con datos reales (sin datos todavía, en cero).
-    const board = screen.getByRole('region', { name: 'Tu negocio, por dentro' })
+    const board = screen.getByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()
   })
 
@@ -52,13 +52,13 @@ describe('Inicio de primer uso (E2-A)', () => {
 
   it('recepción no ve la guía aunque no esté completa', async () => {
     await renderApp('/', { role: 'reception' })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu negocio, por dentro' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Guía de inicio' })).not.toBeInTheDocument()
   })
 
   it('con la guía completa, Inicio vuelve al tablero', async () => {
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: allDone }) })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu negocio, por dentro' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Guía de inicio' })).not.toBeInTheDocument()
   })
 
