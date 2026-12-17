@@ -18,7 +18,8 @@ describe('Inicio de primer uso (E2-A)', () => {
 
   it('muestra la guía con la identidad ya hecha y el tablero en cero', async () => {
     await renderApp('/')
-    expect(await screen.findByRole('heading', { level: 1, name: /Terminemos de armar tu clínica/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(screen.getByText(/Terminemos de armar tu clínica/)).toBeInTheDocument()
     const guide = screen.getByRole('region', { name: 'Guía de inicio' })
     expect(within(guide).getByText(/1 de 7 listos/)).toBeInTheDocument()
     expect(within(guide).getByRole('progressbar', { name: 'Avance de la guía' })).toHaveAttribute('aria-valuenow', '14')

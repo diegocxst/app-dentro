@@ -1,4 +1,4 @@
-import { SECTIONS, type Section, type SectionId } from '@/app/navigation'
+import { CRM_GROUP, SECTIONS, type Section, type SectionId } from '@/app/navigation'
 import type { TenantRole } from './db'
 import { isManager } from './roles'
 
@@ -41,6 +41,25 @@ export const canSeeReports = (role: TenantRole | undefined) => role === 'owner'
 /** Menú lateral del rol. */
 export function menuFor(role: TenantRole | undefined): Section[] {
   return SECTIONS.filter((s) => canSeeSection(role, s.id))
+}
+
+export type MenuEntry = { kind: 'section'; section: Section } | { kind: 'group'; id: string; label: string; icon: Section['icon']; sections: Section[] }
+
+/**
+ * Menú lateral con el submenú «CRM» (Diego, 2026-12-17): va donde estaría su primera sección
+ * visible para el rol y lleva solo las que el rol ve.
+ */
+export function menuTreeFor(role: TenantRole | undefined): MenuEntry[] {
+  const crm = new Set<SectionId>(CRM_GROUP.sections)
+  const visible = menuFor(role)
+  // En el orden del submenú: Leads, Pacientes, Seguimientos, Cobros.
+  const inGroup = CRM_GROUP.sections.flatMap((id) => visible.filter((s) => s.id === id))
+  const out: MenuEntry[] = []
+  for (const s of visible) {
+    if (!crm.has(s.id)) out.push({ kind: 'section', section: s })
+    else if (!out.some((e) => e.kind === 'group')) out.push({ kind: 'group', id: CRM_GROUP.id, label: CRM_GROUP.label, icon: CRM_GROUP.icon, sections: inGroup })
+  }
+  return out
 }
 
 /** Barra inferior en móvil: quien no ve Leads tiene Presupuestos (o Seguimientos, el pasante). */

@@ -147,6 +147,14 @@ export const SECTIONS: readonly Section[] = [
   },
 ]
 
+/** Submenú «CRM» del menú lateral (Diego, 2026-12-17). La barra inferior del móvil no cambia. */
+export const CRM_GROUP = { id: 'crm', label: 'CRM', icon: 'crm', sections: ['leads', 'pacientes', 'seguimientos', 'cobros'] } as const satisfies {
+  id: string
+  label: string
+  icon: IconName
+  sections: readonly SectionId[]
+}
+
 export const GUIDE_PATH = '/guia'
 
 /** Opciones del botón "+ Nuevo" (llevan a la sección donde se creará cada cosa). */

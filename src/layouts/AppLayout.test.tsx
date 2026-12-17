@@ -6,7 +6,8 @@ import { fakeTenant } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
 describe('AppLayout', () => {
-  it('muestra el menú lateral con la identidad de la clínica, las 10 secciones, la guía y "Hecho con dentro"', async () => {
+  it('muestra el menú lateral con la identidad de la clínica, las secciones con el submenú CRM, la guía y "Hecho con dentro"', async () => {
+    const user = userEvent.setup()
     await renderApp('/')
     const menu = screen.getByRole('navigation', { name: 'Menú principal' })
     expect(await within(menu).findByRole('img', { name: 'Logo de Clínica Prueba' })).toBeInTheDocument()
@@ -16,8 +17,20 @@ describe('AppLayout', () => {
     expect(within(menu).getByText('duena@example.test')).toBeInTheDocument()
 
     const links = within(within(menu).getAllByRole('list')[0]!).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(SECTIONS.map((s) => s.label))
+    // Diego, 2026-12-17: «CRM» agrupa Leads, Pacientes, Seguimientos y Cobros; Presupuestos queda aparte.
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Inicio', 'Agenda', 'Leads', 'Pacientes', 'Seguimientos', 'Cobros', 'Presupuestos', 'Notificaciones', 'Anuncios', 'Tu equipo', 'Crece tu clínica', 'Configuración',
+    ])
     expect(links[0]).toHaveAttribute('aria-current', 'page')
+    const crm = within(menu).getByRole('button', { name: 'CRM' })
+    expect(crm).toHaveAttribute('aria-expanded', 'true')
+    expect(within(within(menu).getByRole('list', { name: 'CRM' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Leads', 'Pacientes', 'Seguimientos', 'Cobros'])
+    await user.click(crm)
+    expect(crm).toHaveAttribute('aria-expanded', 'false')
+    expect(within(menu).queryByRole('link', { name: 'Pacientes' })).not.toBeInTheDocument()
+    expect(localStorage.getItem('dentro.menu.crm')).toBe('closed')
+    await user.click(crm)
+    expect(within(menu).getByRole('link', { name: 'Pacientes' })).toBeInTheDocument()
 
     expect(within(menu).getByRole('link', { name: /Guía de inicio/ })).toHaveAttribute('href', '/guia')
     expect(within(menu).getByText('Hecho con')).toBeInTheDocument()

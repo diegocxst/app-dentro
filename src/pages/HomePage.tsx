@@ -9,8 +9,6 @@ import { TourDialog } from '@/components/onboarding/TourDialog'
 import { markTourSeen } from '@/data/onboarding'
 import { guideDone, GUIDE_TOTAL } from '@/lib/onboarding'
 import { useWorkspace } from '@/workspace/workspace-context'
-import { PageHeader } from './PageHeader'
-import { sectionById } from '@/app/navigation'
 import { MyDay } from '@/components/agenda/MyDay'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
 import { HomeAnnouncements } from '@/components/announcements/HomeAnnouncements'
@@ -33,7 +31,6 @@ export function HomePage() {
   if (isTreating(active?.role)) {
     return (
       <>
-        <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
           <MyDay />
           <HomeAnnouncements />
@@ -47,7 +44,6 @@ export function HomePage() {
   if (done >= GUIDE_TOTAL || !canSeeGuide(active?.role)) {
     return (
       <>
-        <PageHeader title={sectionById('inicio').label} />
         <div className="flex flex-col gap-8">
           <MyDay />
           <HomeAnnouncements />
@@ -69,11 +65,10 @@ export function HomePage() {
   return (
     <>
       {tourOpen && <TourDialog onClose={closeTour} />}
-      <PageHeader eyebrow="Tu primer día en dentro" title={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`} />
-      {/* Orden de Inicio (Diego, 2026-12-15): guía, Mi día, avisos, tu negocio y dudas. */}
+      {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): cabecera con Mi día, guía, citas y
+          tareas, anuncios, notificaciones, tu negocio y dudas. */}
       <div className="flex flex-col gap-8">
-        <GuideCard />
-        <MyDay />
+        <MyDay greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`} between={<GuideCard />} />
         <HomeAnnouncements />
         <HomeNotices />
 

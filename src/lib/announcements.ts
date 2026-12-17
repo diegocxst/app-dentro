@@ -53,7 +53,8 @@ export const PLATFORM_ANNOUNCEMENTS_PATH = '/plataforma/anuncios'
 export const announcementHref = (id: string) => `${ANNOUNCEMENTS_PATH}/${id}`
 export const ANNOUNCEMENTS_PER_PAGE = 20
 /** Tarjeta de Inicio: hasta 3 no leídos. */
-export const HOME_ANNOUNCEMENTS = 3
+/** Inicio: carrusel con los vigentes, no leídos primero. */
+export const HOME_ANNOUNCEMENTS = 6
 export const TITLE_MAX = 120
 export const BODY_MAX = 2000
 export const LINK_MAX = 500

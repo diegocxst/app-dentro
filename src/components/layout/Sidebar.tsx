@@ -1,7 +1,9 @@
-import { NavLink } from 'react-router'
+import { useId, useState } from 'react'
+import { NavLink, useLocation } from 'react-router'
+import type { Section } from '@/app/navigation'
 import { GUIDE_PATH } from '@/app/navigation'
 import { useAuth } from '@/auth/auth-context'
-import { canSeeGuide, menuFor } from '@/lib/access'
+import { canSeeGuide, menuTreeFor } from '@/lib/access'
 import { memberName } from '@/lib/doctors'
 import { roleTag, withTitle } from '@/lib/identity'
 import { Icon } from '@/components/ui/Icon'
@@ -90,25 +92,17 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
       )}
 
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {menuFor(role).map((s) => (
-          <li key={s.id}>
-            <NavLink
-              to={s.path}
-              end={s.path === '/'}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                  isActive
-                    ? 'bg-night-active text-on-night'
-                    : cn(s.id === 'crece' ? 'text-on-night-growth' : 'text-on-night-muted', 'hover:bg-night-raised hover:text-on-night'),
-                )
-              }
-            >
-              <Icon name={s.icon} />
-              <span className="grow">{s.label}</span>
-            </NavLink>
-          </li>
-        ))}
+        {menuTreeFor(role).map((e) =>
+          e.kind === 'section' ? (
+            <li key={e.section.id}>
+              <SectionLink section={e.section} />
+            </li>
+          ) : (
+            <li key={e.id}>
+              <MenuGroup label={e.label} icon={e.icon} sections={e.sections} />
+            </li>
+          ),
+        )}
       </ul>
 
       <div className="grow" />
@@ -158,5 +152,69 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         <img src="/brand/dentro-horizontal-negativo.svg" alt="dentro" width={72} height={22} className="block h-auto w-18" />
       </div>
     </nav>
+  )
+}
+
+const linkClass = (isActive: boolean, growth = false) =>
+  cn(
+    'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+    isActive ? 'bg-night-active text-on-night' : cn(growth ? 'text-on-night-growth' : 'text-on-night-muted', 'hover:bg-night-raised hover:text-on-night'),
+  )
+
+function SectionLink({ section: s, nested = false }: { section: Section; nested?: boolean }) {
+  return (
+    <NavLink to={s.path} end={s.path === '/'} className={({ isActive }) => cn(linkClass(isActive, s.id === 'crece'), nested && 'pl-6')}>
+      <Icon name={s.icon} size={nested ? 18 : 20} />
+      <span className="grow">{s.label}</span>
+    </NavLink>
+  )
+}
+
+const GROUP_KEY = 'dentro.menu.crm'
+
+/** Submenú plegable (CRM, Diego 2026-12-17). Abierto de inicio; recuerda la elección en este equipo. */
+function MenuGroup({ label, icon, sections }: { label: string; icon: Section['icon']; sections: Section[] }) {
+  const id = useId()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(GROUP_KEY) !== 'closed'
+    } catch {
+      return true
+    }
+  })
+  const inside = sections.some((s) => pathname === s.path || pathname.startsWith(`${s.path}/`))
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    try {
+      localStorage.setItem(GROUP_KEY, next ? 'open' : 'closed')
+    } catch {
+      // Sin almacenamiento (modo privado): solo se pliega en esta visita.
+    }
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={toggle}
+        className={cn(linkClass(inside && !open), 'w-full text-left', inside && 'text-on-night')}
+      >
+        <Icon name={icon} />
+        <span className="grow">{label}</span>
+        <Icon name="chevronDown" size={16} className={cn('transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <ul id={id} aria-label={label} className="m-0 flex list-none flex-col gap-1 p-0">
+          {sections.map((s) => (
+            <li key={s.id}>
+              <SectionLink section={s} nested />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

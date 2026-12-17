@@ -114,3 +114,10 @@ export async function convertLead(
   if (error) throw error
   return data as { id: string }
 }
+
+/** Cuántos leads siguen en «Nuevo» (cabecera de Inicio). Solo cuenta, no trae filas. */
+export async function countNewLeads(tenantId: string): Promise<number> {
+  const { count, error } = await supabase.from('leads').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'nuevo')
+  if (error) throw error
+  return count ?? 0
+}

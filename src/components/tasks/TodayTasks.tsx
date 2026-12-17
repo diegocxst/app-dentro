@@ -12,7 +12,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
 const LIMIT = 8
 
 /** «Tareas de hoy» en Mi día: las tuyas pendientes de hoy y las vencidas. */
-export function TodayTasks({ today }: { today: string }) {
+export function TodayTasks({ today, onTotal }: { today: string; onTotal?: (total: number) => void }) {
   const { active } = useWorkspace()
   const tenantId = active?.tenant_id
   const canWrite = active?.tenant.status === 'active'
@@ -32,13 +32,14 @@ export function TodayTasks({ today }: { today: string }) {
         if (!current) return
         setFailed(false)
         setData(r)
+        onTotal?.(r.total)
       },
       () => current && setFailed(true),
     )
     return () => {
       current = false
     }
-  }, [tenantId, today, attempt])
+  }, [tenantId, today, attempt, onTotal])
 
   const done = async (t: TaskItem) => {
     setBusyId(t.id)

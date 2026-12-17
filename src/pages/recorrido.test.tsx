@@ -151,19 +151,19 @@ describe('E4-B2 · aviso de fecha pasada', () => {
   })
 })
 
-describe('E4-B2 · orden del Inicio (Diego, 2026-12-15)', () => {
-  it('guía, Mi día, avisos (3 y «Ver más»), tu negocio por dentro y al final las dudas', async () => {
+describe('E4-B2 · orden del Inicio (Diego, 2026-12-15 y 2026-12-17)', () => {
+  it('cabecera con Mi día, guía, notificaciones (3 y «Ver más»), tu negocio por dentro y al final las dudas', async () => {
     await renderApp('/')
     await screen.findByRole('heading', { name: 'Tu negocio, por dentro' })
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.replace(/\d+ sin abrir/, '').trim())
-    const order = ['Guía de inicio', 'Mi día', 'Avisos', 'Tu negocio, por dentro', '¿Tienes dudas?'].map((t) => titles.findIndex((x) => x?.startsWith(t.replace(' dentro', ''))))
+    const order = ['Mi día', 'Guía de inicio', 'Notificaciones', 'Tu negocio, por dentro', '¿Tienes dudas?'].map((t) => titles.findIndex((x) => x?.startsWith(t.replace(' dentro', ''))))
     expect(order.every((i) => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    const notices = screen.getByRole('region', { name: /Avisos/ })
+    const notices = screen.getByRole('region', { name: /^Notificaciones/ })
     expect(within(notices).getByRole('link', { name: 'Ver más' })).toHaveAttribute('href', '/notificaciones')
   })
 
-  it('en Avisos de Inicio caben 3', () => {
+  it('en Notificaciones de Inicio caben 3', () => {
     expect(HOME_NOTICES).toBe(3)
   })
 })

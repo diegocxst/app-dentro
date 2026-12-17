@@ -122,13 +122,14 @@ describe('M15-B3 · Anuncios en la clínica', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/anuncios'))
   })
 
-  it('Inicio muestra los no leídos y la campana avisa; al leerlo se quitan', async () => {
+  it('Inicio muestra el anuncio en el carrusel y la campana avisa; al leerlo deja de estar «sin leer»', async () => {
     const user = userEvent.setup()
     admin()
     seedAnn()
     await renderApp('/', { role: 'reception' })
     const card = await screen.findByRole('region', { name: /Anuncios/ })
     expect(within(card).getByText('1 sin leer')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: /Junta del lunes/ })).toHaveTextContent('Nuevo')
 
     const [bell] = await screen.findAllByRole('button', { name: /^Notificaciones/ })
     await user.click(bell!)
@@ -142,7 +143,9 @@ describe('M15-B3 · Anuncios en la clínica', () => {
     await waitFor(() => expect(fakeDb.notifications.find((n) => n.kind === 'announcement')?.opened_at).not.toBeNull())
     await user.click(screen.getAllByRole('link', { name: 'Inicio' })[0]!)
     await screen.findByRole('heading', { level: 1, name: 'Inicio' })
-    await waitFor(() => expect(screen.queryByRole('region', { name: /Anuncios/ })).not.toBeInTheDocument())
+    const again = await screen.findByRole('region', { name: /Anuncios/ })
+    await waitFor(() => expect(within(again).queryByText('1 sin leer')).not.toBeInTheDocument())
+    expect(within(again).getByRole('link', { name: /Junta del lunes/ })).not.toHaveTextContent('Nuevo')
   })
 
   it('sin anuncios, Inicio no muestra la tarjeta', async () => {

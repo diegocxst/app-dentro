@@ -6,7 +6,6 @@ import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/button-styles'
-import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAnnouncements } from '@/data/announcements'
@@ -85,8 +84,8 @@ export function AnnouncementsPage() {
           <EmptyState icon="anuncios" title={section.empty.title} description={section.empty.description} action={newButton} />
         )
       ) : (
-        <Card className="flex flex-col gap-2 p-2 sm:p-3">
-          <p className="m-0 px-3 text-caption text-ink-muted">
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-caption text-ink-muted">
             {data.total === 1 ? '1 anuncio' : `${data.total} anuncios`}
             {scope === 'active' && data.unread > 0 ? ` · ${data.unread === 1 ? '1 sin leer' : `${data.unread} sin leer`}` : ''}
           </p>
@@ -96,7 +95,7 @@ export function AnnouncementsPage() {
               Ver más
             </Button>
           )}
-        </Card>
+        </div>
       )}
     </>
   )

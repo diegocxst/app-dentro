@@ -109,12 +109,12 @@ describe('M8-A · Notificaciones', () => {
     await waitFor(() => expect(fakeDb.notifications.every((n) => n.opened_at)).toBe(true))
   })
 
-  it('Inicio muestra la tarjeta «Avisos»; quien te dio la tarea recibe «terminó tu encargo»', async () => {
+  it('Inicio muestra la tarjeta «Notificaciones»; quien te dio la tarea recibe «terminó tu encargo»', async () => {
     seed()
     const t = task({ title: 'Encargo de Rosa', created_by: 'u-rec' })
     notice({ task_id: t.id })
     await renderApp('/')
-    const card = await screen.findByRole('region', { name: /Avisos/ })
+    const card = await screen.findByRole('region', { name: /^Notificaciones/ })
     expect(await within(card).findByText('Encargo de Rosa')).toBeInTheDocument()
     expect(within(card).getByText('1 sin abrir')).toBeInTheDocument()
     await fakeSupabase.rpc('set_task_status', { p_task: t.id, p_status: 'hecha' })
