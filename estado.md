@@ -6,18 +6,18 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B2-A · Tickets de soporte** (publicada 2026-12-16).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B2-B · Guía por sección** (integrada 2026-12-17, sin publicar).
 - **En línea** (`app.dentro.mx`): publicado **`2577311`** (M15-B2-A · Tickets de soporte, 2026-12-16).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0053 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 50 migraciones aplicadas, 607 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 53 migraciones aplicadas, 656 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
-## M15-B2-B · Guía por sección (rama `feature/e3-m15-b2b-guia`, 2026-12-17)
+## M15-B2-B · Guía por sección (integrada en `main`, 2026-12-17)
 - **Decisiones de Diego (2026-12-17, `docs/decisiones.md`):** artículos en el código, uno por pantalla, «?» con panel lateral (hoja en móvil), «Ayuda y soporte» con pestañas Guía | Tickets.
 - **Hecho (sin migración):** `src/lib/help.ts` con 15 artículos (3 a 6 pasos, «Ten en cuenta» y relacionados; cada rol ve los de sus secciones), buscador sin acentos y el artículo de cada pantalla. «?» en la barra superior (escritorio y móvil, no en dentro - Admin) que abre el panel con «Ver toda la guía» y «Escríbenos» (ticket de duda «Duda sobre <artículo>»); el panel va en un portal para quedar sobre la barra inferior en móvil. `/ayuda` abre en «Guía» (buscador y tarjetas); «Tickets» en `?vista=tickets` (ahí regresan «Volver», «Cancelar» y los avisos sin ticket). `/ayuda/guia/:id` muestra el artículo. «Ver la guía» en «¿Tienes dudas?» de Inicio. 9 pruebas nuevas.
 - **Verificación:** tsc, eslint, **656 pruebas ×3**, base TODO OK, build OK. Revisión visual en `localhost` (recepción en Dientitos): panel de Agenda en escritorio, guía en `/ayuda` y hoja de Pacientes en móvil; sin errores en consola. **Pruebas guiadas y textos de los artículos: Diego, todo bien (2026-12-17).**
 
 ## Lo próximo, en orden
-1. **M15-B2-B:** integrar en `main` y subir («Sí, integra y sube»); luego publicar. Después **B3** anuncios.
+1. **M15-B2-B:** integrada y subida; falta **publicar** en app.dentro.mx («Sí, publica»). Después **B3** anuncios.
 2. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
@@ -47,6 +47,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-17: M15-B2-B · **Guía por sección** (15 artículos en el código, «?» con panel lateral en cada pantalla, «Ayuda y soporte» con pestañas Guía | Tickets, «Ver la guía» en Inicio; sin migraciones) integrada en `main` y subida. 656 pruebas, base TODO OK. Falta publicar.
 - 2026-12-16: M15-B2-A · **Tickets de soporte** (0053 `support_tickets`: «Ayuda y soporte» en la clínica con capturas, «Escríbenos» con el pedido escrito, «Tickets de soporte» en dentro - Admin, avisos en las dos campanas) integrada en `main` y subida. 647 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-16: M15-B1 · **Avisos en dos campanas** (0052 `account_notices`: avisos de cuenta para la gerencia y avisos de la plataforma por superadmin; entrada a dentro - Admin al iniciar sesión, dentro - Admin arriba del menú y en colores petróleo; registro abierto en el build de producción) integrada en `main` y subida. 637 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-16: M15-A · **dentro - Admin, planes y prueba de 30 días** (0051 `platform_plans`; límites del plan, solo lectura al vencer, panel con uso de Supabase y acciones con motivo, «Atiendo pacientes», días de prueba en Inicio, separador «Administración»; `invite-member` desplegada) integrada en `main` y subida. 626 pruebas, base TODO OK. Publicada el mismo día.
