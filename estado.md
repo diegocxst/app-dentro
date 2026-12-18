@@ -35,7 +35,7 @@
 - **Aviso «Descarga dentro como app» (publicado 2026-12-18, `23cd5a4`):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
 - **Barra superior y menú (publicado 2026-12-18, `9dc4eb0`):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-18):** zoom, aviso de descarga, barra y menú.
-- **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones.
+- **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones. Prueba de Diego: «Todo bien».
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
