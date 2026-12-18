@@ -37,9 +37,9 @@
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-18):** zoom, aviso de descarga, barra y menú.
 - **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones. Prueba de Diego: «Todo bien».
 
-## Ajuste · Mensajes y menú con avisos — CONSTRUIDO, falta probar e integrar (2026-12-18)
-- Rama `feature/mensajes-y-menu-con-avisos`. Icono de mensajes en dentro - Admin (visitantes de `dentro.mx`), páginas del menú en negritas con número y «Enviar mensaje» en Ayuda y soporte. Sin migraciones. 740 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- **Falta:** prueba guiada de Diego y su visto bueno para integrar y publicar.
+## Ajuste · Mensajes y menú con avisos — INTEGRADO en main y subido (2026-12-18), falta publicar
+- `1d03410`. Icono de mensajes en dentro - Admin (visitantes de `dentro.mx`), páginas del menú en negritas con número y «Enviar mensaje» en Ayuda y soporte. Sin migraciones. 740 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
+- **Falta publicar en `app.dentro.mx`** (Diego dijo «Sí, integra y publica»): hPanel estaba en la cuenta de Inver360 y ahí no se toca nada. Paquete listo: `publicaciones/dentro-1d03410.zip`.
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
