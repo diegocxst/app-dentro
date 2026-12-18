@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { LoadError } from '@/components/feedback/LoadError'
 import { SignOutButton } from '@/components/layout/SignOutButton'
-import { PlatformBell } from '@/components/platform/PlatformBell'
+import { PlatformBell, PlatformMessages } from '@/components/platform/PlatformBell'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -25,6 +25,7 @@ import {
   type PlatformFilter,
 } from '@/lib/plans'
 import { AppLayout } from '@/layouts/AppLayout'
+import { NoticesProvider } from '@/notices/NoticesProvider'
 import { RequireClinic } from '@/workspace/RequireClinic'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
@@ -61,34 +62,37 @@ export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices
     )
   }
   return (
-    <div className="zone-admin min-h-dvh bg-surface text-ink">
-      <header className="flex flex-wrap items-center gap-4 bg-night px-4 py-3 text-on-night md:px-6 lg:px-8">
-        <Link to="/plataforma" aria-label="dentro - Admin, inicio" className="flex items-center gap-3 text-on-night no-underline">
-          <BrandLogo width={96} variant="negative" />
-          <span className="text-ui font-semibold">Admin</span>
-        </Link>
-        <nav aria-label="dentro - Admin" className="flex flex-wrap items-center gap-1">
-          <Link to="/plataforma" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
-            Clínicas
+    <NoticesProvider>
+      <div className="zone-admin min-h-dvh bg-surface text-ink">
+        <header className="relative flex flex-wrap items-center gap-4 bg-night px-4 py-3 text-on-night md:px-6 lg:px-8">
+          <Link to="/plataforma" aria-label="dentro - Admin, inicio" className="flex items-center gap-3 text-on-night no-underline">
+            <BrandLogo width={96} variant="negative" />
+            <span className="text-ui font-semibold">Admin</span>
           </Link>
-          <Link to="/plataforma/tickets" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
-            Tickets de soporte
-          </Link>
-          <Link to="/plataforma/mensajes" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
-            Mensajes de visitantes
-          </Link>
-          <Link to="/plataforma/anuncios" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
-            Anuncios
-          </Link>
-        </nav>
-        <div className="grow" />
-        <PlatformBell />
-        <SignOutButton tone="night" />
-      </header>
-      <main id="contenido" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 md:px-6 lg:px-8">
-        {content}
-      </main>
-    </div>
+          <nav aria-label="dentro - Admin" className="flex flex-wrap items-center gap-1">
+            <Link to="/plataforma" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+              Clínicas
+            </Link>
+            <Link to="/plataforma/tickets" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+              Tickets de soporte
+            </Link>
+            <Link to="/plataforma/mensajes" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+              Mensajes de visitantes
+            </Link>
+            <Link to="/plataforma/anuncios" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+              Anuncios
+            </Link>
+          </nav>
+          <div className="grow" />
+          <PlatformMessages />
+          <PlatformBell />
+          <SignOutButton tone="night" />
+        </header>
+        <main id="contenido" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 md:px-6 lg:px-8">
+          {content}
+        </main>
+      </div>
+    </NoticesProvider>
   )
 }
 

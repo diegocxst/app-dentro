@@ -1,3 +1,4 @@
+import { noticesChanged } from '@/lib/noticesBus'
 import { supabase } from '@/lib/supabase'
 import { NOTIFICATIONS_PER_PAGE, type NotificationPage, type NotificationScope } from '@/lib/notifications'
 
@@ -19,4 +20,5 @@ export async function listNotifications(opts: { tenantId: string; scope?: Notifi
 export async function openNotifications(tenantId: string, which: { id?: string; task?: string } = {}): Promise<void> {
   const { error } = await supabase.rpc('open_notifications', { p_tenant: tenantId, ...(which.id ? { p_id: which.id } : {}), ...(which.task ? { p_task: which.task } : {}) })
   if (error) throw error
+  noticesChanged()
 }

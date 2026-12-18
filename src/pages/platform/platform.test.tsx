@@ -105,13 +105,13 @@ describe('M15-A · panel de la plataforma', () => {
     expect(group).toHaveClass('border-b')
     const inicio = within(screen.getByRole('navigation', { name: 'Menú principal' })).getByRole('link', { name: 'Inicio' })
     expect(group.compareDocumentPosition(inicio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    const link = within(group).getByRole('link', { name: 'dentro - Admin' })
+    const link = within(group).getByRole('link', { name: /^dentro - Admin/ })
     expect(link).toHaveAttribute('href', '/plataforma')
     await router.navigate('/plataforma')
     expect(await screen.findByRole('heading', { name: 'Clínicas de dentro' })).toBeInTheDocument()
     const menu = screen.getByRole('navigation', { name: 'Menú principal' })
     expect(within(menu).getByRole('link', { name: 'Agenda' })).toBeInTheDocument()
-    expect(within(menu).getByRole('link', { name: 'dentro - Admin' })).toHaveClass('bg-night-active')
+    expect(within(menu).getByRole('link', { name: /^dentro - Admin/ })).toHaveClass('bg-night-active')
   })
 
   it('sin clínica propia, el panel se abre en su pantalla', async () => {

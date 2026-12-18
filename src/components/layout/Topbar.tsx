@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { HelpButton } from '@/components/help/HelpButton'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
-import { PlatformBell } from '@/components/platform/PlatformBell'
+import { PlatformBell, PlatformMessages } from '@/components/platform/PlatformBell'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/cn'
@@ -119,6 +119,7 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
         {!admin && <ClinicSwitcher />}
         {!admin && <BranchSelect />}
         {!admin && <HelpButton />}
+        {admin && <PlatformMessages />}
         {admin ? <PlatformBell /> : <NotificationBell />}
         {!admin && (
           <div data-tour="nuevo" className="hidden lg:block">
@@ -129,13 +130,14 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
 
       {/* Móvil */}
       <div className="flex flex-col gap-3 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 md:hidden">
-        <div className="flex items-center gap-1 min-[360px]:gap-2">
+        <div className="relative flex items-center gap-1 min-[360px]:gap-2">
           {onOpenMenu && <MenuButton onClick={onOpenMenu} open={menuOpen} />}
           <HomeLogo admin={admin} width={92} />
           {admin && <Badge tone="info">Admin</Badge>}
           <div className="ml-auto flex shrink-0 items-center gap-1 min-[360px]:gap-2">
             {!admin && <HelpButton />}
             {!admin && <BranchSelect compact />}
+            {admin && <PlatformMessages />}
             {admin ? <PlatformBell /> : <NotificationBell />}
           </div>
         </div>

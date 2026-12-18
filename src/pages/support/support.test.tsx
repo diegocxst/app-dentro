@@ -39,7 +39,7 @@ describe('M15-B2-A · Ayuda y soporte en la clínica', () => {
     await user.click(screen.getByRole('tab', { name: 'Tickets' }))
     expect(await screen.findByText('Aún no tienes tickets')).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('link', { name: 'Nuevo ticket' })[0]!)
+    await user.click(screen.getAllByRole('link', { name: 'Enviar mensaje' })[0]!)
     const form = await screen.findByRole('form', { name: 'Nuevo ticket' })
     expect(within(form).getByText(/No escribas ni muestres datos de pacientes/)).toBeInTheDocument()
     await user.click(within(form).getByRole('button', { name: 'Enviar ticket' }))

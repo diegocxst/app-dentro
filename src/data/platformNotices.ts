@@ -1,3 +1,4 @@
+import { noticesChanged } from '@/lib/noticesBus'
 import { supabase } from '@/lib/supabase'
 import type { PlatformNoticePage } from '@/lib/platformNotices'
 
@@ -21,4 +22,5 @@ export async function listPlatformNotices(opts: { scope?: 'recent' | 'all'; page
 export async function openPlatformNotices(id?: string): Promise<void> {
   const { error } = await supabase.rpc('open_platform_notifications', id ? { p_id: id } : {})
   if (error) throw error
+  noticesChanged()
 }

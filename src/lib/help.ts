@@ -198,7 +198,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     summary: 'Los avisos de tu clínica: tareas asignadas, vencidas, presupuestos sin respuesta y más.',
     steps: [
       'La campana de arriba se mueve cuando tienes avisos sin abrir.',
-      'Toca un aviso para abrir lo que avisa. Al tocarlo queda como leído.',
+      'En el menú, las páginas con avisos se marcan en negritas y con un número.',
+      'Toca un aviso para abrir lo que avisa. Al tocarlo queda como leído y el número baja.',
       'En «Notificaciones» ves los avisos de los últimos 15 días y los que no has abierto.',
     ],
     notes: ['Los avisos abiertos se quitan de la campana 48 horas después.'],
@@ -295,7 +296,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     summary: 'Busca en la guía o escríbenos si algo no funciona.',
     steps: [
       'Busca tu duda en la guía. En cada pantalla, el «?» de arriba abre su artículo.',
-      'Si no la resuelves, toca «Nuevo ticket». Elige el tipo, escribe el asunto y el mensaje.',
+      'Si no la resuelves, toca «Enviar mensaje». Elige el tipo, escribe el asunto y el mensaje.',
       'Si ayuda, adjunta hasta 3 capturas de pantalla.',
       'Te avisamos en la campana cuando te contestemos.',
     ],

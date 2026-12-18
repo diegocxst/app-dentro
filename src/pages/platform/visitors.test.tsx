@@ -15,14 +15,14 @@ function seed(over: Record<string, unknown> = {}) {
 }
 
 describe('M14-B2 · Mensajes de visitantes en dentro - Admin', () => {
-  it('el aviso de la campana abre la conversación; contestar la deja contestada', async () => {
+  it('el aviso en el icono de mensajes abre la conversación; contestar la deja contestada', async () => {
     const user = userEvent.setup()
     fakePlatform.admin = true
     seed()
     fakeDb.platform_notifications.push({ id: 'pn-v', recipient: ME, kind: 'visitor_new', tenant_id: null, visitor_chat_id: 'vc-1', ref_date: null, opened_at: null, created_at: new Date().toISOString() })
     await renderApp('/plataforma')
-    await user.click((await screen.findAllByRole('button', { name: /Avisos de dentro - Admin: \d+ sin abrir/ }))[0]!)
-    const bell = screen.getByRole('dialog', { name: 'Avisos de dentro - Admin' })
+    await user.click((await screen.findAllByRole('button', { name: 'Mensajes: 1 sin abrir' }))[0]!)
+    const bell = screen.getByRole('dialog', { name: 'Mensajes' })
     await user.click(await within(bell).findByRole('link', { name: /Mensaje de un visitante.*Visitante Ficticio/ }))
 
     expect(await screen.findByRole('heading', { name: 'Visitante Ficticio' })).toBeInTheDocument()

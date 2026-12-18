@@ -23,6 +23,8 @@
   --color-on-night: var(--on-night);
   --color-on-night-muted: var(--on-night-muted);
   --color-on-night-growth: var(--on-night-growth);
+  --color-menu-badge: var(--menu-badge);
+  --color-on-menu-badge: var(--on-menu-badge);
   --color-violet-electric: var(--violet-electric);
   --color-violet: var(--violet);
   --color-on-violet: var(--on-violet);
@@ -157,6 +159,15 @@
  * Menú lateral (Diego, 2026-12-18): el mismo fondo `night` con brillos lilas suaves en las orillas.
  * La parte más clara va en las esquinas, donde no hay texto, para no perder contraste (AA).
  */
+:root {
+  /* Número de avisos en el menú: igual en claro y nocturno, porque el menú siempre es oscuro. */
+  --menu-badge: #C9B4FF;
+  --on-menu-badge: #1E1240;
+}
+.zone-admin {
+  --menu-badge: #7FE3EC;
+  --on-menu-badge: #0B2A33;
+}
 .night-glow {
   --glow-a: rgb(155 110 255 / 0.58);
   --glow-b: rgb(124 77 255 / 0.42);

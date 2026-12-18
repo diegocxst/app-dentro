@@ -750,6 +750,13 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Prueba real en `localhost`:** un visitante ficticio (#206) escribió desde la página, llegó a la bandeja y a la campana, se contestó y el visitante vio «1 respuesta» al volver.
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** Integrada en `main` con su visto bueno («Cerrar chat y luego M16»).
 
+## Ajuste — Mensajes y menú con avisos (2026-12-18; sin migraciones)
+- **Decisiones:** `docs/decisiones.md` (2026-12-18).
+- **Una sola consulta:** `src/notices/NoticesProvider.tsx` trae los avisos para la campana, los mensajes y el menú (antes cada campana, en escritorio y celular, pedía los suyos). Se revisa al cambiar de pantalla, cada minuto y en cuanto se abre un aviso (`src/lib/noticesBus.ts`).
+- **A qué página va cada aviso:** `src/lib/menuNotices.ts`. Un tipo nuevo de aviso no compila hasta decir su página. El menú cuenta sobre los 100 avisos más recientes, que es el máximo del servidor.
+- **Botón y panel comunes:** `NoticeMenu.tsx`, para las dos campanas y `PlatformMessages`. En celular el panel se ancla a la barra; anclado al icono se cortaba a la izquierda.
+- **Colores del número:** `--menu-badge` y `--on-menu-badge` (lila; turquesa en dentro - Admin).
+
 ## Ajustes — Registro en modo día y «Mi resumen» (CERRADOS y publicados 2026-12-17, `b42b5cb`; sin migraciones)
 - **Registro en modo día (pedido de Diego):** `src/components/LightTheme.tsx` envuelve la ruta `/registro` y el script de `index.html` lo aplica antes de pintar. El tema elegido no cambia y vuelve al salir, también si hay sesión y redirige a Inicio. Prueba guiada: «Todo bien».
 - **«Mi resumen» no cargaba:** llamaba a `list_appointments` sin sucursal, que la base rechaza (22023), y el simulador de pruebas lo dejaba pasar. Ahora suma las citas de todas las sucursales activas y el simulador imita el límite (4 pruebas fallan sin la corrección).

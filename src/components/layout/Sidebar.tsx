@@ -6,24 +6,27 @@ import { useAuth } from '@/auth/auth-context'
 import { canSeeGuide, menuTreeFor } from '@/lib/access'
 import { memberName } from '@/lib/doctors'
 import { roleTag, withTitle } from '@/lib/identity'
-import { Icon } from '@/components/ui/Icon'
+import { Icon, type IconName } from '@/components/ui/Icon'
 import { useClinic } from '@/lib/clinic-context'
 import { cn } from '@/lib/cn'
 import { PLATFORM_ANNOUNCEMENTS_PATH } from '@/lib/announcements'
 import { PLATFORM_TICKETS_PATH, SUPPORT_PATH } from '@/lib/support'
 import { PLATFORM_VISITORS_PATH } from '@/lib/visitorChat'
+import { useNotices } from '@/notices/notices-context'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicAvatar } from './ClinicAvatar'
 import { SignOutButton } from './SignOutButton'
 
 /**
  * Menú lateral (fondo `night`). Réplica de `Menu.dc.html`. En móvil se abre como panel desde ☰.
+ * Las páginas con avisos sin abrir van en blanco y negritas, con cuántos son (Diego, 2026-12-18).
  * Arriba (clínica) y abajo (guía, soporte y sesión) quedan fijos: solo se desliza la lista del centro.
  */
 export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
   const clinic = useClinic()
   const { user } = useAuth()
   const { state, active } = useWorkspace()
+  const { menu, adminMenu } = useNotices()
   const role = active?.role
   // Quién entra: «Dra. Ana Ruiz · Doctor/a» bajo el logo; su correo, bajo «Cerrar sesión» (Ajustes-D).
   const me = active
@@ -57,55 +60,10 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
       {state.status === 'ready' && state.isPlatformAdmin && (
         <div role="group" aria-label="Administración de dentro" className="flex flex-col gap-1 border-b border-night-border pb-3">
           <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
-          <NavLink
-            to="/plataforma"
-            end
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-              )
-            }
-          >
-            <Icon name="admin" />
-            <span className="grow">dentro - Admin</span>
-          </NavLink>
-          <NavLink
-            to={PLATFORM_TICKETS_PATH}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-              )
-            }
-          >
-            <Icon name="ayuda" />
-            <span className="grow">Tickets de soporte</span>
-          </NavLink>
-          <NavLink
-            to={PLATFORM_VISITORS_PATH}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-              )
-            }
-          >
-            <Icon name="mensajes" />
-            <span className="grow">Mensajes de visitantes</span>
-          </NavLink>
-          <NavLink
-            to={PLATFORM_ANNOUNCEMENTS_PATH}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
-                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
-              )
-            }
-          >
-            <Icon name="anuncios" />
-            <span className="grow">Anuncios de dentro</span>
-          </NavLink>
+          <AdminLink to="/plataforma" end icon="admin" label="dentro - Admin" count={adminMenu.panel} />
+          <AdminLink to={PLATFORM_TICKETS_PATH} icon="ayuda" label="Tickets de soporte" count={adminMenu.tickets} />
+          <AdminLink to={PLATFORM_VISITORS_PATH} icon="mensajes" label="Mensajes de visitantes" count={adminMenu.visitantes} />
+          <AdminLink to={PLATFORM_ANNOUNCEMENTS_PATH} icon="anuncios" label="Anuncios de dentro" />
         </div>
       )}
 
@@ -157,7 +115,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         }
       >
         <Icon name="ayuda" size={18} className="text-on-night-muted" />
-        <span className="grow">Ayuda y soporte</span>
+        <MenuLabel label="Ayuda y soporte" count={menu.soporte} />
       </NavLink>
       </div>
 
@@ -181,11 +139,35 @@ const linkClass = (isActive: boolean, growth = false) =>
     isActive ? 'bg-night-active text-on-night' : cn(growth ? 'text-on-night-growth' : 'text-on-night-muted', 'hover:bg-night-raised hover:text-on-night'),
   )
 
+/** Nombre de la página; con avisos sin abrir, en blanco, negritas y con su número. */
+function MenuLabel({ label, count = 0 }: { label: string; count?: number | undefined }) {
+  if (count === 0) return <span className="grow">{label}</span>
+  return (
+    <>
+      <span className="grow font-bold text-on-night">{label}</span>
+      <span aria-hidden="true" className="min-w-5 shrink-0 rounded-pill bg-menu-badge px-1.5 text-center text-label font-bold text-on-menu-badge tabular">
+        {count > 9 ? '9+' : count}
+      </span>
+      <span className="sr-only">: {count} sin abrir</span>
+    </>
+  )
+}
+
+function AdminLink({ to, end = false, icon, label, count }: { to: string; end?: boolean; icon: IconName; label: string; count?: number | undefined }) {
+  return (
+    <NavLink to={to} end={end} className={({ isActive }) => linkClass(isActive)}>
+      <Icon name={icon} className="shrink-0" />
+      <MenuLabel label={label} count={count} />
+    </NavLink>
+  )
+}
+
 function SectionLink({ section: s, nested = false }: { section: Section; nested?: boolean }) {
+  const { menu } = useNotices()
   return (
     <NavLink to={s.path} end={s.path === '/'} className={({ isActive }) => cn(linkClass(isActive, s.id === 'crece'), nested && 'pl-6')}>
-      <Icon name={s.icon} size={nested ? 18 : 20} />
-      <span className="grow">{s.label}</span>
+      <Icon name={s.icon} size={nested ? 18 : 20} className="shrink-0" />
+      <MenuLabel label={s.label} count={menu[s.id]} />
     </NavLink>
   )
 }
@@ -196,6 +178,9 @@ const GROUP_KEY = 'dentro.menu.crm'
 function MenuGroup({ label, icon, sections }: { label: string; icon: Section['icon']; sections: Section[] }) {
   const id = useId()
   const { pathname } = useLocation()
+  const { menu } = useNotices()
+  // Plegado, el grupo suma los avisos de sus páginas para que no se pierdan.
+  const hidden = sections.reduce((sum, s) => sum + (menu[s.id] ?? 0), 0)
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(GROUP_KEY) !== 'closed'
@@ -223,7 +208,7 @@ function MenuGroup({ label, icon, sections }: { label: string; icon: Section['ic
         className={cn(linkClass(inside && !open), 'w-full text-left', inside && 'text-on-night')}
       >
         <Icon name={icon} />
-        <span className="grow">{label}</span>
+        <MenuLabel label={label} count={open ? 0 : hidden} />
         <Icon name="chevronDown" size={16} className={cn('transition-transform', open && 'rotate-180')} />
       </button>
       {open && (

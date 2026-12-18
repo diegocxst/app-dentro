@@ -50,7 +50,7 @@ export function NewTicketPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader eyebrow="Ayuda y soporte" title="Nuevo ticket" description="Te contestamos aquí y te avisamos en la campana." />
+      <PageHeader eyebrow="Ayuda y soporte" title="Escríbenos" description="Te contestamos aquí y te avisamos en la campana." />
       {planOnlyManagers && (
         <p className="m-0 text-caption text-ink-muted">Los cambios de plan los pide la dueña, el dueño o la administración. Puedes abrir una duda.</p>
       )}

@@ -1,5 +1,6 @@
 import { prepareAnnouncementImage } from '@/lib/announcementImage'
 import { ANNOUNCEMENTS_PER_PAGE, IMAGE_BUCKET, IMAGE_URL_SECONDS, imagePath, type Announcement, type AnnouncementAudience, type AnnouncementDraft, type AnnouncementPage, type AnnouncementScope, type PlatformAnnouncementPage } from '@/lib/announcements'
+import { noticesChanged } from '@/lib/noticesBus'
 import { supabase } from '@/lib/supabase'
 
 /** Anuncios (M15-B3): todo por RPC (0054). */
@@ -37,6 +38,7 @@ export async function getAnnouncement(tenantId: string, id: string): Promise<Ann
 export async function readAnnouncement(tenantId: string, id: string): Promise<void> {
   const { error } = await supabase.rpc('read_announcement', { p_tenant: tenantId, p_id: id })
   if (error) throw error
+  noticesChanged()
 }
 
 export async function createAnnouncement(tenantId: string, c: Content): Promise<string> {

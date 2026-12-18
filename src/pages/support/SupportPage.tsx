@@ -47,7 +47,7 @@ export function SupportPage() {
         }
         actions={
           <Link to={newTicketHref()} className={buttonClasses('primary')}>
-            Nuevo ticket
+            Enviar mensaje
           </Link>
         }
       />
@@ -125,7 +125,7 @@ function TicketsTab() {
           description="Si algo no funciona o tienes una duda, abre un ticket y te contestamos aquí mismo."
           action={
             <Link to={newTicketHref()} className={buttonClasses('primary')}>
-              Nuevo ticket
+              Enviar mensaje
             </Link>
           }
         />
