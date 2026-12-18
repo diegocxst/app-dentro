@@ -10,7 +10,7 @@
 - **En línea** (`app.dentro.mx`): publicado **`b42b5cb`** (registro en modo día y «Mi resumen», 2026-12-17).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 57 migraciones aplicadas, 720 pruebas de la app (en la rama de M14-B2), Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
+- **Números:** 57 migraciones aplicadas, 720 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -24,15 +24,16 @@
 ## Ajustes · Registro en modo día y «Mi resumen» — CERRADOS y publicados (2026-12-17, `b42b5cb`)
 - `/registro` siempre en modo día; «Mi resumen» de los doctores vuelve a cargar y suma «Comisiones este mes». Sin migraciones. Detalle en `docs/historial.md`.
 
-## M14-B2 · Chat para visitantes — EN CURSO (rama `feature/m14-b2-chat-visitantes`, sin integrar)
+## M14-B2 · Chat para visitantes — CERRADA e integrada (2026-12-17); falta publicar
 - Construido, verificado, con **0057 aplicada** y `visitor-chat` **desplegada** (2026-12-17): chat «Escríbenos» en `dentro.mx`, Edge Function `visitor-chat` y «Mensajes de visitantes» en dentro - Admin. 720 pruebas ×3, base TODO OK, los dos builds OK. Probado de punta a punta en `localhost` con Supabase real. Detalle en `docs/historial.md`.
-- **Falta:** pruebas guiadas de Diego; luego «Sí, integra y sube» y «Sí, publica».
+- **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** Falta «Sí, publica».
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
 ## Lo próximo, en orden
-1. Cerrar **M14-B2** (arriba) y el **ajuste del logo**.
-2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
-3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
+1. **M16 · App en el celular** (decisiones del 2026-12-17): **M16-A** instalarla y **M16-B** notificaciones con el celular bloqueado.
+2. Publicar **M14-B2** (con «Sí, publica») y el **ajuste del logo**.
+3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
+4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)
 - **P5** revisión legal (aviso de privacidad, contrato, **firmas en pantalla antes de usarlas con pacientes reales**). Pacientes reales solo después de P5 y con un proyecto de Supabase de producción de pago (ver `docs/despliegue.md`).
@@ -64,6 +65,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-17: M14-B2 · **Chat para visitantes** (0057 `visitor_chat`, Edge Function `visitor-chat`, «Escríbenos» en `dentro.mx` y «Mensajes de visitantes» en dentro - Admin) integrada en `main` y subida. 720 pruebas, base TODO OK. Sin publicar.
 - 2026-12-17: **Registro en modo día y «Mi resumen»** (`/registro` siempre claro; corrección del resumen de los doctores, que no cargaba; «Comisiones este mes»; sin migraciones) integrados en `main` y subidos. 695 pruebas, base TODO OK. Publicados el mismo día.
 - 2026-12-17: M14-B1 · **Página de inicio de `dentro.mx`** (HTML estático en `site/`, precios desde `src/lib/plans.ts`, registro por plan, `noindex`; sin migraciones) integrada en `main` y subida. 693 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M14-A · **Registro con plan y referido** (0056 `tenant_referrals`; plan elegido en el enlace, «¿Quién te recomendó?» solo para dentro - Admin; modo nocturno en Configuración; guía de inicio que guarda y sigue con la siguiente tarea; portada de anuncios de 1600 × 900 px) integrada en `main` y subida. 688 pruebas, base TODO OK. Publicada el mismo día.

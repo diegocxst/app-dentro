@@ -1,6 +1,6 @@
 # Roadmap — dentro
 
-## MVP (congelado el 2026-11-05; cambios aprobados por Diego: 2026-11-26 entra M7-B; 2026-12-11 entran M14 y M15 y dos ajustes)
+## MVP (congelado el 2026-11-05; cambios aprobados por Diego: 2026-11-26 entra M7-B; 2026-12-11 entran M14 y M15 y dos ajustes; 2026-12-17 entra M16)
 
 **Base `core-base`:** auth · multiempresa (`tenant_id`, RLS, RPC) · privacidad LFPDPPP/ARCO a nivel datos de salud · captación pública blindada · layout, tokens y mobile first · paginación en servidor · notificaciones internas · analítica sin cookies · Soporte V1 · feature flags · billing con Stripe (se activa con la empresa propia) · pruebas.
 
@@ -22,6 +22,7 @@
 | M13 | Perfil público de la clínica | Mini-sitio + agendar / dejar datos → M1 |
 | M14 | Página de inicio de dentro (agregado el 2026-12-11) | Qué es dentro, cómo funciona y sus herramientas; elegir plan Clínica o Consultorio; registro con **30 días de prueba sin tarjeta** y campo «¿Quién te recomendó?». El cobro de la membresía entra con B6 (Stripe y empresa propia). Antes del lanzamiento |
 | M15 | Panel de la plataforma (agregado el 2026-12-11) | Para Diego y Lalo (superadmin, sin datos clínicos): clínicas y usuarios con plan, días de prueba y estatus (activar o suspender con motivo); uso por clínica (pacientes, citas, espacio de documentos); **anuncios y notificaciones** a todos o a una clínica (observación 8). Monitoreo de Supabase y Hostinger con enlaces a sus paneles. Cobros a clínicas con B6. Antes del lanzamiento |
+| M16 | App en el celular (agregado el 2026-12-17) | dentro se agrega a la pantalla de inicio y se abre como app, con botón «Instala dentro en tu celular» para todo el equipo (M16-A); notificaciones al celular, también bloqueado, con los mismos avisos de la campana (M16-B). No es una app de App Store ni Google Play |
 
 **Ajustes aprobados el 2026-12-11 (dentro del MVP):** ajustar el logo al subirlo (acercar, mover y llenar el recuadro; M10) y el campo de referido al registrarse (M14).
 
