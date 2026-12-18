@@ -8,7 +8,7 @@
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
 - **En línea** (`app.dentro.mx`): publicado **`55939f9`** (enlace en el saludo de Inicio, 2026-12-18).
-- **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
+- **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 57 migraciones aplicadas, 732 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
@@ -24,9 +24,9 @@
 ## Ajustes · Registro en modo día y «Mi resumen» — CERRADOS y publicados (2026-12-17, `b42b5cb`)
 - `/registro` siempre en modo día; «Mi resumen» de los doctores vuelve a cargar y suma «Comisiones este mes». Sin migraciones. Detalle en `docs/historial.md`.
 
-## M14-B2 · Chat para visitantes — CERRADA e integrada (2026-12-17); app publicada, falta la página
+## M14-B2 · Chat para visitantes — CERRADA y publicada (2026-12-18, `f5a0e91`)
 - Construido, verificado, con **0057 aplicada** y `visitor-chat` **desplegada** (2026-12-17): chat «Escríbenos» en `dentro.mx`, Edge Function `visitor-chat` y «Mensajes de visitantes» en dentro - Admin. 720 pruebas ×3, base TODO OK, los dos builds OK. Probado de punta a punta en `localhost` con Supabase real. Detalle en `docs/historial.md`.
-- **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** La app (ahí se contesta) está publicada en `a26c802`; falta «Sí, publica» para el chat en `dentro.mx`.
+- **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** La app (ahí se contesta) está publicada desde `a26c802` y el chat en `dentro.mx` desde `f5a0e91`. Falta que Diego mande un mensaje de prueba en el sitio en línea.
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
 ## M16-A · App en la pantalla de inicio — CERRADA y publicada (2026-12-18, `9dc4eb0`)
@@ -39,7 +39,7 @@
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
-2. Publicar **el chat de `dentro.mx`** (M14-B2, con «Sí, publica») y el **ajuste del logo**.
+2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
@@ -61,6 +61,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-18: **publicado `f5a0e91` en `dentro.mx`** (M14-B2: chat «Escríbenos»; la app no cambió). Paquete `publicaciones/sitio-f5a0e91.zip`. Claude subió los 2 `assets` nuevos y luego `index.html` (reemplazo) a `public_html` desde hPanel (cuenta de Diego); `brand` y `.htaccess` no cambiaron. Comprobado: los 3 archivos idénticos al build (SHA-256), `noindex`, `.htaccess` 403, el chat abre en celular y computadora sin errores de consola, `visitor-chat` acepta `https://dentro.mx`; `app.dentro.mx` idéntica y `/pacientes` 200. Sin enviar mensajes. Para volver atrás: `index.html` de `sitio-5f4e0c1.zip`.
 - 2026-12-18: **publicado `55939f9`** en `app.dentro.mx` (enlace en el saludo de Inicio; sin migraciones). Paquete `publicaciones/dentro-55939f9.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `9dc4eb0`** en `app.dentro.mx` (barra superior y menú; sin migraciones). Paquete `publicaciones/dentro-9dc4eb0.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `23cd5a4`** en `app.dentro.mx` (aviso «Descarga dentro como app»; sin migraciones). Paquete `publicaciones/dentro-23cd5a4.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió) y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.

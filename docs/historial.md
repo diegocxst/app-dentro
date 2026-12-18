@@ -738,7 +738,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» lleva a la primera tarea pendiente de la guía (`HomePage.tsx`). Sin migraciones.
 - **Para M16-B:** en iPhone las notificaciones piden iOS 16.4 o posterior y dentro agregada a la pantalla de inicio.
 
-## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA e integrada 2026-12-17; 0057; sin publicar)
+## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA; publicada 2026-12-18, `f5a0e91`; 0057)
 - **Decisiones:** Diego (2026-12-17, detalles del chat) y valores por omisión de Claude, en `docs/decisiones.md`.
 - **Base:** migración **0057** `visitor_chat` (tablas en `private`; las 3 RPC del visitante solo para `service_role`; 4 RPC de la plataforma; avisos `visitor_new` y `visitor_message`) + rollback + suite de 6 actores y visitante. 3 mutaciones fallan donde deben (leer sin ser superadmin, `anon` con acceso, límite por conexión).
 - **Compatibilidad:** `list_platform_notifications` solo incluye estos avisos con `p_visitors`, porque la app publicada no los conoce y su campana fallaría. Se puede aplicar antes de publicar.
