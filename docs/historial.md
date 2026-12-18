@@ -706,3 +706,13 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Inicio, segunda vuelta (2026-12-17):** la cabecera se titula «Tu negocio, por dentro» y suma «Cobrado hoy» (gerencia y recepción) o «Comisiones hoy» (doctores); anuncios justo debajo; «Falta marcar si llegó», «Siguientes citas» y «Tareas de hoy» en columnas; el tablero pasa a «Cómo va tu clínica»; iconos de megáfono clásico (Anuncios) y embudo (CRM). Verificación: tsc, eslint, vitest 674 ×3, build OK; revisión visual sin crear datos.
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17)** — anuncios, imagen de portada, Inicio nuevo y menú.
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
+
+## M14-A — Registro con plan y referido (integrada 2026-12-17; 0056)
+- **Decisiones de Diego (2026-12-17, `docs/decisiones.md`):** M14 en dos incrementos (A registro, B página); precios con el anual de lanzamiento; `dentro.mx` en línea con `noindex`; chat para visitantes que llega al superadmin (por definir).
+- **Hecho:** migración **0056** `tenant_referrals` (tabla en `private`, sin acceso desde la app; `create_tenant` con `p_referred_by` opcional y `platform_tenants` con `referred_by`) + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `608378d`. `/registro?plan=clinica|consultorio` guarda el plan en los metadatos de la cuenta y lo preselecciona al crear la clínica; «¿Quién te recomendó?» opcional; «Recomendó: …» en dentro - Admin.
+- **Aplicada (2026-12-17, «Sí, aplícala»):** solo 0056 en el dry-run; suites remotas OK (`tenant_referrals`, `platform_plans`, `contact`); tipos regenerados (0001–0056, sin provisionales); advisors sin novedades. Revisión de solo lectura en dentro - Admin, consola sin errores.
+- **Modo nocturno y colores (pedido de Diego; sin migración):** switch en Configuración para todos los roles, guardado por dispositivo (`dentro.theme`, aplicado en `index.html` antes de pintar; sin elegir, sigue al sistema). En la cabecera de Inicio «den» va en blanco y «tro» en lavanda claro de día y morado oscuro de noche (`--on-violet-accent`).
+- **Guía de inicio (pedido de Diego; sin migración):** los enlaces llevan `?guia=1`; cada tarea guarda, se marca y abre la siguiente pendiente (se salta las listas y regresa a las que faltaron). El primer presupuesto abre con el paciente recién creado.
+- **Imagen de anuncios (pedido de Diego; sin migración):** medida estándar 1600 × 900 px (16:9); recorte al centro al subir, sin agrandar las chicas; comprobado con el canvas del navegador en 5 tamaños.
+- **Verificación:** tsc, eslint, **688 pruebas ×3**, base TODO OK, build OK. **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).**
+- **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
