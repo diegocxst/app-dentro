@@ -6,8 +6,9 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada 2026-12-17, sin publicar).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17).
 - **En línea** (`app.dentro.mx`): publicado **`410232f`** (M14-A · Registro con plan y referido, 2026-12-17).
+- **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0056 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 56 migraciones aplicadas, 693 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
@@ -17,11 +18,11 @@
 ## M14-A · Registro con plan y referido — CERRADA y publicada (2026-12-17, `410232f`)
 - `/registro?plan=clinica|consultorio` y «¿Quién te recomendó?» (0056, aplicada), switch «Modo nocturno», colores de «dentro» en Inicio, guía de inicio que sigue con la siguiente tarea e imagen de anuncios estándar de 1600 × 900 px. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
 
-## M14-B1 · Página de inicio de `dentro.mx` — integrada (2026-12-17), SIN PUBLICAR
-- Página estática en `site/` (`npm run dev:site` en `localhost:5174`, `npm run build:site` → `dist-site/`), con `noindex`. Pruebas guiadas de Diego OK. Falta publicarla en `public_html` con «Sí, publica» (pasos en `docs/despliegue.md`). Hasta M14-B2 no tiene forma de contacto. Detalle en `docs/historial.md`.
+## M14-B1 · Página de inicio de `dentro.mx` — CERRADA y publicada (2026-12-17, `5f4e0c1`)
+- Página estática en `site/` (`npm run dev:site` en `localhost:5174`, `npm run build:site` → `dist-site/`), con `noindex`. Pruebas guiadas de Diego OK. Hasta M14-B2 no tiene forma de contacto. Detalle en `docs/historial.md`.
 
 ## Lo próximo, en orden
-1. Publicar **M14-B1**; luego **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
+1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
 2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
@@ -30,7 +31,7 @@
 - **Protección de contraseñas filtradas** en Supabase Auth (plan de pago).
 - **B6** cuentas de Mercado Pago/Stripe (E6) · **B5** revisión de la app de Meta (Lalo, M11) · **P6** pricing · **P7** validar con dentistas.
 - Revisar con su contador el **precio sin desglose de IVA** (CFDI en Fase 2).
-- Limpiar la copia suelta en `public_html/assets` de `dentro.mx`.
+- Limpiar la copia suelta de la app en `public_html/assets` de `dentro.mx` (7 archivos del 7 dic). **No borrar `index-DjBRGCZH.css`**: es de la página de inicio.
 - Preguntas abiertas de HC-D1: sugerir la cita más reciente cuando no hay una hoy; ventana para editar después de firmar (recomendado: no).
 - Propuestas sin decidir: agendar **fuera de horario** con motivo (gerencia); vista de **solicitudes ARCO de toda la clínica**; arrastrar tarjetas en los Kanban; horario por doctor.
 - Observaciones de Diego y su etapa: `docs/observaciones.md` (límites por plan, landing con 30 días gratis, anuncios: decididas, falta etapa).
@@ -42,6 +43,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-17: **publicado `5f4e0c1` en `dentro.mx`** (M14-B1: página de inicio; la app no cambió). Paquete `publicaciones/sitio-5f4e0c1.zip`. Claude subió `assets`, `brand`, `index.html` y `.htaccess` a `public_html` desde hPanel (cuenta de Diego); no se reemplazó nada y `default.php` de Hostinger sigue ahí sin usarse. Comprobado: 5 archivos idénticos al build (SHA-256) y `compartir.png` recomprimida por el servidor de Hostinger (misma medida, se ve bien); `X-Robots-Tag: noindex`, HTTP → HTTPS, `.htaccess` 403; `app.dentro.mx` sin cambios (`index.html` idéntico, `/pacientes` y `/registro?plan=…` 200). Para volver atrás: quitar `index.html` y `.htaccess` de `public_html`.
 - 2026-12-17: **publicado `410232f`** (M14-A: registro con plan y referido, modo nocturno, guía que sigue sola y portada de anuncios de 1600 × 900; 0056 ya aplicada). Paquete `publicaciones/dentro-410232f.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-BtU9gbT_.js`, `/pacientes`, `/anuncios` y `/registro?plan=clinica` 200, `.htaccess` 403.
 - 2026-12-17: **publicado `df2b2e6`** (M15-B3: anuncios con imagen de portada, Inicio nuevo y submenú CRM; 0054 y 0055 ya aplicadas). Paquete `publicaciones/dentro-df2b2e6.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-C7a4Mr5W.js`, `/pacientes` y `/anuncios` 200, `.htaccess` 403, Ingresar carga sin errores de red.
 - 2026-12-17: **publicado `aed7aa4`** (M15-B2-B: guía por sección, «?» en cada pantalla, Ayuda y soporte con pestañas; sin migraciones). Paquete `publicaciones/dentro-aed7aa4.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-C-nkajuR.js`, `/pacientes`, `/ayuda` y `/ayuda/guia/agenda` 200, `.htaccess` 403.
@@ -52,7 +54,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
-- 2026-12-17: M14-B1 · **Página de inicio de `dentro.mx`** (HTML estático en `site/`, precios desde `src/lib/plans.ts`, registro por plan, `noindex`; sin migraciones) integrada en `main` y subida. 693 pruebas, base TODO OK. Sin publicar.
+- 2026-12-17: M14-B1 · **Página de inicio de `dentro.mx`** (HTML estático en `site/`, precios desde `src/lib/plans.ts`, registro por plan, `noindex`; sin migraciones) integrada en `main` y subida. 693 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M14-A · **Registro con plan y referido** (0056 `tenant_referrals`; plan elegido en el enlace, «¿Quién te recomendó?» solo para dentro - Admin; modo nocturno en Configuración; guía de inicio que guarda y sigue con la siguiente tarea; portada de anuncios de 1600 × 900 px) integrada en `main` y subida. 688 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M15-B3 · **Anuncios** (0054 `announcements` y 0055 `announcement_images`: anuncios de la clínica y de dentro con imagen de portada, aviso en la campana; Inicio con la cabecera «Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios y columnas; «Cómo va tu clínica»; submenú CRM) integrada en `main` y subida. 674 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M15-B2-B · **Guía por sección** (15 artículos en el código, «?» con panel lateral en cada pantalla, «Ayuda y soporte» con pestañas Guía | Tickets, «Ver la guía» en Inicio; sin migraciones) integrada en `main` y subida. 656 pruebas, base TODO OK. Publicada el mismo día.

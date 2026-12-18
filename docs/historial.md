@@ -717,8 +717,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Verificación:** tsc, eslint, **688 pruebas ×3**, base TODO OK, build OK. **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).**
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 
-## M14-B1 — Página de inicio de `dentro.mx` (integrada 2026-12-17, sin publicar; sin migraciones)
+## M14-B1 — Página de inicio de `dentro.mx` (CERRADA y publicada 2026-12-17, `5f4e0c1`; sin migraciones)
 - **Decisiones de Diego (2026-12-17, `docs/decisiones.md`):** M14-B en dos partes (B1 página, B2 chat para visitantes) y los detalles del chat.
 - **Hecho:** `site/` (React convertido a HTML al compilar con `vite.site.config.ts`; sin JavaScript en el navegador), portada, recorrido de una paciente, herramientas, planes con anual de lanzamiento, anual normal y mensual, preguntas e imagen para compartir. Los precios salen de `src/lib/plans.ts`; cada plan abre `/registro?plan=…`. Solo anuncia funciones que existen y no afirma cumplimiento legal (P5).
 - **Verificación:** tsc, eslint, **693 pruebas ×3**, base TODO OK, los dos builds OK; revisión visual en escritorio y móvil. **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).**
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
+- **Publicada en `dentro.mx` (2026-12-17, «Sí, publica»);** detalle en «Publicación» de `estado.md`.
