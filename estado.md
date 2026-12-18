@@ -7,10 +7,10 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
-- **En línea** (`app.dentro.mx`): publicado **`9dc4eb0`** (barra superior y menú, 2026-12-18).
+- **En línea** (`app.dentro.mx`): publicado **`55939f9`** (enlace en el saludo de Inicio, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 57 migraciones aplicadas, 731 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
+- **Números:** 57 migraciones aplicadas, 732 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -35,7 +35,7 @@
 - **Aviso «Descarga dentro como app» (publicado 2026-12-18, `23cd5a4`):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
 - **Barra superior y menú (publicado 2026-12-18, `9dc4eb0`):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-18):** zoom, aviso de descarga, barra y menú.
-- **Saludo de Inicio (integrado 2026-12-18):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones.
+- **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones.
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
@@ -61,6 +61,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-18: **publicado `55939f9`** en `app.dentro.mx` (enlace en el saludo de Inicio; sin migraciones). Paquete `publicaciones/dentro-55939f9.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `9dc4eb0`** en `app.dentro.mx` (barra superior y menú; sin migraciones). Paquete `publicaciones/dentro-9dc4eb0.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `23cd5a4`** en `app.dentro.mx` (aviso «Descarga dentro como app»; sin migraciones). Paquete `publicaciones/dentro-23cd5a4.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió) y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `902a8d4`** en `app.dentro.mx` (corrección del zoom en el celular; sin migraciones). Paquete `publicaciones/dentro-902a8d4.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403.
