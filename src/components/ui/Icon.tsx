@@ -18,6 +18,7 @@ const PATHS = {
   celular: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
   compartir: 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2',
   agregar: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 8v8M8 12h8',
+  menuPagina: 'M4 7h16M4 12h16M4 17h9',
   menuVertical: 'M12 5h.01M12 12h.01M12 19h.01',
   buscar: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   sucursal: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',

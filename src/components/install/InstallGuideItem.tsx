@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 import { markInstalled } from '@/lib/install'
 import { InstallButton } from './InstallButton'
 
-const TITLE = 'Instala dentro en tu celular'
+const TITLE = 'Descarga dentro como app'
 
 /**
  * Paso extra de la guía de inicio (M16-A). Va por dispositivo, así que no cuenta en el

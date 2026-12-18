@@ -7,8 +7,8 @@ import { useModalPanel } from '@/hooks/useModalPanel'
 import { currentDevice, installSteps, isInAppBrowser, markInstalled, promptInstall } from '@/lib/install'
 
 /**
- * Botón «Instalar» (M16-A). Si el navegador lo permite, abre su confirmación; si no
- * (iPhone, por ejemplo), muestra los pasos.
+ * Si el navegador lo permite, «Instalar» abre su confirmación; si no (iPhone, por ejemplo),
+ * «Ver cómo» muestra los pasos (M16-A).
  */
 export function InstallButton({ variant = 'primary' }: { variant?: 'primary' | 'secondary' }) {
   const { state } = useInstall()
@@ -19,8 +19,8 @@ export function InstallButton({ variant = 'primary' }: { variant?: 'primary' | '
   }
   return (
     <>
-      <Button size="sm" variant={variant} onClick={() => void install()}>
-        Instalar
+      <Button size="sm" variant={variant} className="shrink-0 whitespace-nowrap" onClick={() => void install()}>
+        {state === 'ready' ? 'Instalar' : 'Ver cómo'}
       </Button>
       {open && createPortal(<InstallPanel onClose={close} />, document.body)}
     </>
@@ -46,7 +46,7 @@ function InstallPanel({ onClose }: { onClose: () => void }) {
           <img src="/brand/app-192.png" alt="" width={56} height={56} className="size-14 shrink-0" />
           <div className="min-w-0 grow">
             <h2 id={titleId} className="m-0 text-subtitle text-ink">
-              Instala dentro en tu celular
+              Descarga dentro como app
             </h2>
             <p className="m-0 text-caption text-ink-muted">Queda con su icono, junto a tus demás apps.</p>
           </div>

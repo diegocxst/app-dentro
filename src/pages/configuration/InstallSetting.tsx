@@ -11,7 +11,7 @@ export function InstallSetting() {
         <Icon name="celular" />
       </span>
       <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className="text-ui font-semibold">Instala dentro en tu celular</span>
+        <span className="text-ui font-semibold">Descarga dentro como app</span>
         <span className="text-caption text-ink-muted">
           {state === 'running' ? 'Ya la estás usando como app.' : state === 'installed' ? 'Ya está instalada en este dispositivo. Ábrela desde su icono.' : 'Ábrela con un toque, como tus demás apps.'}
         </span>

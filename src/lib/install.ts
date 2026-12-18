@@ -12,7 +12,6 @@ type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promi
 
 /** `browser`: lo avisó el navegador · `person`: lo marcó la persona. */
 export const INSTALLED_KEY = 'dentro.instalada'
-export const BANNER_KEY = 'dentro.instalar-luego'
 
 const listeners = new Set<() => void>()
 const notify = () => listeners.forEach((l) => l())
@@ -71,8 +70,6 @@ export function installState(): InstallState {
   return pending ? 'ready' : 'steps'
 }
 
-export const bannerHidden = () => read(BANNER_KEY) === '1'
-
 export function subscribeInstall(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
@@ -123,19 +120,14 @@ export function markInstalled(on: boolean) {
   notify()
 }
 
-export function hideBanner() {
-  write(BANNER_KEY, '1')
-  notify()
-}
-
-export type InstallStep = { text: string; icon?: 'compartir' | 'agregar' | 'menuVertical' }
+export type InstallStep = { text: string; icon?: 'menuPagina' | 'compartir' | 'agregar' | 'menuVertical' }
 
 /** Pasos para instalar a mano. */
 export function installSteps(device: Device, inApp = false): InstallStep[] {
   if (device === 'desktop') {
     return [
       { text: 'En tu celular, abre app.dentro.mx y entra con tu cuenta.' },
-      { text: 'En Inicio, toca «Instalar».' },
+      { text: 'En Inicio, toca «Descarga dentro como app».' },
       { text: 'Sigue los pasos que te muestra.' },
     ]
   }
@@ -143,9 +135,11 @@ export function installSteps(device: Device, inApp = false): InstallStep[] {
   if (device === 'ios') {
     return [
       ...first,
-      { text: 'Toca Compartir. Si no lo ves, toca primero el botón de los tres puntos.', icon: 'compartir' },
-      { text: 'Baja y toca «Agregar a inicio».', icon: 'agregar' },
-      { text: 'Si aparece «Abrir como app web», déjalo activado. Toca «Agregar».' },
+      // Orden del video de Diego en su iPhone (2026-12-18).
+      { text: 'En la barra de la dirección, toca el botón del menú. Si ya ves Compartir, sigue con el paso 2.', icon: 'menuPagina' },
+      { text: 'Toca «Compartir».', icon: 'compartir' },
+      { text: 'Toca «Ver más», baja y toca «Agregar a inicio».', icon: 'agregar' },
+      { text: 'Deja activado «Abrir como app web» y toca «Agregar».' },
       { text: 'Abre dentro desde su icono y entra con tu cuenta.' },
     ]
   }

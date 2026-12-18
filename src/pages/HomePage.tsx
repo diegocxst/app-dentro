@@ -28,18 +28,13 @@ export function HomePage() {
   const [tourOpen, setTourOpen] = useState(!tourSeen)
 
   const done = active ? guideDone(active.tenant.onboarding_state).size : GUIDE_TOTAL
-  const between = (
-    <>
-      <InstallBanner />
-      <HomeAnnouncements />
-    </>
-  )
   // Los doctores no arman la clínica: ven su día y su resumen (Ajustes-D).
   if (isTreating(active?.role)) {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay between={between} />
+          <InstallBanner />
+          <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <DoctorSummary />
         </div>
@@ -51,7 +46,8 @@ export function HomePage() {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay between={between} />
+          <InstallBanner />
+          <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <OwnerDashboard />
         </div>
@@ -70,14 +66,15 @@ export function HomePage() {
   return (
     <>
       {tourOpen && <TourDialog onClose={closeTour} />}
-      {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): cabecera con Mi día, anuncios, guía,
+      {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): aviso de descarga, cabecera con Mi día, anuncios, guía,
           citas y tareas, notificaciones, cómo va tu clínica y dudas. */}
       <div className="flex flex-col gap-8">
+        <InstallBanner />
         <MyDay
           greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`}
           between={
             <>
-              {between}
+              <HomeAnnouncements />
               <GuideCard />
             </>
           }

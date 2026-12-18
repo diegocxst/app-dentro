@@ -32,7 +32,8 @@
 ## M16-A · App en la pantalla de inicio — integrada y publicada (2026-12-17, `a26c802`); falta la prueba de Diego en su celular
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
-- **Falta:** que Diego confirme la corrección en su iPhone.
+- **Aviso «Descarga dentro como app» (2026-12-18, rama `feature/m16-a2-aviso-descarga`, sin integrar ni publicar):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
+- **Falta:** que Diego confirme en su iPhone la corrección del zoom, y «Sí, integra y publica» del aviso.
 
 ## Lo próximo, en orden
 1. Cerrar **M16-A** (arriba) y seguir con **M16-B · Notificaciones** con el celular bloqueado.
