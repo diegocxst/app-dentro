@@ -52,11 +52,11 @@ describe('Modo nocturno', () => {
     expect(await screen.findByRole('switch', { name: 'Modo nocturno' })).toBeChecked()
   })
 
-  it('en la cabecera de Inicio «den» va en blanco y «tro» con el color del título', async () => {
+  it('en la cabecera de Inicio «den» va en blanco y «tro» en morado oscuro', async () => {
     await renderApp('/')
     const title = await screen.findByRole('heading', { level: 1, name: /Tu negocio, por/ })
     const [den, tro] = within(title).getByRole('img', { name: 'dentro' }).querySelectorAll('path')
     expect(den).toHaveClass('fill-white')
-    expect(tro).toHaveStyle({ fill: 'currentColor' })
+    expect(tro).toHaveStyle({ fill: '#1E1240' })
   })
 })
