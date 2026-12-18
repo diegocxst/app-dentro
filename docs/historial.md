@@ -724,7 +724,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 - **Publicada en `dentro.mx` (2026-12-17, «Sí, publica»);** detalle en «Publicación» de `estado.md`.
 
-## M16-A · App en la pantalla de inicio (integrada 2026-12-17; sin migraciones; falta la prueba en celular)
+## M16-A · App en la pantalla de inicio (integrada y publicada 2026-12-17, `a26c802`; sin migraciones; falta la prueba en celular)
 - **Qué es:** dentro se agrega a la pantalla de inicio y se abre como app, sin barra del navegador. No es una app de App Store ni Google Play.
 - **Archivos base:** `public/manifest.webmanifest`, iconos en `public/brand/` (192, 512, 512 recortable para Android y 180 para iPhone), etiquetas en `index.html` y reglas en `public/.htaccess`.
 - **Reglas (`src/lib/install.ts`):** en Android y en Chrome/Edge de computadora, «Instalar» abre la confirmación del navegador (`beforeinstallprompt`, que se escucha desde `main.tsx`). En iPhone, o si el navegador no lo ofrece, muestra los pasos. Dentro de Instagram, Facebook o WhatsApp primero pide abrir Safari o Chrome.
