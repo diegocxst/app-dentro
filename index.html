@@ -12,10 +12,10 @@
       rel="stylesheet"
     />
     <title>dentro</title>
-    <!-- Modo nocturno elegido en este dispositivo (src/lib/theme.ts), antes de pintar. -->
+    <!-- Modo nocturno elegido en este dispositivo (src/lib/theme.ts), antes de pintar. El registro va siempre en modo día. -->
     <script>
       try {
-        var theme = localStorage.getItem('dentro.theme')
+        var theme = /^\/registro\/?$/.test(location.pathname) ? 'light' : localStorage.getItem('dentro.theme')
         if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
       } catch (e) {}
     </script>

@@ -12,6 +12,18 @@ export function chosenTheme(): Theme | null {
   return value === 'light' || value === 'dark' ? value : null
 }
 
+/** Vuelve al tema guardado en este dispositivo, o al del sistema si no hay. */
+export function applyStoredTheme(): void {
+  let stored: string | null = null
+  try {
+    stored = window.localStorage.getItem(THEME_KEY)
+  } catch {
+    // Sin almacenamiento: el del sistema.
+  }
+  if (stored === 'light' || stored === 'dark') document.documentElement.dataset.theme = stored
+  else delete document.documentElement.dataset.theme
+}
+
 export function setTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme
   try {

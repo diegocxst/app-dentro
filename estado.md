@@ -21,6 +21,9 @@
 ## M14-B1 · Página de inicio de `dentro.mx` — CERRADA y publicada (2026-12-17, `5f4e0c1`)
 - Página estática en `site/` (`npm run dev:site` en `localhost:5174`, `npm run build:site` → `dist-site/`), con `noindex`. Pruebas guiadas de Diego OK. Hasta M14-B2 no tiene forma de contacto. Detalle en `docs/historial.md`.
 
+## Ajuste · Registro en modo día — EN PRUEBA (rama `feature/m14-registro-modo-dia`, 2026-12-17)
+- `/registro` siempre en modo día (`src/components/LightTheme.tsx` y el script de `index.html`); sin migraciones. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. Falta: prueba de Diego, integrar y publicar la app.
+
 ## Lo próximo, en orden
 1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
 2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).

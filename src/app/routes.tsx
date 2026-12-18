@@ -57,6 +57,7 @@ import { NewLeadPage } from '@/pages/leads/NewLeadPage'
 import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
+import { LightTheme } from '@/components/LightTheme'
 import { PlatformPage } from '@/pages/platform/PlatformPage'
 import { HelpArticlePage } from '@/pages/help/HelpArticlePage'
 import { NewTicketPage } from '@/pages/support/NewTicketPage'
@@ -77,7 +78,8 @@ export const routes: RouteObject[] = [
     children: [
   // Acceso (públicas)
   { path: '/ingresar', element: guest(<LoginPage />) },
-  { path: '/registro', element: guest(<RegisterPage />) },
+  // Siempre en modo día, como la página de inicio de la que se llega (Diego, 2026-12-17).
+  { path: '/registro', element: <LightTheme>{guest(<RegisterPage />)}</LightTheme> },
   { path: '/recuperar', element: guest(<ForgotPasswordPage />) },
   { path: '/restablecer', element: <ResetPasswordPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
