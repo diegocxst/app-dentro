@@ -39,7 +39,7 @@ function SearchField({ className }: { className?: string }) {
           enterKeyHint="search"
           type="search"
           placeholder="Busca pacientes, leads o presupuestos"
-          className="min-w-0 grow border-0 bg-transparent text-ui text-ink outline-none placeholder:text-ink-muted"
+          className="min-w-0 grow border-0 bg-transparent text-ellipsis text-ui text-ink outline-none placeholder:text-ink-muted"
         />
       </label>
     </form>

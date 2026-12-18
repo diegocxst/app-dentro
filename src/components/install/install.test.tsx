@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deviceOf, INSTALLED_KEY, isInAppBrowser, watchInstall } from '@/lib/install'
+import { deviceOf, INSTALLED_KEY, isInAppBrowser, lockAppZoom, watchInstall } from '@/lib/install'
 import { renderApp } from '@/test/renderApp'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1'
@@ -50,6 +50,37 @@ describe('M16-A · reglas', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
     expect(html).toContain('<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />')
+  })
+})
+
+describe('M16-A · sin zoom accidental', () => {
+  const pinch = () => {
+    const e = new Event('gesturestart', { cancelable: true })
+    document.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+
+  it('como app en el celular no se acerca; en el navegador sí se puede', () => {
+    setDevice(IPHONE)
+    lockAppZoom()
+    expect(pinch()).toBe(false)
+    expect(document.documentElement.style.touchAction).toBe('')
+
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'viewport' }))
+    const unlock = lockAppZoom()
+    expect(pinch()).toBe(true)
+    expect(document.documentElement.style.touchAction).toBe('pan-x pan-y')
+    expect(meta.content).toContain('maximum-scale=1')
+    unlock()
+    meta.remove()
+    expect(pinch()).toBe(false)
+  })
+
+  it('en pantallas táctiles los campos van a 16 px (con menos, el iPhone acerca la página)', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const rule = /@media \(pointer: coarse\) \{[^@]*?\n\}/.exec(css)?.[0] ?? ''
+    for (const part of ['input:not(', 'select', 'textarea', 'font-size: 16px']) expect(rule).toContain(part)
   })
 })
 

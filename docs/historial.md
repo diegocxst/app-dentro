@@ -732,6 +732,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - «Instalada» se guarda en el dispositivo (`dentro.instalada`). En iPhone el navegador no avisa, por eso existe «Ya la instalé».
 - `useModalPanel` (foco, Escape) salió de `HelpButton` y lo comparten los dos paneles.
 - **Verificación (2026-12-17):** tsc, eslint, 727 pruebas ×3, base TODO OK y build. Revisión visual en tamaño celular con Supabase real: aviso, pasos de Android y de iPhone, y Configuración. La guía se comprobó solo con pruebas (la sesión abierta era de doctor). **Sin probar:** la instalación en un celular real.
+- **Corrección del zoom (2026-12-18, rama `fix/zoom-movil`):** el iPhone acerca la página al tocar un campo con letra menor de 16 px y el acercamiento se conserva al cambiar de pantalla (no era un desborde). `src/index.css` pone los campos a 16 px con `pointer: coarse` (también vale para `dentro.mx`) y `lockAppZoom()` (`src/lib/install.ts`) quita el zoom con dos dedos y doble toque **solo en la app instalada**; en el navegador se conserva por accesibilidad. Revisado en tamaño celular: 11 pantallas sin desborde y ningún campo menor de 16 px. **Sin probar en iPhone real** (esta Mac no tiene simulador).
 - **Para M16-B:** en iPhone las notificaciones piden iOS 16.4 o posterior y dentro agregada a la pantalla de inicio.
 
 ## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA e integrada 2026-12-17; 0057; sin publicar)

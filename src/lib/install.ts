@@ -48,6 +48,23 @@ function isRunningAsApp(): boolean {
   return window.matchMedia?.('(display-mode: standalone)').matches === true || (navigator as { standalone?: boolean }).standalone === true
 }
 
+/**
+ * Abierta como app en el celular no se acerca con los dedos ni con doble toque, como las demás
+ * apps. En el navegador el zoom se conserva, porque hay quien lo necesita para leer.
+ */
+export function lockAppZoom(): () => void {
+  if (!isRunningAsApp() || currentDevice() === 'desktop') return () => {}
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
+  document.documentElement.style.touchAction = 'pan-x pan-y'
+  // Safari avisa del gesto de dos dedos con su propio evento.
+  const stop = (e: Event) => e.preventDefault()
+  document.addEventListener('gesturestart', stop)
+  return () => {
+    document.removeEventListener('gesturestart', stop)
+    document.documentElement.style.touchAction = ''
+  }
+}
+
 export function installState(): InstallState {
   if (isRunningAsApp()) return 'running'
   if (read(INSTALLED_KEY)) return 'installed'

@@ -69,6 +69,7 @@ Diego aprueba cada paso con frases cortas; respetar el orden:
 - Un `CHECK (char_length(x) > 0)` **deja pasar NULL**: usar `coalesce(char_length(btrim(x)), 0) > 0`.
 - El generador de tipos marca como `string` los argumentos sin default aunque acepten NULL: castear con un comentario (ver `src/data/quotes.ts`).
 - **PDF (`@react-pdf/renderer`):** cargarlo con `import()` dinámico; el pie con `top`, no `bottom`; Helvetica no trae «−» (usar «-»); desactivar la división silábica; el logo WebP se convierte a PNG en el navegador.
+- **Campos en iPhone:** con letra menor de 16 px, Safari acerca la página al tocarlos y la pantalla queda moviéndose a los lados. La regla `pointer: coarse` de `src/index.css` los pone a 16 px; no quitarla.
 - **Lint:** `react-refresh/only-export-components` (hooks y utilidades en archivos aparte), `set-state-in-effect` (actualizar estado en el `.then`), `purity` (`Date.now()` dentro de `useState(() => …)`).
 - **Pruebas:** esperar cargas asíncronas (`findBy`/`waitFor`); evitar nombres accesibles duplicados; el fake debe aplicar los mismos límites que la base (p. ej. rangos de 400 días en `list_appointments`).
 - **Suites en el proyecto real:** todo conteo se acota a la clínica de prueba (`where tenant_id = pg_temp.v('a')`); en local pasan, pero en remoto cuentan los datos de Diego y fallan.

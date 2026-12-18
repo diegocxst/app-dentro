@@ -102,6 +102,17 @@
   }
 }
 
+/* En pantallas táctiles los campos van a 16 px: con menos, el iPhone acerca la página al
+   tocarlos y se queda acercada (la pantalla se mueve a los lados). Fuera de las capas, para
+   que gane a las clases de tamaño. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
