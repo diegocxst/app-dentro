@@ -18,6 +18,7 @@
 - `/registro?plan=clinica|consultorio` muestra el plan y lo deja preseleccionado al crear la clínica; «¿Quién te recomendó?» opcional, visible solo en dentro - Admin. Migración **0056 `tenant_referrals`, SIN aplicar** (tipos provisionales). Compatible con la versión publicada.
 - Verificado en local: 679 pruebas (3 corridas), base TODO OK, 3 mutaciones detectadas, build OK.
 - **Hasta aplicar 0056, crear una clínica desde `localhost` falla** (la app ya manda el dato nuevo). `app.dentro.mx` no cambia.
+- **Ajuste de diseño en la misma rama (commit aparte, sin migración):** switch «Modo nocturno» en Configuración (por dispositivo; sin elegir, sigue al sistema) y «den» en blanco en la cabecera de Inicio. 683 pruebas.
 - **Sigue:** «Sí, apruébalo y aplica» → pruebas guiadas de Diego → integrar.
 
 ## Lo próximo, en orden

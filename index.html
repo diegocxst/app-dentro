@@ -12,6 +12,13 @@
       rel="stylesheet"
     />
     <title>dentro</title>
+    <!-- Modo nocturno elegido en este dispositivo (src/lib/theme.ts), antes de pintar. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('dentro.theme')
+        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
