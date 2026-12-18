@@ -10,7 +10,7 @@
 - **En línea** (`app.dentro.mx`): publicado **`a26c802`** (M16-A instalar en el celular y «Mensajes de visitantes» de M14-B2, 2026-12-17).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 57 migraciones aplicadas, 727 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
+- **Números:** 57 migraciones aplicadas, 729 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -31,8 +31,8 @@
 
 ## M16-A · App en la pantalla de inicio — integrada y publicada (2026-12-17, `a26c802`); falta la prueba de Diego en su celular
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido en la rama `fix/zoom-movil` (sin integrar ni publicar):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
-- **Falta:** «Sí, integra y publica» de la corrección y que Diego la confirme en su iPhone.
+- **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido e integrado (2026-12-18):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
+- **Falta:** que Diego confirme la corrección en su iPhone.
 
 ## Lo próximo, en orden
 1. Cerrar **M16-A** (arriba) y seguir con **M16-B · Notificaciones** con el celular bloqueado.
@@ -71,6 +71,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-18: **Zoom en el celular** (campos a 16 px en pantallas táctiles y sin zoom en la app instalada; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.
 - 2026-12-17: M16-A · **App en la pantalla de inicio** (ficha de la app, iconos y botón «Instalar» en la guía, Inicio y Configuración; sin migraciones) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 727 pruebas, base TODO OK.
 - 2026-12-17: M14-B2 · **Chat para visitantes** (0057 `visitor_chat`, Edge Function `visitor-chat`, «Escríbenos» en `dentro.mx` y «Mensajes de visitantes» en dentro - Admin) integrada en `main` y subida. 720 pruebas, base TODO OK. Sin publicar.
 - 2026-12-17: **Registro en modo día y «Mi resumen»** (`/registro` siempre claro; corrección del resumen de los doctores, que no cargaba; «Comisiones este mes»; sin migraciones) integrados en `main` y subidos. 695 pruebas, base TODO OK. Publicados el mismo día.
