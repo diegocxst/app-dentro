@@ -91,7 +91,8 @@ describe('M16-A · instalar en el celular', () => {
     setDevice(ANDROID)
     await renderApp('/', { role: 'doctor' })
     const prompt = offerInstall()
-    await user.click(within(banner()!).getByRole('button', { name: 'Instalar' }))
+    // El evento puede llegar antes de que el aviso se suscriba; React lo corrige enseguida.
+    await user.click(await within(banner()!).findByRole('button', { name: 'Instalar' }))
     expect(prompt).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog', { name: 'Descarga dentro como app' })).not.toBeInTheDocument()
     act(() => void window.dispatchEvent(new Event('appinstalled')))

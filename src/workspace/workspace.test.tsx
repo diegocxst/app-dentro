@@ -162,7 +162,7 @@ describe('clínica activa', () => {
 
   it('una sola clínica: sin selector', async () => {
     await renderApp('/')
-    await screen.findByRole('combobox', { name: 'Sucursal' })
+    await screen.findAllByRole('combobox', { name: 'Sucursal' })
     expect(screen.queryByRole('combobox', { name: 'Clínica' })).not.toBeInTheDocument()
   })
 
@@ -170,7 +170,7 @@ describe('clínica activa', () => {
     const user = userEvent.setup()
     fakeDb.branches.push({ id: '20000000-0000-4000-8000-000000000002', tenant_id: TENANT_ID, name: 'Sucursal Norte', address: '', is_active: true })
     await renderApp('/')
-    const picker = await screen.findByRole('combobox', { name: 'Sucursal' })
+    const picker = (await screen.findAllByRole('combobox', { name: 'Sucursal' }))[0]!
     await user.selectOptions(picker, 'Sucursal Norte')
     expect(picker).toHaveDisplayValue('Sucursal Norte')
     expect(window.localStorage.getItem(`dentro.activeBranchId.${TENANT_ID}`)).toBe('20000000-0000-4000-8000-000000000002')

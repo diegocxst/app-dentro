@@ -26,7 +26,7 @@ export function HelpButton() {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpenAt(pathname)}
-        className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-lavender"
+        className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-violet/10"
       >
         <Icon name="ayuda" size={22} />
       </button>

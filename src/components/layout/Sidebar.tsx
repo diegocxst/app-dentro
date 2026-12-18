@@ -16,7 +16,10 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicAvatar } from './ClinicAvatar'
 import { SignOutButton } from './SignOutButton'
 
-/** Menú lateral (fondo `night`). Réplica de `Menu.dc.html`. En móvil se abre como panel desde ☰. */
+/**
+ * Menú lateral (fondo `night`). Réplica de `Menu.dc.html`. En móvil se abre como panel desde ☰.
+ * Arriba (clínica) y abajo (guía, soporte y sesión) quedan fijos: solo se desliza la lista del centro.
+ */
 export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
   const clinic = useClinic()
   const { user } = useAuth()
@@ -38,9 +41,9 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
     <nav
       aria-label={label}
       data-tour="menu"
-      className="sticky top-0 flex h-dvh w-62 shrink-0 flex-col gap-6 overflow-y-auto bg-night px-4 py-6 text-on-night"
+      className="sticky top-0 flex h-dvh w-62 shrink-0 flex-col overflow-y-auto bg-night px-4 pt-6 pb-[max(24px,env(safe-area-inset-bottom))] text-on-night"
     >
-      <div className="flex flex-col gap-3 border-b border-night-border px-2 pt-1 pb-4">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-night-border px-2 pt-1 pb-4">
         <ClinicAvatar />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-display text-[17px] leading-[22px] font-bold break-words">{clinic.displayName}</span>
@@ -48,9 +51,11 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         </div>
       </div>
 
+      {/* Con poca altura (celular acostado) el centro conserva un mínimo y se desliza todo el menú. */}
+      <div data-testid="menu-scroll" className="-mx-4 flex min-h-40 grow basis-0 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-color:var(--night-active)_transparent] [scrollbar-width:thin]">
       {/* M15-B1: dentro - Admin va hasta arriba; luego el separador y el menú de la clínica. */}
       {state.status === 'ready' && state.isPlatformAdmin && (
-        <div role="group" aria-label="Administración de dentro" className="-mt-3 flex flex-col gap-1 border-b border-night-border pb-3">
+        <div role="group" aria-label="Administración de dentro" className="flex flex-col gap-1 border-b border-night-border pb-3">
           <span className="px-3 text-micro font-semibold tracking-wide text-on-night-muted uppercase">Administración</span>
           <NavLink
             to="/plataforma"
@@ -118,9 +123,10 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
         )}
       </ul>
 
-      <div className="grow" />
+      </div>
 
-      <div className="-mb-3 flex flex-col gap-1">
+      <div className="flex shrink-0 flex-col gap-3 border-t border-night-border pt-3">
+      <div className="flex flex-col gap-1">
       {canSeeGuide(role) && (
       <NavLink
         to={GUIDE_PATH}
@@ -155,7 +161,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
       </NavLink>
       </div>
 
-      <div className="-my-3 flex flex-col">
+      <div className="flex flex-col">
         <SignOutButton tone="night" />
         {me?.email && <span className="truncate px-3 pb-1 text-micro text-on-night-muted">{me.email}</span>}
       </div>
@@ -163,6 +169,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
       <div className="flex items-center gap-2 border-t border-night-border px-2 pt-3">
         <span className="text-micro text-on-night-muted">Hecho con</span>
         <img src="/brand/dentro-horizontal-negativo.svg" alt="dentro" width={72} height={22} className="block h-auto w-18" />
+      </div>
       </div>
     </nav>
   )

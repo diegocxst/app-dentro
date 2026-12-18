@@ -87,7 +87,7 @@ describe('E4-B1 · pendientes de M8 en la agenda', () => {
     await renderApp(`/agenda?fecha=${DAY}&evento=ev-norte`, { branch: BRANCH })
     const panel = await screen.findByRole('complementary', { name: 'Evento seleccionado' })
     expect(within(panel).getByRole('heading', { name: 'Curso en Norte' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sucursal' })).toHaveDisplayValue('Sucursal Norte')
+    for (const picker of screen.getAllByRole('combobox', { name: 'Sucursal' })) expect(picker).toHaveDisplayValue('Sucursal Norte')
     expect(window.localStorage.getItem(`dentro.activeBranchId.${TENANT_ID}`)).toBe('b-norte')
   })
 })

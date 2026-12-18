@@ -2,9 +2,9 @@ import { useClinic } from '@/lib/clinic-context'
 import { cn } from '@/lib/cn'
 
 /** Logo de la clínica o, si no hay, sus iniciales sobre `brand_color` (ya validado por contraste). */
-export function ClinicAvatar({ size = 'lg' }: { size?: 'md' | 'lg' }) {
+export function ClinicAvatar() {
   const clinic = useClinic()
-  const box = size === 'lg' ? 'size-13 rounded-[14px] text-[18px]' : 'size-10 rounded-md text-ui'
+  const box = 'size-13 rounded-[14px] text-[18px]'
   if (clinic.logoUrl) {
     return <img src={clinic.logoUrl} alt={`Logo de ${clinic.displayName}`} className={cn(box, 'bg-white object-contain p-1')} />
   }

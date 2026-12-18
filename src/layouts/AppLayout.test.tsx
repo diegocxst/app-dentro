@@ -48,13 +48,45 @@ describe('AppLayout', () => {
   it('muestra la barra superior: búsqueda, sucursal, notificaciones y "+ Nuevo"', async () => {
     await renderApp('/')
     expect(screen.getAllByRole('searchbox', { name: 'Buscar' }).length).toBeGreaterThan(0)
-    expect(await screen.findByRole('combobox', { name: 'Sucursal' })).toHaveDisplayValue('Sucursal principal')
+    // Sucursales en escritorio y, en celular, junto a la campana.
+    const pickers = await screen.findAllByRole('combobox', { name: 'Sucursal' })
+    expect(pickers).toHaveLength(2)
+    for (const p of pickers) expect(p).toHaveDisplayValue('Sucursal principal')
     expect(screen.getAllByRole('button', { name: 'Notificaciones' }).length).toBeGreaterThan(0)
 
     // Uno en la barra superior (escritorio) y el botón flotante (móvil); el CSS muestra solo uno.
     const nuevos = screen.getAllByRole('button', { name: 'Nuevo', expanded: false })
     expect(nuevos).toHaveLength(2)
     for (const b of nuevos) expect(b).toHaveAttribute('aria-haspopup', 'menu')
+  })
+
+  it('la barra superior lleva el logotipo de dentro a Inicio y ya no el de la clínica; el buscador va antes de las sucursales', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/pacientes')
+    const [desktopPicker] = await screen.findAllByRole('combobox', { name: 'Sucursal' })
+    const bar = screen.getByRole('banner')
+    expect(within(bar).queryByRole('img', { name: 'Logo de Clínica Prueba' })).not.toBeInTheDocument()
+    expect(within(bar).queryByText('Clínica Prueba')).not.toBeInTheDocument()
+    const logos = within(bar).getAllByRole('link', { name: 'dentro, ir a Inicio' })
+    expect(logos).toHaveLength(2)
+    const [search] = within(bar).getAllByRole('searchbox', { name: 'Buscar' })
+    expect(logos[0]!.compareDocumentPosition(search!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(search!.compareDocumentPosition(desktopPicker!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(logos[0]!)
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('en el menú solo se desliza la lista: la clínica y la ayuda quedan fijas', async () => {
+    await renderApp('/')
+    const menu = screen.getByRole('navigation', { name: 'Menú principal' })
+    const list = within(menu).getByTestId('menu-scroll')
+    expect(within(list).getByRole('link', { name: 'Configuración' })).toBeInTheDocument()
+    expect(within(list).queryByText('Clínica Prueba')).not.toBeInTheDocument()
+    for (const name of [/Guía de inicio/, 'Ayuda y soporte']) {
+      expect(within(menu).getByRole('link', { name })).toBeInTheDocument()
+      expect(within(list).queryByRole('link', { name })).not.toBeInTheDocument()
+    }
+    expect(within(list).queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
   })
 
   it('abre y cierra el menú de "+ Nuevo"', async () => {
