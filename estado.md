@@ -33,7 +33,7 @@
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
 - **Aviso «Descarga dentro como app» (publicado 2026-12-18, `23cd5a4`):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
-- **Barra superior y menú (2026-12-18, rama `feature/barra-superior-logo`, sin integrar ni publicar):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas. 731 pruebas ×3, base TODO OK. Sin migraciones.
+- **Barra superior y menú (2026-12-18, rama `feature/barra-superior-logo`, sin integrar ni publicar):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
 - **Falta:** que Diego confirme en su iPhone la corrección del zoom y el aviso.
 
 ## Lo próximo, en orden

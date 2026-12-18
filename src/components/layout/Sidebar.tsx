@@ -41,7 +41,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
     <nav
       aria-label={label}
       data-tour="menu"
-      className="sticky top-0 flex h-dvh w-62 shrink-0 flex-col overflow-y-auto bg-night px-4 pt-6 pb-[max(24px,env(safe-area-inset-bottom))] text-on-night"
+      className="sticky top-0 flex h-dvh w-62 shrink-0 flex-col overflow-y-auto bg-night night-glow px-4 pt-6 pb-[max(24px,env(safe-area-inset-bottom))] text-on-night"
     >
       <div className="flex shrink-0 flex-col gap-3 border-b border-night-border px-2 pt-1 pb-4">
         <ClinicAvatar />

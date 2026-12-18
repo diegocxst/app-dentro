@@ -153,6 +153,25 @@
   .bell-ringing, .bell-dot-pulse { animation: none; }
 }
 
+/*
+ * Menú lateral (Diego, 2026-12-18): el mismo fondo `night` con brillos lilas suaves en las orillas.
+ * La parte más clara va en las esquinas, donde no hay texto, para no perder contraste (AA).
+ */
+.night-glow {
+  --glow-a: rgb(155 110 255 / 0.58);
+  --glow-b: rgb(124 77 255 / 0.42);
+  --glow-c: rgb(167 120 255 / 0.2);
+  background-image:
+    radial-gradient(220px 200px at 100% 0%, var(--glow-a), transparent 100%),
+    radial-gradient(200px 260px at 0% 100%, var(--glow-b), transparent 100%),
+    radial-gradient(150px 240px at 100% 52%, var(--glow-c), transparent 100%);
+}
+.zone-admin .night-glow {
+  --glow-a: rgb(45 212 224 / 0.22);
+  --glow-b: rgb(15 163 177 / 0.26);
+  --glow-c: rgb(45 212 224 / 0.08);
+}
+
 /* dentro - Admin (M15-B1): otros colores para distinguir el panel de la plataforma del de la
    clínica. Menú y barras en petróleo; fondo y resaltados con un tinte turquesa. */
 .zone-admin {
