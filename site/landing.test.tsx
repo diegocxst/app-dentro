@@ -36,8 +36,9 @@ describe('página de inicio de dentro.mx (M14-B1)', () => {
     for (const id of anchors) expect(container.querySelector(`[id="${id}"]`), id).not.toBeNull()
   })
 
-  it('es HTML estático y sigue fuera de Google hasta el lanzamiento', () => {
+  it('es HTML estático (el chat va oculto hasta que carga su código) y sigue fuera de Google hasta el lanzamiento', () => {
     expect(renderLanding(APP)).not.toContain('<script')
+    expect(renderLanding(APP)).toContain('<div data-chat="true" hidden="">')
     expect(read('site/index.html')).toContain('<meta name="robots" content="noindex" />')
     expect(read('site/public/.htaccess')).toContain('X-Robots-Tag "noindex"')
   })

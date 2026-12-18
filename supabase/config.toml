@@ -434,3 +434,8 @@ verify_jwt = true
 [functions.document-url]
 enabled = true
 verify_jwt = true
+
+# Edge Function del chat de dentro.mx (M14-B2). Pública: quien escribe no tiene cuenta.
+[functions.visitor-chat]
+enabled = true
+verify_jwt = false

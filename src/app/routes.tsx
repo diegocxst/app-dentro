@@ -112,6 +112,9 @@ export const routes: RouteObject[] = [
       // M15-B2-A: tickets de soporte de todas las clínicas.
       { path: '/plataforma/tickets', element: <PlatformPage view="tickets" /> },
       { path: '/plataforma/tickets/:id', element: <PlatformPage view="ticket" /> },
+      // M14-B2: mensajes de visitantes de dentro.mx.
+      { path: '/plataforma/mensajes', element: <PlatformPage view="visitors" /> },
+      { path: '/plataforma/mensajes/:id', element: <PlatformPage view="visitor" /> },
       // M15-B3: anuncios de la plataforma.
       { path: '/plataforma/anuncios', element: <PlatformPage view="announcements" /> },
       // Panel de la clínica activa.

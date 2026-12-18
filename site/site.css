@@ -1,5 +1,6 @@
 @import '../src/index.css';
 @source './LandingPage.tsx';
+@source './ChatWidget.tsx';
 @source '../src/brand/BrandWord.tsx';
 
 /* Página de inicio de dentro.mx (M14-B1). Usa los tokens de la app. */
@@ -19,4 +20,27 @@ summary::-webkit-details-marker {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Mensajes del chat (los crea chat.ts). */
+.chat-msg {
+  align-self: flex-start;
+  max-width: 88%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.chat-msg-mine {
+  align-self: flex-end;
+  border-color: transparent;
+  background: var(--lavender);
+}
+.chat-msg p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.chat-who {
+  color: var(--ink-muted);
+  font-size: var(--text-caption);
 }

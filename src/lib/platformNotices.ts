@@ -1,8 +1,9 @@
 import { DEFAULT_TZ } from './agenda'
+import { PLATFORM_VISITORS_PATH } from './visitorChat'
 
 /** Reglas puras de los avisos de dentro - Admin (M15-B1). Van aparte de los de la clínica. */
 
-export type PlatformNoticeKind = 'tenant_new' | 'tenant_trial_ending' | 'tenant_trial_expired' | 'space_db' | 'space_storage' | 'ticket_new' | 'ticket_message'
+export type PlatformNoticeKind = 'tenant_new' | 'tenant_trial_ending' | 'tenant_trial_expired' | 'space_db' | 'space_storage' | 'ticket_new' | 'ticket_message' | 'visitor_new' | 'visitor_message'
 
 /** Un aviso de la plataforma (lo que devuelve `list_platform_notifications`). */
 export type PlatformNotice = {
@@ -20,6 +21,10 @@ export type PlatformNotice = {
   ticket_number?: number | null
   ticket_subject?: string | null
   ticket_kind?: 'duda' | 'falla' | 'plan' | null
+  /** M14-B2: conversación de un visitante de dentro.mx. */
+  visitor_chat_id?: string | null
+  visitor_number?: number | null
+  visitor_name?: string | null
 }
 
 export type PlatformNoticePage = { total: number; unread: number; items: PlatformNotice[] }
@@ -53,6 +58,14 @@ export function describePlatformNotice(n: PlatformNotice) {
         title: n.ticket_subject ?? 'Ticket de soporte',
         detail: [n.ticket_number != null ? `#${n.ticket_number}` : null, n.tenant_name].filter(Boolean).join(' · '),
         href: n.ticket_id ? `/plataforma/tickets/${n.ticket_id}` : '/plataforma/tickets',
+      }
+    case 'visitor_new':
+    case 'visitor_message':
+      return {
+        label: n.kind === 'visitor_new' ? 'Mensaje de un visitante' : 'Un visitante respondió',
+        title: n.visitor_name ?? 'Visitante de dentro.mx',
+        detail: n.visitor_number != null ? `Conversación #${n.visitor_number}` : '',
+        href: n.visitor_chat_id ? `${PLATFORM_VISITORS_PATH}/${n.visitor_chat_id}` : PLATFORM_VISITORS_PATH,
       }
     case 'space_storage':
       return { label: 'Espacio', title: 'Los documentos pasaron del 80 %', detail: 'Es momento de revisar el plan de pago de Supabase.', href: '/plataforma' }

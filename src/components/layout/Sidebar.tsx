@@ -11,6 +11,7 @@ import { useClinic } from '@/lib/clinic-context'
 import { cn } from '@/lib/cn'
 import { PLATFORM_ANNOUNCEMENTS_PATH } from '@/lib/announcements'
 import { PLATFORM_TICKETS_PATH, SUPPORT_PATH } from '@/lib/support'
+import { PLATFORM_VISITORS_PATH } from '@/lib/visitorChat'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicAvatar } from './ClinicAvatar'
 import { SignOutButton } from './SignOutButton'
@@ -75,6 +76,18 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
           >
             <Icon name="ayuda" />
             <span className="grow">Tickets de soporte</span>
+          </NavLink>
+          <NavLink
+            to={PLATFORM_VISITORS_PATH}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-nav px-3 text-ui font-medium no-underline transition-colors',
+                isActive ? 'bg-night-active text-on-night' : 'text-on-night-muted hover:bg-night-raised hover:text-on-night',
+              )
+            }
+          >
+            <Icon name="mensajes" />
+            <span className="grow">Mensajes de visitantes</span>
           </NavLink>
           <NavLink
             to={PLATFORM_ANNOUNCEMENTS_PATH}

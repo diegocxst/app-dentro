@@ -40,6 +40,7 @@ El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se
 | Código | GitHub `diegocxst/app-dentro`, rama `main` | Al día |
 | Base de datos | Supabase `dentro-dentistas-app` | 33 migraciones aplicadas (0001–0033) |
 | Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
+| Edge Function del chat | `visitor-chat` (M14-B2) | **Pendiente de desplegar**; pública, sin secretos propios. Sus sitios permitidos están en `handler.ts` |
 | Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
 | App web | `https://app.dentro.mx` (Hostinger) | Última publicación 2026-12-08 (`75c8910`, HC-B2a) |
 | Correo | Resend (SMTP) con `no-reply@dentro.mx` | Dominio verificado 2026-12-07 |
@@ -113,6 +114,7 @@ Va aparte de la app: se compila de `site/` y se sube a `public_html` (la app est
 1. `npm run build:site` desde `main` al día → `dist-site/`. Guardar `publicaciones/sitio-<commit>.zip`.
 2. Mirar qué hay en `public_html` y guardar una copia de lo que se reemplace (`index.*`, `.htaccess`). **No tocar la carpeta `app`.**
 3. Subir `assets` y `brand`, luego `index.html` y al final `.htaccess`.
+- **Con el chat (M14-B2):** antes de subir la página deben estar aplicada 0057, desplegada `visitor-chat` (`npx supabase functions deploy visitor-chat`) y publicada la app, que es donde se contesta. El build toma `VITE_SUPABASE_URL` de `.env.production.local`.
 - **Comprobar:** `https://dentro.mx` muestra la página con el encabezado `X-Robots-Tag: noindex`; los botones de cada plan abren `app.dentro.mx/registro?plan=…`; **`app.dentro.mx` sigue abriendo** y `/pacientes` responde 200 (hereda los encabezados de `public_html`).
 - **Volver atrás:** regresar la copia del paso 2.
 - **En el lanzamiento:** quitar `noindex` de `site/index.html` y de `site/public/.htaccess`.

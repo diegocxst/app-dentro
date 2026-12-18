@@ -10,6 +10,7 @@ export async function listPlatformNotices(opts: { scope?: 'recent' | 'all'; page
     p_scope: opts.scope ?? 'recent',
     p_limit: perPage,
     p_offset: (opts.page ?? 0) * perPage,
+    p_visitors: true,
   })
   if (error) throw error
   const out = (data ?? {}) as unknown as Partial<PlatformNoticePage>

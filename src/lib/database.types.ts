@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0056 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: lo de 0057 (chat para visitantes) está escrito a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -2314,6 +2315,7 @@ export type Database = {
           ref_date: string | null
           tenant_id: string | null
           ticket_id: string | null
+          visitor_chat_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2325,6 +2327,7 @@ export type Database = {
           ref_date?: string | null
           tenant_id?: string | null
           ticket_id?: string | null
+          visitor_chat_id?: string | null
         }
         Update: {
           created_at?: string
@@ -2335,6 +2338,7 @@ export type Database = {
           ref_date?: string | null
           tenant_id?: string | null
           ticket_id?: string | null
+          visitor_chat_id?: string | null
         }
         Relationships: [
           {
@@ -3883,7 +3887,12 @@ export type Database = {
         Returns: Json
       }
       list_platform_notifications: {
-        Args: { p_limit?: number; p_offset?: number; p_scope?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_scope?: string
+          p_visitors?: boolean
+        }
         Returns: Json
       }
       list_quote_followups: { Args: { p_quote: string }; Returns: Json }
@@ -4017,6 +4026,10 @@ export type Database = {
         Args: { p_body: string; p_status?: string; p_ticket: string }
         Returns: Json
       }
+      platform_reply_visitor: {
+        Args: { p_body: string; p_chat: string }
+        Returns: Json
+      }
       platform_set_ticket_status: {
         Args: { p_status: string; p_ticket: string }
         Returns: Json
@@ -4067,6 +4080,20 @@ export type Database = {
         Returns: Json
       }
       platform_tickets: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      platform_set_visitor_status: {
+        Args: { p_chat: string; p_status: string }
+        Returns: Json
+      }
+      platform_visitor_chat: { Args: { p_chat: string }; Returns: Json }
+      platform_visitor_chats: {
         Args: {
           p_limit?: number
           p_offset?: number

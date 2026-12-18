@@ -75,9 +75,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[]; announcements: Row[]; announcement_reads: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[]; announcements: Row[]; announcement_reads: Row[]; visitor_chats: Row[]; visitor_messages: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [], announcements: [], announcement_reads: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [], announcements: [], announcement_reads: [], visitor_chats: [], visitor_messages: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -472,6 +472,7 @@ function platformNoticesRpc(fn: string, args: Record<string, unknown>): RpcResul
     fakePlatform.spaceOver = true
   }
   const visible = mine().filter((n) => {
+    if (n.visitor_chat_id && args.p_visitors !== true) return false
     if (n.kind !== 'tenant_trial_ending' && n.kind !== 'tenant_trial_expired') return true
     const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
     return t?.status === 'active' && trialEndDate(t) === n.ref_date
@@ -483,7 +484,7 @@ function platformNoticesRpc(fn: string, args: Record<string, unknown>): RpcResul
   const offset = Math.max(Number(args.p_offset ?? 0), 0)
   const items = shown.slice(offset, offset + limit).map((n) => {
     const t = fakeDb.tenants.find((x) => x.id === n.tenant_id)
-    return { id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, tenant_id: n.tenant_id, tenant_name: t?.display_name ?? null, tenant_kind: t?.kind ?? null, trial_ends_at: t?.trial_ends_at ?? null, ref_date: n.ref_date, ...ticketFields(n.ticket_id) }
+    return { id: n.id, kind: n.kind, created_at: n.created_at, opened_at: n.opened_at, tenant_id: n.tenant_id, tenant_name: t?.display_name ?? null, tenant_kind: t?.kind ?? null, trial_ends_at: t?.trial_ends_at ?? null, ref_date: n.ref_date, ...ticketFields(n.ticket_id), ...visitorFields(n.visitor_chat_id) }
   })
   return Promise.resolve({ data: { total: shown.length, unread: visible.filter((n) => !n.opened_at).length, items }, error: null })
 }
@@ -711,6 +712,51 @@ function announcementRpc(fn: string, args: Record<string, unknown>): RpcResult |
     return ok(null)
   }
   return null
+}
+
+// ---------------------------------------- mensajes de visitantes (0057) -----
+const VISITOR_STATUS = ['nuevo', 'contestado', 'cerrado']
+function visitorFields(id: unknown) {
+  const c = fakeDb.visitor_chats.find((x) => x.id === id)
+  return { visitor_chat_id: id ?? null, visitor_number: c?.number ?? null, visitor_name: c?.name ?? null }
+}
+const visitorMessages = (id: unknown) => fakeDb.visitor_messages.filter((m) => m.chat_id === id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+/** Las del visitante son solo para service_role: aquí no existen. */
+function visitorRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  if (!['platform_visitor_chats', 'platform_visitor_chat', 'platform_reply_visitor', 'platform_set_visitor_status'].includes(fn)) return null
+  if (!fakePlatform.admin) return err('42501')
+  const row = (c: Row) => ({ id: c.id, number: c.number, name: c.name, phone: c.phone_e164 ?? null, email: c.email ?? null, status: c.status, last_from: c.last_from, created_at: c.created_at, last_message_at: c.last_message_at })
+  if (fn === 'platform_visitor_chats') {
+    if (args.p_status != null && !VISITOR_STATUS.includes(String(args.p_status))) return err('22023', 'Filtro no válido')
+    const q = String(args.p_search ?? '').trim().toLowerCase()
+    const digits = q.replace(/\D/g, '')
+    const rows = fakeDb.visitor_chats
+      .filter((c) => (!args.p_status || c.status === args.p_status) && (!q || String(c.name).toLowerCase().includes(q) || String(c.email ?? '').includes(q)
+        || (digits !== '' && String(c.phone_e164 ?? '').includes(digits)) || String(c.number) === q.replace(/^#/, '')))
+      .sort((a, b) => VISITOR_STATUS.indexOf(String(a.status)) - VISITOR_STATUS.indexOf(String(b.status)) || byLast(a, b))
+    const limit = Math.min(Math.max(Number(args.p_limit ?? 25), 1), 100)
+    const offset = Math.max(Number(args.p_offset ?? 0), 0)
+    const items = rows.slice(offset, offset + limit).map((c) => ({ ...row(c), preview: String(visitorMessages(c.id).at(-1)?.body ?? '').slice(0, 140) }))
+    return Promise.resolve({ data: { total: rows.length, waiting: fakeDb.visitor_chats.filter((c) => c.status === 'nuevo').length, items }, error: null })
+  }
+  const c = fakeDb.visitor_chats.find((x) => x.id === args.p_chat)
+  if (fn === 'platform_set_visitor_status' && !VISITOR_STATUS.includes(String(args.p_status))) return err('22023', 'Estatus no válido')
+  const body = String(args.p_body ?? '').trim()
+  if (fn === 'platform_reply_visitor' && (body.length < 1 || body.length > 2000)) return err('22023', 'Escribe tu respuesta')
+  if (!c) return err('P0002', 'Conversación no encontrada')
+  if (fn === 'platform_visitor_chat') {
+    const messages = visitorMessages(c.id).map((m) => ({ id: m.id, body: m.body, from_platform: m.from_platform, created_at: m.created_at }))
+    return Promise.resolve({ data: { ...row(c), messages }, error: null })
+  }
+  if (fn === 'platform_set_visitor_status') {
+    c.status = args.p_status
+    return Promise.resolve({ data: { status: c.status }, error: null })
+  }
+  const at = new Date().toISOString()
+  fakeDb.visitor_messages.push({ id: `vm-${fakeDb.visitor_messages.length + 1}`, chat_id: c.id, from_platform: true, body, created_at: at })
+  Object.assign(c, { status: 'contestado', last_from: 'platform', last_message_at: at })
+  for (const n of fakeDb.platform_notifications.filter((x) => x.visitor_chat_id === c.id && x.recipient === current?.user.id && !x.opened_at)) n.opened_at = at
+  return Promise.resolve({ data: { status: 'contestado' }, error: null })
 }
 
 function supportRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
@@ -1650,6 +1696,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (calendar) return calendar
   const commission = commissionRpc(fn, args)
   if (commission) return commission
+  const visitor = visitorRpc(fn, args)
+  if (visitor) return visitor
   const support = supportRpc(fn, args)
   if (support) return support
   const announcement = announcementRpc(fn, args)

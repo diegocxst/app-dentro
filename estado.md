@@ -24,8 +24,13 @@
 ## Ajustes · Registro en modo día y «Mi resumen» — CERRADOS y publicados (2026-12-17, `b42b5cb`)
 - `/registro` siempre en modo día; «Mi resumen» de los doctores vuelve a cargar y suma «Comisiones este mes». Sin migraciones. Detalle en `docs/historial.md`.
 
+## M14-B2 · Chat para visitantes — EN CURSO (rama `feature/m14-b2-chat-visitantes`, sin integrar)
+- Construido y verificado en local: chat «Escríbenos» en `dentro.mx`, Edge Function `visitor-chat` y «Mensajes de visitantes» en dentro - Admin. 720 pruebas ×3, base TODO OK, los dos builds OK. El chat solo se ha visto con respuestas simuladas. Detalle en `docs/historial.md`.
+- **Falta:** «Sí, apruébalo y aplica» → aplicar **0057**, desplegar `visitor-chat`, regenerar tipos (hoy ⚠️ PROVISIONALES), revisión visual y pruebas guiadas de Diego.
+- **Orden al publicar:** primero la app (ahí se contesta) y después la página.
+
 ## Lo próximo, en orden
-1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
+1. Cerrar **M14-B2** (arriba) y el **ajuste del logo**.
 2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 

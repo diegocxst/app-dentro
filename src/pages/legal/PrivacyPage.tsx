@@ -27,6 +27,13 @@ export function PrivacyPage() {
             <li>Registros de seguridad: fechas de acceso y cambios importantes en tu cuenta.</li>
           </ul>
         </section>
+        <section className="flex flex-col gap-2 text-body">
+          <h2 className="m-0 text-subtitle">Si nos escribes desde dentro.mx</h2>
+          <p className="m-0">
+            Guardamos tu nombre, tu WhatsApp o correo y tus mensajes, solo para responderte. Para reconocer la conversación al volver, dejamos
+            una clave en tu navegador. No escribas datos de pacientes.
+          </p>
+        </section>
         <Link to="/ingresar" className="font-semibold text-violet">
           Volver
         </Link>

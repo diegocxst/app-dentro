@@ -31,6 +31,7 @@ import { PageHeader } from '../PageHeader'
 import { PlatformAnnouncementsContent } from './PlatformAnnouncementsContent'
 import { PlatformNoticesContent } from './PlatformNoticesContent'
 import { PlatformTicketContent, PlatformTicketsContent } from './PlatformTicketsContent'
+import { PlatformVisitorContent, PlatformVisitorsContent } from './PlatformVisitorsContent'
 import { TenantAdmin } from './TenantAdmin'
 
 const LINKS = [
@@ -45,12 +46,12 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { d
  * menú (en otros colores, M15-B1); sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
  * `view`: el resumen con las clínicas o los avisos de la plataforma (M15-B1).
  */
-export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' | 'announcements' }) {
+export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' | 'announcements' | 'visitors' | 'visitor' }) {
   const { state, active } = useWorkspace()
   if (state.status === 'loading') return <FullPageSpinner />
   if (state.status !== 'ready' || !state.isPlatformAdmin) return <Navigate to="/" replace />
   const content =
-    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : view === 'announcements' ? <PlatformAnnouncementsContent /> : <AdminContent />
+    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : view === 'announcements' ? <PlatformAnnouncementsContent /> : view === 'visitors' ? <PlatformVisitorsContent /> : view === 'visitor' ? <PlatformVisitorContent /> : <AdminContent />
   // Con clínica propia: dentro del panel, con el menú. Sin clínica (p. ej. Lalo): pantalla aparte.
   if (active) {
     return (
@@ -66,12 +67,15 @@ export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices
           <BrandLogo width={96} variant="negative" />
           <span className="text-ui font-semibold">Admin</span>
         </Link>
-        <nav aria-label="dentro - Admin" className="flex items-center gap-1">
+        <nav aria-label="dentro - Admin" className="flex flex-wrap items-center gap-1">
           <Link to="/plataforma" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
             Clínicas
           </Link>
           <Link to="/plataforma/tickets" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
             Tickets de soporte
+          </Link>
+          <Link to="/plataforma/mensajes" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
+            Mensajes de visitantes
           </Link>
           <Link to="/plataforma/anuncios" className="rounded-nav px-3 py-2 text-ui text-on-night no-underline hover:bg-night-raised">
             Anuncios

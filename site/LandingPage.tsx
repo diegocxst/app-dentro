@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import type { TenantKind } from '@/lib/db'
 import { ANNUAL_PRICE, EXTRA_BRANCH_PRICE, EXTRA_DOCTOR_PRICE, LAUNCH_ANNUAL_PRICE, PLAN_LABEL, PLAN_PRICE, TRIAL_DAYS } from '@/lib/plans'
 import { PRIVACY_PATH } from '@/lib/privacy'
+import { ChatWidget } from './ChatWidget'
 
 /** Precio sin centavos: $2,988. */
 const pesos = (n: number) => `$${n.toLocaleString('en-US')}`
@@ -196,7 +197,7 @@ function PlanCard({ plan, appUrl }: { plan: (typeof PLANS)[number]; appUrl: stri
   )
 }
 
-/** Página de inicio de `dentro.mx` (M14-B1). Se escribe como HTML estático: sin estado ni eventos. */
+/** Página de inicio de `dentro.mx` (M14-B1). Se escribe como HTML estático: sin estado ni eventos (el chat lo activa `chat.ts`). */
 export function LandingPage({ appUrl }: { appUrl: string }) {
   const signup = `${appUrl}/registro`
   return (
@@ -308,12 +309,15 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
         </section>
       </main>
 
-      <footer className={cn(WRAP, 'flex flex-wrap items-center gap-x-8 gap-y-3 py-10 text-ui')}>
+      <footer className={cn(WRAP, 'flex flex-wrap items-center gap-x-8 gap-y-3 pt-10 pb-28 text-ui')}>
         <img src="/brand/dentro-horizontal-color.svg" alt="dentro" width={120} height={36} className="block h-auto w-[120px]" />
         <span className="text-ink-muted">Hecho en México para clínicas dentales.</span>
         <a href={`${appUrl}${PRIVACY_PATH}`} className="py-2 text-ink sm:ml-auto">Aviso de privacidad</a>
         <a href={`${appUrl}/ingresar`} className="py-2 text-ink">Ingresar</a>
+        <button type="button" data-chat-open hidden className="min-h-10 py-2 text-ink underline">Escríbenos</button>
       </footer>
+
+      <ChatWidget privacyUrl={`${appUrl}${PRIVACY_PATH}`} />
     </>
   )
 }

@@ -724,6 +724,15 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 - **Publicada en `dentro.mx` (2026-12-17, «Sí, publica»);** detalle en «Publicación» de `estado.md`.
 
+## M14-B2 — Chat para visitantes de `dentro.mx` (rama `feature/m14-b2-chat-visitantes`; 0057 sin aplicar)
+- **Decisiones:** Diego (2026-12-17, detalles del chat) y valores por omisión de Claude, en `docs/decisiones.md`.
+- **Base:** migración **0057** `visitor_chat` (tablas en `private`; las 3 RPC del visitante solo para `service_role`; 4 RPC de la plataforma; avisos `visitor_new` y `visitor_message`) + rollback + suite de 6 actores y visitante. 3 mutaciones fallan donde deben (leer sin ser superadmin, `anon` con acceso, límite por conexión).
+- **Compatibilidad:** `list_platform_notifications` solo incluye estos avisos con `p_visitors`, porque la app publicada no los conoce y su campana fallaría. Se puede aplicar antes de publicar.
+- **Edge Function `visitor-chat`** (pública, `verify_jwt = false`): acepta solo `dentro.mx`, `www.dentro.mx` y `localhost:5174`; crea el token y manda a la base su SHA-256. No usa secretos nuevos.
+- **Página:** `site/ChatWidget.tsx` (HTML oculto) y `site/chat.ts` (2.5 kB comprimido); sin JavaScript la página funciona igual, sin chat. `npm run build:site` ahora necesita `VITE_SUPABASE_URL`.
+- **dentro - Admin:** «Mensajes de visitantes» (`/plataforma/mensajes`): filtros, búsqueda, contestar, marcar contestado, cerrar o volver a abrir, y botón a WhatsApp o correo.
+- **Verificación (local):** tsc, eslint, **720 pruebas ×3**, base TODO OK, los dos builds OK; revisión visual del chat en escritorio y celular con respuestas simuladas. La bandeja solo se comprobó en pruebas automáticas.
+
 ## Ajustes — Registro en modo día y «Mi resumen» (CERRADOS y publicados 2026-12-17, `b42b5cb`; sin migraciones)
 - **Registro en modo día (pedido de Diego):** `src/components/LightTheme.tsx` envuelve la ruta `/registro` y el script de `index.html` lo aplica antes de pintar. El tema elegido no cambia y vuelve al salir, también si hay sesión y redirige a Inicio. Prueba guiada: «Todo bien».
 - **«Mi resumen» no cargaba:** llamaba a `list_appointments` sin sucursal, que la base rechaza (22023), y el simulador de pruebas lo dejaba pasar. Ahora suma las citas de todas las sucursales activas y el simulador imita el límite (4 pruebas fallan sin la corrección).
