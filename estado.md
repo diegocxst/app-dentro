@@ -21,8 +21,9 @@
 ## M14-B1 · Página de inicio de `dentro.mx` — CERRADA y publicada (2026-12-17, `5f4e0c1`)
 - Página estática en `site/` (`npm run dev:site` en `localhost:5174`, `npm run build:site` → `dist-site/`), con `noindex`. Pruebas guiadas de Diego OK. Hasta M14-B2 no tiene forma de contacto. Detalle en `docs/historial.md`.
 
-## Ajuste · Registro en modo día — EN PRUEBA (rama `feature/m14-registro-modo-dia`, 2026-12-17)
-- `/registro` siempre en modo día (`src/components/LightTheme.tsx` y el script de `index.html`); sin migraciones. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. Falta: prueba de Diego, integrar y publicar la app.
+## Ajuste · Registro en modo día — APROBADO EN PRUEBAS, sin integrar (rama `feature/m14-registro-modo-dia`, 2026-12-17)
+- `/registro` siempre en modo día (`src/components/LightTheme.tsx` y el script de `index.html`); sin migraciones. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. **Prueba guiada de Diego: «Todo bien» (2026-12-17).** Falta: integrar y publicar la app.
+- **Falla anterior encontrada, sin corregir:** «Mi resumen» de los doctores en Inicio no carga; `src/components/home/DoctorSummary.tsx` llama a `list_appointments` sin sucursal y la base lo rechaza (22023).
 
 ## Lo próximo, en orden
 1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
