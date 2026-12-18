@@ -757,7 +757,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Botón y panel comunes:** `NoticeMenu.tsx`, para las dos campanas y `PlatformMessages`. En celular el panel se ancla a la barra; anclado al icono se cortaba a la izquierda.
 - **Colores del número:** `--menu-badge` y `--on-menu-badge` (lila; turquesa en dentro - Admin).
 
-## Ajuste — Buscador en dentro - Admin (2026-12-18; sin migraciones)
+## Ajuste — Buscador en dentro - Admin (publicado 2026-12-18, `1d02093`; sin migraciones)
 - `SearchField.tsx` (barra, con `admin`), `PlatformSearchContent.tsx` (`/plataforma/buscar?q=`) y `src/data/platformSearch.ts`, que usa las búsquedas que ya tenía cada página. `SearchHits.tsx` es común con la búsqueda de la clínica.
 - Los anuncios no tienen búsqueda en la base: se filtran los 100 más recientes vigentes y los 100 más recientes pasados. El teléfono de un visitante solo cuenta desde 4 cifras, para que «#12» no traiga números ajenos.
 
