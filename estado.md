@@ -29,15 +29,15 @@
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** La app (ahí se contesta) está publicada en `a26c802`; falta «Sí, publica» para el chat en `dentro.mx`.
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
-## M16-A · App en la pantalla de inicio — integrada y publicada (2026-12-17, `a26c802`); falta la prueba de Diego en su celular
+## M16-A · App en la pantalla de inicio — CERRADA y publicada (2026-12-18, `9dc4eb0`)
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
 - **Aviso «Descarga dentro como app» (publicado 2026-12-18, `23cd5a4`):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
 - **Barra superior y menú (publicado 2026-12-18, `9dc4eb0`):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
-- **Falta:** que Diego confirme en su iPhone la corrección del zoom, el aviso y la barra nueva.
+- **Pruebas guiadas de Diego: «Todo bien» (2026-12-18):** zoom, aviso de descarga, barra y menú.
 
 ## Lo próximo, en orden
-1. Cerrar **M16-A** (arriba) y seguir con **M16-B · Notificaciones** con el celular bloqueado.
+1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
 2. Publicar **el chat de `dentro.mx`** (M14-B2, con «Sí, publica») y el **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
