@@ -724,6 +724,16 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 - **Publicada en `dentro.mx` (2026-12-17, «Sí, publica»);** detalle en «Publicación» de `estado.md`.
 
+## M16-A · App en la pantalla de inicio (EN CURSO, rama `feature/m16-a-instalar`; sin migraciones)
+- **Qué es:** dentro se agrega a la pantalla de inicio y se abre como app, sin barra del navegador. No es una app de App Store ni Google Play.
+- **Archivos base:** `public/manifest.webmanifest`, iconos en `public/brand/` (192, 512, 512 recortable para Android y 180 para iPhone), etiquetas en `index.html` y reglas en `public/.htaccess`.
+- **Reglas (`src/lib/install.ts`):** en Android y en Chrome/Edge de computadora, «Instalar» abre la confirmación del navegador (`beforeinstallprompt`, que se escucha desde `main.tsx`). En iPhone, o si el navegador no lo ofrece, muestra los pasos. Dentro de Instagram, Facebook o WhatsApp primero pide abrir Safari o Chrome.
+- **Dónde está:** guía de inicio (paso aparte: es por dispositivo, no suma al avance de la clínica), aviso en Inicio para todos los roles (solo celular o tableta; «Ahora no» lo quita en ese dispositivo) y Configuración.
+- «Instalada» se guarda en el dispositivo (`dentro.instalada`). En iPhone el navegador no avisa, por eso existe «Ya la instalé».
+- `useModalPanel` (foco, Escape) salió de `HelpButton` y lo comparten los dos paneles.
+- **Verificación (2026-12-17):** tsc, eslint, 727 pruebas ×3, base TODO OK y build. Revisión visual en tamaño celular con Supabase real: aviso, pasos de Android y de iPhone, y Configuración. La guía se comprobó solo con pruebas (la sesión abierta era de doctor). **Sin probar:** la instalación en un celular real.
+- **Para M16-B:** en iPhone las notificaciones piden iOS 16.4 o posterior y dentro agregada a la pantalla de inicio.
+
 ## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA e integrada 2026-12-17; 0057; sin publicar)
 - **Decisiones:** Diego (2026-12-17, detalles del chat) y valores por omisión de Claude, en `docs/decisiones.md`.
 - **Base:** migración **0057** `visitor_chat` (tablas en `private`; las 3 RPC del visitante solo para `service_role`; 4 RPC de la plataforma; avisos `visitor_new` y `visitor_message`) + rollback + suite de 6 actores y visitante. 3 mutaciones fallan donde deben (leer sin ser superadmin, `anon` con acceso, límite por conexión).

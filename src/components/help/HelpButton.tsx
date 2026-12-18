@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 import { Icon } from '@/components/ui/Icon'
+import { useModalPanel } from '@/hooks/useModalPanel'
 import { articleForPath, articleQuestion, HELP_PATH } from '@/lib/help'
 import { newTicketHref } from '@/lib/support'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -42,34 +43,7 @@ function HelpPanel({ pathname, onClose }: { pathname: string; onClose: () => voi
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
 
-  useEffect(() => {
-    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    panel.current?.querySelector<HTMLElement>('button')?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      // Mantener el foco dentro del panel mientras está abierto.
-      if (e.key === 'Tab' && panel.current) {
-        const items = [...panel.current.querySelectorAll<HTMLElement>('a[href], button')]
-        const first = items[0]
-        const last = items[items.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last?.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first?.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
-      back?.focus()
-    }
-  }, [onClose])
+  useModalPanel(panel, onClose)
 
   return (
     <div className="fixed inset-0 z-40">

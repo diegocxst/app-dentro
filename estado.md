@@ -29,8 +29,13 @@
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** Falta «Sí, publica».
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
+## M16-A · App en la pantalla de inicio — EN CURSO (rama `feature/m16-a-instalar`, sin integrar)
+- Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
+- **Falta:** pruebas guiadas de Diego; luego «Sí, integra y sube» y «Sí, publica». **En un celular real solo se puede probar ya publicada** (pide HTTPS).
+- **Al publicar** hay que subir también `manifest.webmanifest`, los 4 PNG de `brand/` y el `.htaccess` nuevo (`docs/despliegue.md`).
+
 ## Lo próximo, en orden
-1. **M16 · App en el celular** (decisiones del 2026-12-17): **M16-A** instalarla y **M16-B** notificaciones con el celular bloqueado.
+1. Cerrar **M16-A** (arriba) y seguir con **M16-B · Notificaciones** con el celular bloqueado.
 2. Publicar **M14-B2** (con «Sí, publica») y el **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

@@ -5,6 +5,7 @@ import { canSeeConfig, type ConfigArea } from '@/lib/access'
 import { isManager } from '@/lib/roles'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '@/pages/PageHeader'
+import { InstallSetting } from './InstallSetting'
 import { ThemeSetting } from './ThemeSetting'
 
 const LINKS: { area: ConfigArea; to: string; title: string; text: string; icon: IconName }[] = [
@@ -43,7 +44,10 @@ export function ConfigurationPage() {
             </li>
           ))}
         </ul>
-        <ThemeSetting />
+        <div className="flex flex-col gap-3">
+          <InstallSetting />
+          <ThemeSetting />
+        </div>
         {manager && <p className="m-0 text-caption text-ink-muted">Integraciones (Meta) y tu perfil público llegan muy pronto.</p>}
       </div>
     </>

@@ -108,6 +108,7 @@ Después de cada «Sí, integra y sube» **no** se publica solo. Con «Sí, publ
 1. Paso 1 (build desde `main` al día) y Paso 2 (subir), guardando el zip anterior.
 2. Si el incremento trae migración, ya se aplicó antes en el proyecto (ciclo de E3); si trae cambios en funciones, redesplegarlas.
 3. Comprobar con el Paso 2 y anotar en «Publicación».
+- **Con la app instalable (M16-A):** además de `assets` e `index.html`, subir `manifest.webmanifest`, los 4 PNG de `brand/` y el `.htaccess` nuevo (antes que `index.html`). Comprobar que `/manifest.webmanifest` responde como `application/manifest+json` y que `/brand/app-192.png` es una imagen.
 
 ## Página de inicio en `dentro.mx` (M14-B1)
 Va aparte de la app: se compila de `site/` y se sube a `public_html` (la app está en `public_html/app`). También espera el «Sí, publica» de Diego.

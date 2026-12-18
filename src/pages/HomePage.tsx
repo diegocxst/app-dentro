@@ -4,6 +4,7 @@ import { newTicketHref } from '@/lib/support'
 import { Icon } from '@/components/ui/Icon'
 import { HELP_PATH } from '@/lib/help'
 import { useAuth } from '@/auth/auth-context'
+import { InstallBanner } from '@/components/install/InstallBanner'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
 import { markTourSeen } from '@/data/onboarding'
@@ -27,12 +28,18 @@ export function HomePage() {
   const [tourOpen, setTourOpen] = useState(!tourSeen)
 
   const done = active ? guideDone(active.tenant.onboarding_state).size : GUIDE_TOTAL
+  const between = (
+    <>
+      <InstallBanner />
+      <HomeAnnouncements />
+    </>
+  )
   // Los doctores no arman la clínica: ven su día y su resumen (Ajustes-D).
   if (isTreating(active?.role)) {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay between={<HomeAnnouncements />} />
+          <MyDay between={between} />
           <HomeNotices />
           <DoctorSummary />
         </div>
@@ -44,7 +51,7 @@ export function HomePage() {
     return (
       <>
         <div className="flex flex-col gap-8">
-          <MyDay between={<HomeAnnouncements />} />
+          <MyDay between={between} />
           <HomeNotices />
           <OwnerDashboard />
         </div>
@@ -70,7 +77,7 @@ export function HomePage() {
           greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`}
           between={
             <>
-              <HomeAnnouncements />
+              {between}
               <GuideCard />
             </>
           }

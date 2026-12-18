@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deviceOf, INSTALLED_KEY, isInAppBrowser, watchInstall } from '@/lib/install'
+import { renderApp } from '@/test/renderApp'
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1'
+const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15'
+
+const setDevice = (ua: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+/** Lo que manda Chrome cuando la app se puede instalar. */
+function offerInstall(outcome: 'accepted' | 'dismissed' = 'accepted') {
+  const prompt = vi.fn(async () => undefined)
+  act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt, userChoice: Promise.resolve({ outcome }) })))
+  return prompt
+}
+const banner = () => screen.queryByRole('region', { name: 'Instala dentro en tu celular' })
+
+let stop = () => {}
+beforeEach(() => {
+  stop = watchInstall()
+})
+afterEach(() => {
+  stop()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'standalone')
+})
+
+describe('M16-A · reglas', () => {
+  it('reconoce el dispositivo y los navegadores dentro de otras apps', () => {
+    expect([deviceOf(IPHONE), deviceOf(ANDROID), deviceOf(MAC), deviceOf(MAC, 5)]).toEqual(['ios', 'android', 'desktop', 'ios'])
+    expect(isInAppBrowser(`${IPHONE} Instagram 300.0`)).toBe(true)
+    expect(isInAppBrowser(IPHONE)).toBe(false)
+  })
+
+  it('la ficha de la app apunta a iconos que existen, con su medida', () => {
+    const root = resolve(process.cwd(), 'public')
+    const manifest = JSON.parse(readFileSync(`${root}/manifest.webmanifest`, 'utf8')) as { display: string; start_url: string; icons: { src: string; sizes: string; purpose: string }[] }
+    expect(manifest).toMatchObject({ display: 'standalone', start_url: '/' })
+    expect(manifest.icons.map((i) => i.purpose)).toContain('maskable')
+    const size = (file: string) => {
+      const png = readFileSync(root + file)
+      return `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`
+    }
+    for (const i of manifest.icons) expect(size(i.src)).toBe(i.sizes)
+    expect(size('/brand/apple-touch-icon.png')).toBe('180x180')
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+    expect(html).toContain('<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />')
+  })
+})
+
+describe('M16-A · instalar en el celular', () => {
+  it('Android: el botón abre la confirmación del navegador y el aviso se va al instalar', async () => {
+    const user = userEvent.setup()
+    setDevice(ANDROID)
+    await renderApp('/', { role: 'doctor' })
+    const prompt = offerInstall()
+    await user.click(within(banner()!).getByRole('button', { name: 'Instalar' }))
+    expect(prompt).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog', { name: 'Instala dentro en tu celular' })).not.toBeInTheDocument()
+    act(() => void window.dispatchEvent(new Event('appinstalled')))
+    expect(banner()).toBeNull()
+    expect(localStorage.getItem(INSTALLED_KEY)).toBe('browser')
+    // Si la quitó, el navegador la vuelve a ofrecer y el aviso regresa.
+    offerInstall()
+    expect(banner()).not.toBeNull()
+  })
+
+  it('iPhone: muestra los pasos y «Ya la instalé» quita el aviso', async () => {
+    const user = userEvent.setup()
+    setDevice(IPHONE)
+    await renderApp('/', { role: 'reception' })
+    const button = within(banner()!).getByRole('button', { name: 'Instalar' })
+    await user.click(button)
+    const dialog = screen.getByRole('dialog', { name: 'Instala dentro en tu celular' })
+    expect(within(dialog).getByText(/Toca Compartir/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/«Agregar a inicio»/)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(dialog).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: 'Ya la instalé' }))
+    expect(banner()).toBeNull()
+  })
+
+  it('«Ahora no» lo quita de Inicio y queda en Configuración para cualquier rol', async () => {
+    const user = userEvent.setup()
+    setDevice(IPHONE)
+    const { router } = await renderApp('/', { role: 'doctor' })
+    await user.click(within(banner()!).getByRole('button', { name: 'Ahora no' }))
+    expect(banner()).toBeNull()
+    await act(() => router.navigate('/configuracion'))
+    const setting = await screen.findByRole('region', { name: 'App en tu celular' })
+    expect(within(setting).getByRole('button', { name: 'Instalar' })).toBeInTheDocument()
+  })
+
+  it('en la computadora no hay aviso, pero la guía trae el paso sin mover el avance', async () => {
+    const user = userEvent.setup()
+    setDevice(MAC)
+    await renderApp('/guia')
+    const guide = await screen.findByRole('region', { name: 'Guía de inicio' })
+    const progress = within(guide).getByRole('progressbar').getAttribute('aria-valuenow')
+    await user.click(within(guide).getByRole('button', { name: 'Instalar' }))
+    expect(screen.getByText(/En tu celular, abre app\.dentro\.mx/)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await user.click(within(guide).getByRole('button', { name: 'Marcar como listo: Instala dentro en tu celular' }))
+    expect(within(guide).getByRole('button', { name: 'Marcar como pendiente: Instala dentro en tu celular' })).toBeInTheDocument()
+    expect(within(guide).getByRole('progressbar')).toHaveAttribute('aria-valuenow', progress)
+  })
+
+  it('abierta como app ya no la ofrece', async () => {
+    setDevice(IPHONE)
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    const { router } = await renderApp('/')
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Guía de inicio' })).toBeInTheDocument())
+    expect(banner()).toBeNull()
+    await act(() => router.navigate('/configuracion'))
+    const setting = await screen.findByRole('region', { name: 'App en tu celular' })
+    expect(setting).toHaveTextContent('Ya la estás usando como app.')
+    expect(within(setting).queryByRole('button')).not.toBeInTheDocument()
+  })
+})

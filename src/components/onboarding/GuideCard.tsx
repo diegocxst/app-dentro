@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { InstallGuideItem } from '@/components/install/InstallGuideItem'
 import { Alert } from '@/components/ui/Alert'
 import { buttonClasses } from '@/components/ui/button-styles'
 import { Icon } from '@/components/ui/Icon'
@@ -89,6 +90,7 @@ export function GuideCard() {
             </li>
           )
         })}
+        <InstallGuideItem />
       </ol>
     </section>
   )

@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "dentro",
+  "short_name": "dentro",
+  "description": "La app de tu clínica dental.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1E1240",
+  "theme_color": "#1E1240",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/brand/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
