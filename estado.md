@@ -33,7 +33,7 @@
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
 - **Aviso «Descarga dentro como app» (publicado 2026-12-18, `23cd5a4`):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
-- **Barra superior y menú (2026-12-18, rama `feature/barra-superior-logo`, sin integrar ni publicar):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
+- **Barra superior y menú (integrado 2026-12-18):** logotipo de dentro en la barra, buscador antes de las sucursales, barra lila en celular con selector de sucursales, y menú con la clínica y la ayuda fijas y brillos lilas en el fondo. 731 pruebas ×3, base TODO OK. Sin migraciones.
 - **Falta:** que Diego confirme en su iPhone la corrección del zoom y el aviso.
 
 ## Lo próximo, en orden
@@ -75,6 +75,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-18: **Barra superior y menú** (logotipo de dentro, buscador a la derecha, barra lila en celular, menú con partes fijas y brillos; sin migraciones) integrado en `main` y subido. 731 pruebas, base TODO OK.
 - 2026-12-18: **Aviso «Descarga dentro como app»** (arriba de Inicio, con los pasos de iPhone; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.
 - 2026-12-18: **Zoom en el celular** (campos a 16 px en pantallas táctiles y sin zoom en la app instalada; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.
 - 2026-12-17: M16-A · **App en la pantalla de inicio** (ficha de la app, iconos y botón «Instalar» en la guía, Inicio y Configuración; sin migraciones) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 727 pruebas, base TODO OK.
