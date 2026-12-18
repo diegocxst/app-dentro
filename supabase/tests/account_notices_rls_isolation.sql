@@ -79,7 +79,7 @@ end $$;
 -- ---------------------------------------------------------------- entorno ----
 select pg_temp.assert_true(
   (select bool_and(not has_function_privilege('anon', f, 'EXECUTE') and has_function_privilege('authenticated', f, 'EXECUTE'))
-   from unnest(array['public.list_platform_notifications(text,integer,integer)', 'public.open_platform_notifications(uuid)']) f),
+   from unnest(array['public.list_platform_notifications(text,integer,integer,boolean)', 'public.open_platform_notifications(uuid)']) f),
   'las funciones nuevas son solo para authenticated');
 select pg_temp.assert_true(
   not has_function_privilege('authenticated', 'private.ensure_platform_notifications()', 'EXECUTE')
