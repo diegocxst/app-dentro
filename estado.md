@@ -32,8 +32,8 @@
 ## M16-A · App en la pantalla de inicio — integrada y publicada (2026-12-17, `a26c802`); falta la prueba de Diego en su celular
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
-- **Aviso «Descarga dentro como app» (2026-12-18, rama `feature/m16-a2-aviso-descarga`, sin integrar ni publicar):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
-- **Falta:** que Diego confirme en su iPhone la corrección del zoom, y «Sí, integra y publica» del aviso.
+- **Aviso «Descarga dentro como app» (integrado 2026-12-18):** arriba de la cabecera de Inicio, con los pasos del video de Diego; desaparece al abrir dentro como app. Sin migraciones.
+- **Falta:** que Diego confirme en su iPhone la corrección del zoom y el aviso.
 
 ## Lo próximo, en orden
 1. Cerrar **M16-A** (arriba) y seguir con **M16-B · Notificaciones** con el celular bloqueado.
@@ -73,6 +73,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-18: **Aviso «Descarga dentro como app»** (arriba de Inicio, con los pasos de iPhone; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.
 - 2026-12-18: **Zoom en el celular** (campos a 16 px en pantallas táctiles y sin zoom en la app instalada; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.
 - 2026-12-17: M16-A · **App en la pantalla de inicio** (ficha de la app, iconos y botón «Instalar» en la guía, Inicio y Configuración; sin migraciones) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 727 pruebas, base TODO OK.
 - 2026-12-17: M14-B2 · **Chat para visitantes** (0057 `visitor_chat`, Edge Function `visitor-chat`, «Escríbenos» en `dentro.mx` y «Mensajes de visitantes» en dentro - Admin) integrada en `main` y subida. 720 pruebas, base TODO OK. Sin publicar.
