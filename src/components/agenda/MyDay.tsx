@@ -25,7 +25,7 @@ const GRID = 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(160px,1fr))]
  * (anuncios y, en el primer uso, la guía) y en columnas: citas sin marcar llegada, las
  * siguientes y «Tareas de hoy» (maqueta Movil-MiDia, E4-B2, M8-A). `greeting` va bajo la fecha.
  */
-export function MyDay({ greeting, between }: { greeting?: string; between?: ReactNode }) {
+export function MyDay({ greeting, between }: { greeting?: ReactNode; between?: ReactNode }) {
   const { branches, activeBranchId, active } = useWorkspace()
   const tenantId = active?.tenant_id
   const role = active?.role

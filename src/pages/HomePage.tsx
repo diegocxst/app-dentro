@@ -8,7 +8,7 @@ import { InstallBanner } from '@/components/install/InstallBanner'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
 import { markTourSeen } from '@/data/onboarding'
-import { guideDone, GUIDE_TOTAL } from '@/lib/onboarding'
+import { guideDone, guidedPath, GUIDE_TASKS, GUIDE_TOTAL } from '@/lib/onboarding'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { MyDay } from '@/components/agenda/MyDay'
 import { HomeNotices } from '@/components/notifications/HomeNotices'
@@ -58,6 +58,10 @@ export function HomePage() {
   const fullName = state.status === 'ready' ? (state.profile?.full_name ?? '') : ''
   const firstName = fullName.trim().split(/\s+/)[0] ?? ''
 
+  // El saludo lleva directo a lo que sigue en la guía (Diego, 2026-12-18); es la misma tarea del botón principal.
+  const doneTasks = guideDone(active?.tenant.onboarding_state)
+  const next = GUIDE_TASKS.find((t) => !doneTasks.has(t.id))
+
   const closeTour = () => {
     setTourOpen(false)
     if (!tourSeen) void markTourSeen().catch(() => undefined)
@@ -71,7 +75,20 @@ export function HomePage() {
       <div className="flex flex-col gap-8">
         <InstallBanner />
         <MyDay
-          greeting={`${firstName ? `Hola, ${firstName}. ` : ''}Terminemos de armar tu clínica.`}
+          greeting={
+            <>
+              {firstName && `Hola, ${firstName}. `}
+              {next && (
+                <Link
+                  to={guidedPath(next.path)}
+                  aria-label={`Terminemos de armar tu clínica. Sigue: ${next.title}`}
+                  className="-my-2 inline-block rounded-sm py-2 text-on-violet underline decoration-on-violet/60 underline-offset-4 hover:decoration-on-violet"
+                >
+                  Terminemos de armar tu clínica.
+                </Link>
+              )}
+            </>
+          }
           between={
             <>
               <HomeAnnouncements />

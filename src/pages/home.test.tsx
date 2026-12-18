@@ -32,6 +32,16 @@ describe('Inicio de primer uso (E2-A)', () => {
     expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()
   })
 
+  it('«Terminemos de armar tu clínica» lleva al siguiente paso pendiente y avanza con la guía', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/', { tenant: fakeTenant({ onboarding_state: { tasks: { identity: true, branches: true } } }), userMeta: { tour_seen_at: '2026-12-01T00:00:00Z' } })
+    expect(await screen.findByRole('link', { name: 'Terminemos de armar tu clínica. Sigue: Invita a tu equipo' })).toHaveAttribute('href', '/bienvenida/equipo?guia=1')
+    await user.click(screen.getByRole('button', { name: 'Marcar como listo: Invita a tu equipo' }))
+    const link = await screen.findByRole('link', { name: 'Terminemos de armar tu clínica. Sigue: Tratamientos y precios' })
+    await user.click(link)
+    expect(router.state.location.pathname + router.state.location.search).toBe('/bienvenida/tratamientos?guia=1')
+  })
+
   it('marca una tarea, guarda por RPC y actualiza el contador del menú', async () => {
     const user = userEvent.setup()
     await renderApp('/')
