@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Navigate, useNavigate } from 'react-router'
+import { useAuth } from '@/auth/auth-context'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -15,6 +16,7 @@ import { cn } from '@/lib/cn'
 import { ensureBrandContrast, isHexColor } from '@/lib/color'
 import { clinicErrorMessage } from '@/lib/errors'
 import { normalizePhone } from '@/lib/phone'
+import { planFromMeta } from '@/lib/plans'
 import { clinicSchema, OWNER_TITLES, type ClinicValues } from '@/lib/schemas'
 import { slugify } from '@/lib/slug'
 import { useWorkspace } from '@/workspace/workspace-context'
@@ -30,6 +32,7 @@ const KINDS = [
 
 /** P04 · Paso 1: identidad de la clínica (mockup Onboarding-Identidad). Crea la clínica. */
 export function CreateClinicPage() {
+  const { user } = useAuth()
   const { state, refresh, setActiveTenant } = useWorkspace()
   const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
@@ -49,7 +52,7 @@ export function CreateClinicPage() {
     formState: { errors, isSubmitting },
   } = useForm<ClinicValues>({
     resolver: zodResolver(clinicSchema),
-    defaultValues: { kind: 'clinic', displayName: '', ownerDisplayName: '', ownerTitle: 'Propietaria', brandColor: BRAND_SWATCHES[0].hex, whatsapp: '', city: '', slug: '' },
+    defaultValues: { kind: planFromMeta(user?.user_metadata.signup_plan) ?? 'clinic', displayName: '', ownerDisplayName: '', ownerTitle: 'Propietaria', brandColor: BRAND_SWATCHES[0].hex, whatsapp: '', city: '', referredBy: '', slug: '' },
   })
   const [displayName, ownerName, ownerTitle, color, kind, slug] = useWatch({
     control,
@@ -169,6 +172,14 @@ export function CreateClinicPage() {
                 spellCheck={false}
                 error={errors.slug?.message}
                 {...slugField}
+              />
+
+              <Input
+                label="¿Quién te recomendó? (opcional)"
+                hint="El nombre de la persona o clínica que te habló de dentro."
+                autoComplete="off"
+                error={errors.referredBy?.message}
+                {...register('referredBy')}
               />
             </div>
 

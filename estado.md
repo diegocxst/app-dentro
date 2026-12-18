@@ -14,8 +14,14 @@
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
 
+## M14-A · Registro con plan y referido — EN CURSO (rama `feature/e3-m14a-registro`)
+- `/registro?plan=clinica|consultorio` muestra el plan y lo deja preseleccionado al crear la clínica; «¿Quién te recomendó?» opcional, visible solo en dentro - Admin. Migración **0056 `tenant_referrals`, SIN aplicar** (tipos provisionales). Compatible con la versión publicada.
+- Verificado en local: 679 pruebas (3 corridas), base TODO OK, 3 mutaciones detectadas, build OK.
+- **Hasta aplicar 0056, crear una clínica desde `localhost` falla** (la app ya manda el dato nuevo). `app.dentro.mx` no cambia.
+- **Sigue:** «Sí, apruébalo y aplica» → pruebas guiadas de Diego → integrar.
+
 ## Lo próximo, en orden
-1. **M14** página de inicio en `dentro.mx` con precios (`docs/planes.md`), 30 días de prueba y referido; **ajuste del logo**.
+1. **M14-B** página de inicio en `dentro.mx` (precios con el anual de lanzamiento, `noindex`) y **chat para visitantes** que llega al superadmin (falta definir detalles); **ajuste del logo**.
 2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 

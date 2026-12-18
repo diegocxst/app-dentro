@@ -123,6 +123,26 @@ describe('P02 · registro', () => {
     expect(arg.options.data).toMatchObject({ full_name: 'Ana Prueba', privacy_notice_version: PRIVACY_NOTICE_VERSION })
     expect(arg.options.emailRedirectTo).toMatch(/\/auth\/callback$/)
     expect(window.localStorage.getItem('dentro.pendingSignup')).toContain('ana@example.test')
+    expect(arg.options.data).not.toHaveProperty('signup_plan')
+  })
+
+  it('recibe el plan elegido en la página de inicio', async () => {
+    const user = userEvent.setup()
+    fakeSupabase.auth.signUp.mockResolvedValue({ data: { user: null, session: null }, error: null })
+    await renderApp('/registro?plan=consultorio', { signedIn: false })
+    expect(screen.getByText('Plan Consultorio.')).toBeInTheDocument()
+    await fill(user)
+    await user.click(screen.getByRole('checkbox', { name: /aviso de privacidad/ }))
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+    await screen.findByRole('heading', { level: 1, name: 'Revisa tu correo' })
+    const arg = fakeSupabase.auth.signUp.mock.calls[0]![0] as { options: { data: Record<string, string> } }
+    expect(arg.options.data.signup_plan).toBe('independent')
+  })
+
+  it('con un plan desconocido en el enlace, el registro sigue sin plan', async () => {
+    await renderApp('/registro?plan=toString', { signedIn: false })
+    expect(screen.getByText('30 días gratis, sin tarjeta.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Plan /)).not.toBeInTheDocument()
   })
 })
 

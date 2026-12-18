@@ -59,6 +59,8 @@ export type PlatformTenant = {
   extra_branches: number
   owner_name: string
   owner_email: string | null
+  /** «¿Quién te recomendó?» al registrarse (M14-A). */
+  referred_by: string | null
   doctors: Usage
   staff: Usage
   interns: Usage

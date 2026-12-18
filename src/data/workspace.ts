@@ -55,6 +55,8 @@ export type CreateClinicInput = {
   /** E.164 o null. */
   whatsappE164: string | null
   city: string
+  /** «¿Quién te recomendó?» (opcional). Solo lo ve la plataforma. */
+  referredBy: string
 }
 
 /** Alta de la clínica (P04 paso 1): crea la clínica, la membresía de dueño y la «Sucursal principal». */
@@ -69,6 +71,7 @@ export async function createClinic(input: CreateClinicInput): Promise<Tenant> {
     // La base convierte '' en NULL (sin WhatsApp).
     p_whatsapp_e164: input.whatsappE164 ?? '',
     p_city: input.city,
+    p_referred_by: input.referredBy,
   })
   if (error) throw error
   return data as Tenant

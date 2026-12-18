@@ -34,7 +34,7 @@ select pg_temp.assert_true(
        where n.nspname = 'public' and p.proname = 'update_tenant_identity'),
   'create_tenant y update_tenant_identity tienen una sola firma');
 select pg_temp.assert_true(
-  not has_function_privilege('anon', 'public.create_tenant(text,public.tenant_kind,text,text,text,text,text,text)', 'EXECUTE')
+  not has_function_privilege('anon', 'public.create_tenant(text,public.tenant_kind,text,text,text,text,text,text,text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.update_tenant_identity(uuid,text,text,text,text,text,text,text)', 'EXECUTE'),
   'anon no ejecuta las RPC nuevas');
 

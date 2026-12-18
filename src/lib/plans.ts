@@ -5,6 +5,21 @@ import type { TenantKind } from './db'
 
 export const PLAN_LABEL: Record<TenantKind, string> = { independent: 'Consultorio', clinic: 'Clínica' }
 
+/** Nombre del plan en los enlaces de la página de inicio: `/registro?plan=clinica`. */
+const PLAN_PARAM: Record<string, TenantKind> = { consultorio: 'independent', clinica: 'clinic' }
+
+/** Plan elegido en `dentro.mx`; null si el enlace no trae uno válido. */
+export function planFromParam(value: string | null): TenantKind | null {
+  return value !== null && Object.hasOwn(PLAN_PARAM, value) ? PLAN_PARAM[value]! : null
+}
+
+/** Plan guardado en los metadatos de Auth al registrarse (los puede editar la persona). */
+export function planFromMeta(value: unknown): TenantKind | null {
+  return value === 'independent' || value === 'clinic' ? value : null
+}
+
+export const TRIAL_DAYS = 30
+
 /** Precio mensual con IVA (docs/planes.md §1-2). */
 export const PLAN_PRICE: Record<TenantKind, number> = { independent: 399, clinic: 699 }
 export const EXTRA_DOCTOR_PRICE = 99

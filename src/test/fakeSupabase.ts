@@ -260,7 +260,7 @@ const err = (code: string, message: string = code) => Promise.resolve({ data: nu
 // ------------------------------------------------------------ planes (0051) --
 /** Superadmin de plataforma en las pruebas (como `private.platform_admins`). */
 /** `adminIds`: superadmins que reciben los avisos de tickets (como `private.platform_admins`). */
-export const fakePlatform = { admin: false, spaceOver: false, spaceCheckedOn: '', adminIds: [] as string[] }
+export const fakePlatform = { admin: false, spaceOver: false, spaceCheckedOn: '', adminIds: [] as string[], referrals: {} as Record<string, string> }
 type PlanCat = 'doctors' | 'staff' | 'interns' | 'branches'
 const memberCats = (role: unknown, attends: unknown): PlanCat[] => {
   const out: PlanCat[] = []
@@ -368,7 +368,7 @@ function planRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     const offset = Math.max(Number(args.p_offset ?? 0), 0)
     const page = rows.slice(offset, offset + limit).map((t) => ({
       id: t.id, display_name: t.display_name, slug: t.slug, kind: t.kind, status: t.status, trial_ends_at: t.trial_ends_at ?? null, created_at: t.created_at,
-      extra_doctors: t.extra_doctors ?? 0, extra_branches: t.extra_branches ?? 0, owner_name: t.owner_display_name, owner_email: 'duena@example.test',
+      extra_doctors: t.extra_doctors ?? 0, extra_branches: t.extra_branches ?? 0, owner_name: t.owner_display_name, owner_email: 'duena@example.test', referred_by: fakePlatform.referrals[String(t.id)] ?? null,
       doctors: usageOf(t, 'doctors'), staff: usageOf(t, 'staff'), interns: usageOf(t, 'interns'), branches: usageOf(t, 'branches'),
       users: fakeDb.memberships.filter((m) => m.tenant_id === t.id && m.status === 'active' && m.user_id != null).length,
       patients: fakeDb.patients.filter((p) => p.tenant_id === t.id).length, appointments_30d: 0, storage_bytes: 0, last_activity: null,
@@ -2784,6 +2784,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     return Promise.resolve({ data: t ?? null, error: null })
   }
   if (fn === 'create_tenant') {
+    const referred = String(args.p_referred_by ?? '').trim()
+    if (referred.length > 120) return Promise.resolve({ data: null, error: { code: '22023', message: 'Dato inválido' } })
     const tenant = fakeTenant({
       id: '10000000-0000-4000-8000-0000000000ff',
       display_name: args.p_display_name,
@@ -2796,6 +2798,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       city: args.p_city,
     })
     seedClinic(tenant)
+    if (referred) fakePlatform.referrals[String(tenant.id)] = referred
     return Promise.resolve({ data: tenant, error: null })
   }
   return Promise.resolve({ data: null, error: null })
@@ -2830,6 +2833,7 @@ export function resetFakeSupabase() {
   fakePlatform.spaceOver = false
   fakePlatform.spaceCheckedOn = ''
   fakePlatform.adminIds = []
+  fakePlatform.referrals = {}
   for (const k of Object.keys(rpcOverrides)) delete rpcOverrides[k]
   for (const k of Object.keys(functionOverrides)) delete functionOverrides[k]
 }

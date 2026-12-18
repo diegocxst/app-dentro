@@ -68,6 +68,7 @@ export const clinicSchema = z.object({
     .trim()
     .refine((v) => v === '' || normalizePhone(v) !== null, 'Escribe 10 dígitos (México) o el número con +lada internacional.'),
   city: z.string().trim().max(80, 'Máximo 80 caracteres.'),
+  referredBy: z.string().trim().max(120, 'Máximo 120 caracteres.'),
   slug: z
     .string()
     .trim()

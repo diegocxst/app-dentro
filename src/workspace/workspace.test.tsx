@@ -55,6 +55,7 @@ describe('P04 paso 1 · alta de la clínica', () => {
       p_brand_color: '#B42A5B',
       p_whatsapp_e164: '+525512345678',
       p_city: 'Ciudad de México',
+      p_referred_by: '',
     })
     // Sigue al paso 2 del onboarding…
     expect(await screen.findByRole('heading', { level: 2, name: '¿Dónde atiendes?' })).toBeInTheDocument()
@@ -64,6 +65,24 @@ describe('P04 paso 1 · alta de la clínica', () => {
     const nav = await screen.findByRole('navigation', { name: 'Menú principal' })
     expect(await within(nav).findByText('Clínica Dental Sonríe')).toBeInTheDocument()
     expect(within(nav).getByText(/· Directora médica$/)).toBeInTheDocument()
+  })
+
+  it('preselecciona el plan elegido al registrarse y guarda quién recomendó', async () => {
+    const user = userEvent.setup()
+    await renderApp('/bienvenida', { tenant: null, userMeta: { signup_plan: 'independent' } })
+    expect(await screen.findByRole('radio', { name: /Consultorio/ })).toBeChecked()
+    await user.type(screen.getByLabelText('Nombre de la clínica o consultorio'), 'Consultorio Ficticio')
+    await user.type(screen.getByLabelText('Doctora o doctor responsable'), 'Dra. Ana Ruiz')
+    await user.type(screen.getByLabelText('¿Quién te recomendó? (opcional)'), '  Dra. Ficticia  ')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() =>
+      expect(fakeSupabase.rpc).toHaveBeenCalledWith('create_tenant', expect.objectContaining({ p_kind: 'independent', p_referred_by: 'Dra. Ficticia' })),
+    )
+  })
+
+  it('ignora un plan desconocido en los metadatos', async () => {
+    await renderApp('/bienvenida', { tenant: null, userMeta: { signup_plan: 'gratis' } })
+    expect(await screen.findByRole('radio', { name: /^Clínica/ })).toBeChecked()
   })
 
   it('rechaza un WhatsApp que no se puede interpretar', async () => {

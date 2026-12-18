@@ -41,6 +41,15 @@ describe('M15-A · panel de la plataforma', () => {
     expect(within(mine).getByText('1 de 5')).toBeInTheDocument()
   })
 
+  it('muestra quién recomendó a la clínica, solo si lo escribió', async () => {
+    fakePlatform.admin = true
+    seedOtherClinic()
+    fakePlatform.referrals['tenant-otro'] = 'Dra. Ficticia'
+    await renderApp('/plataforma')
+    expect(within(await screen.findByRole('article', { name: 'Consultorio Ficticio Norte' })).getByText(/Recomendó: Dra\. Ficticia/)).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Clínica Prueba' })).queryByText(/Recomendó/)).not.toBeInTheDocument()
+  })
+
   it('busca y filtra en el servidor', async () => {
     fakePlatform.admin = true
     seedOtherClinic()

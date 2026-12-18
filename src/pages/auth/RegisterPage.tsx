@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ResendConfirmation } from '@/components/auth/ResendConfirmation'
 import { signupRedirectUrl } from '@/lib/authRedirects'
 import { Alert } from '@/components/ui/Alert'
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { authErrorMessage } from '@/lib/errors'
 import { savePendingSignup } from '@/lib/pendingSignup'
+import { PLAN_LABEL, planFromParam, TRIAL_DAYS } from '@/lib/plans'
 import { PRIVACY_NOTICE_VERSION } from '@/lib/privacy'
 import { registerSchema, type RegisterValues } from '@/lib/schemas'
 import { signupOpen } from '@/lib/signupAccess'
@@ -21,6 +22,8 @@ const PASSWORD_HINT = 'Mínimo 8 caracteres, con al menos una letra y un número
 
 /** P02 · Registro del dueño de la clínica (D4: doctores y recepción entran por invitación). */
 export function RegisterPage() {
+  const [params] = useSearchParams()
+  const plan = planFromParam(params.get('plan'))
   const [formError, setFormError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const {
@@ -54,6 +57,9 @@ export function RegisterPage() {
           privacy_notice_version: PRIVACY_NOTICE_VERSION,
           privacy_source: 'signup',
           privacy_accepted_at: new Date().toISOString(),
+          // Plan elegido en la página de inicio: se preselecciona al crear la clínica,
+          // aunque el correo se confirme después.
+          ...(plan && { signup_plan: plan }),
         },
         emailRedirectTo: signupRedirectUrl(),
       },
@@ -108,6 +114,15 @@ export function RegisterPage() {
     <AuthLayout title="Registra tu clínica" subtitle="Crea tu cuenta de dueña o dueño. A tu equipo lo invitas después." footer={toLogin}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         {formError && <Alert tone="error">{formError}</Alert>}
+        <p className="m-0 rounded-md bg-lavender p-3 text-ui">
+          {plan ? (
+            <>
+              <strong className="font-semibold">Plan {PLAN_LABEL[plan]}.</strong> {TRIAL_DAYS} días gratis, sin tarjeta. Lo puedes cambiar al crear tu clínica.
+            </>
+          ) : (
+            <>{TRIAL_DAYS} días gratis, sin tarjeta.</>
+          )}
+        </p>
         <Input label="Nombre completo" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
         <Input label="Correo electrónico" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" error={errors.email?.message} {...register('email')} />
         <Input label="Contraseña" type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={errors.password?.message} {...register('password')} />

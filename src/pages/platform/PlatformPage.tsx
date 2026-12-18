@@ -329,8 +329,9 @@ function TenantCard({ tenant: t, now, open, onToggle, onChanged }: { tenant: Pla
         <Stat label="Documentos" value={formatBytes(t.storage_bytes)} />
       </dl>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grow text-caption text-ink-muted">
+        <span className="min-w-0 grow basis-60 text-caption break-words text-ink-muted">
           Alta {shortDate(t.created_at)}
+          {t.referred_by ? ` · Recomendó: ${t.referred_by}` : ''}
           {t.last_activity ? ` · Último movimiento ${shortDate(t.last_activity)}` : ''}
         </span>
         <Button variant="secondary" size="sm" aria-expanded={open} onClick={onToggle}>

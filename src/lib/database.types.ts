@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0055 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: create_tenant.p_referred_by (0056) agregado a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -3693,6 +3694,7 @@ export type Database = {
           p_kind: Database["public"]["Enums"]["tenant_kind"]
           p_owner_display_name?: string
           p_owner_title?: string
+          p_referred_by?: string
           p_slug: string
           p_whatsapp_e164?: string
         }

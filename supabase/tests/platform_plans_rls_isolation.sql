@@ -225,7 +225,7 @@ select pg_temp.assert_true(
           and (select r -> 'staff' = '{"used": 1, "limit": 1}'::jsonb
                from jsonb_array_elements(j -> 'rows') r where r ->> 'slug' = 'm15-test-b')
           and (select bool_and(k in ('id', 'display_name', 'slug', 'kind', 'status', 'trial_ends_at', 'created_at',
-                 'extra_doctors', 'extra_branches', 'owner_name', 'owner_email', 'doctors', 'staff', 'interns', 'branches',
+                 'extra_doctors', 'extra_branches', 'owner_name', 'owner_email', 'referred_by', 'doctors', 'staff', 'interns', 'branches',
                  'users', 'patients', 'appointments_30d', 'storage_bytes', 'last_activity'))
                from jsonb_object_keys(j -> 'rows' -> 0) k)
    from public.platform_tenants('m15-test') j),
