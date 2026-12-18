@@ -31,6 +31,7 @@
   --info-soft: #E6EFFC;
   /* Derivados (no están en tokens.json; proponer al sistema de diseño) */
   --on-violet: #FFFFFF;
+  --on-violet-accent: #CDBDFF; /* «tro» sobre la cabecera de Inicio */
   --border-strong: #D6D0E0;
   --night-raised: #2B1B60;
   --night-active: #33295A;
@@ -69,6 +70,7 @@
   --info: #7AA7F0;
   --info-soft: #142540;
   --on-violet: #1E1240;
+  --on-violet-accent: #1E1240;
   --border-strong: #4A3F75;
   --night-raised: #3A2878;
   --night-active: #44348A;
@@ -108,6 +110,7 @@
     --info: #7AA7F0;
     --info-soft: #142540;
     --on-violet: #1E1240;
+    --on-violet-accent: #1E1240;
     --border-strong: #4A3F75;
     --night-raised: #3A2878;
     --night-active: #44348A;
