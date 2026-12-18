@@ -7,7 +7,7 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
-- **En línea** (`app.dentro.mx`): publicado **`a26c802`** (M16-A instalar en el celular y «Mensajes de visitantes» de M14-B2, 2026-12-17).
+- **En línea** (`app.dentro.mx`): publicado **`902a8d4`** (corrección del zoom en el celular, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 57 migraciones aplicadas, 729 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
@@ -31,7 +31,7 @@
 
 ## M16-A · App en la pantalla de inicio — integrada y publicada (2026-12-17, `a26c802`); falta la prueba de Diego en su celular
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido e integrado (2026-12-18):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
+- **Prueba de Diego en iPhone (2026-12-17):** al tocar un campo la página se acercaba y quedaba moviéndose a los lados. **Corregido y publicado (2026-12-18, `902a8d4`):** campos a 16 px en pantallas táctiles y sin zoom con los dedos en la app instalada. 729 pruebas ×3, base TODO OK.
 - **Falta:** que Diego confirme la corrección en su iPhone.
 
 ## Lo próximo, en orden
@@ -58,6 +58,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-18: **publicado `902a8d4`** en `app.dentro.mx` (corrección del zoom en el celular; sin migraciones). Paquete `publicaciones/dentro-902a8d4.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403.
 - 2026-12-17: **publicado `a26c802`** en `app.dentro.mx` (M16-A: instalar en el celular; y «Mensajes de visitantes» de M14-B2; 0057 ya aplicada). Paquete `publicaciones/dentro-a26c802.zip`. Claude subió desde hPanel (cuenta de Diego) los 7 `assets`, los 4 PNG de `brand/`, `manifest.webmanifest`, `.htaccess` (reemplazo) y al final `index.html` (reemplazo). Comprobado: `assets`, ficha e `index.html` idénticos al build (SHA-256); los PNG los recomprime Hostinger (misma medida, se ven bien); ficha con `application/manifest+json`; `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola y `dentro.mx` 200. Para volver atrás: `.htaccess` e `index.html` de `dentro-b42b5cb.zip`.
 - 2026-12-17: **publicado `b42b5cb`** en `app.dentro.mx` (registro en modo día, «Mi resumen» corregido y con comisiones del mes; sin migraciones). Paquete `publicaciones/dentro-b42b5cb.zip`. Claude salió del acceso de administrador de Inver360 en hPanel (con permiso de Diego, sin cambiar nada ahí), subió los 7 `assets` nuevos y luego `index.html` (reemplazo). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-ClZnrOQr.js`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, el registro se ve claro con el sistema en modo nocturno y `dentro.mx` sin cambios. «Mi resumen» no se abrió en línea con una cuenta de doctor.
 - 2026-12-17: **publicado `5f4e0c1` en `dentro.mx`** (M14-B1: página de inicio; la app no cambió). Paquete `publicaciones/sitio-5f4e0c1.zip`. Claude subió `assets`, `brand`, `index.html` y `.htaccess` a `public_html` desde hPanel (cuenta de Diego); no se reemplazó nada y `default.php` de Hostinger sigue ahí sin usarse. Comprobado: 5 archivos idénticos al build (SHA-256) y `compartir.png` recomprimida por el servidor de Hostinger (misma medida, se ve bien); `X-Robots-Tag: noindex`, HTTP → HTTPS, `.htaccess` 403; `app.dentro.mx` sin cambios (`index.html` idéntico, `/pacientes` y `/registro?plan=…` 200). Para volver atrás: quitar `index.html` y `.htaccess` de `public_html`.
