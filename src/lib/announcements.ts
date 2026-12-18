@@ -96,8 +96,10 @@ export const IMAGE_BUCKET = 'announcement-images'
 /** Lo que se acepta al elegir: la app la reduce antes de subir. */
 export const IMAGE_INPUT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 export const IMAGE_INPUT_MAX = 5 * 1024 * 1024
-/** Lo que se sube: WebP de hasta 1600 px de ancho y 1 MB (límite del bucket). */
-export const IMAGE_MAX_WIDTH = 1600
+/** Medida estándar de la portada: horizontal 16:9. Es la recomendada y la máxima que se guarda. */
+export const IMAGE_WIDTH = 1600
+export const IMAGE_HEIGHT = 900
+/** Lo que se sube: WebP de hasta 1 MB (límite del bucket). */
 export const IMAGE_MAX_BYTES = 1024 * 1024
 export const IMAGE_ALT_MAX = 200
 export const IMAGE_URL_SECONDS = 3600
@@ -114,10 +116,23 @@ export function imagePath(a: { id: string; from_platform: boolean; tenant_id: st
   return `${a.from_platform ? 'plataforma' : a.tenant_id}/${a.id}/${id.toLowerCase()}.webp`
 }
 
-/** Ancho y alto para no pasar de `max` px de ancho (ni de alto, en imágenes verticales). */
-export function fitWithin(width: number, height: number, max: number = IMAGE_MAX_WIDTH): { width: number; height: number } {
-  const scale = Math.min(1, max / width, max / height)
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+/**
+ * Recorte centrado a 16:9 (lo mismo que muestra la vista previa) y tamaño final: 1600 × 900,
+ * o menos si la imagen es más chica (no se agranda, para que no se vea borrosa).
+ */
+export function coverCrop(width: number, height: number): { sx: number; sy: number; sw: number; sh: number; width: number; height: number } {
+  const ratio = IMAGE_WIDTH / IMAGE_HEIGHT
+  const sw = Math.min(width, height * ratio)
+  const sh = Math.min(height, width / ratio)
+  const scale = Math.min(1, IMAGE_WIDTH / sw)
+  return {
+    sx: (width - sw) / 2,
+    sy: (height - sh) / 2,
+    sw,
+    sh,
+    width: Math.max(1, Math.round(sw * scale)),
+    height: Math.max(1, Math.round(sh * scale)),
+  }
 }
 
 /** Errores del formulario (mismos límites que la base). `today` en YYYY-MM-DD. */

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { draftProblems, fitWithin, imagePath, imageProblem, isInternalLink, linkProblem } from '@/lib/announcements'
+import { coverCrop, draftProblems, imagePath, imageProblem, isInternalLink, linkProblem } from '@/lib/announcements'
 import { describe as describeNotice, type NotificationItem } from '@/lib/notifications'
 import { fakeDb, fakePlatform, fakeStorage, fakeSupabase, fakeTenant, fakeUser, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
@@ -42,13 +42,18 @@ describe('M15-B3 · reglas', () => {
     expect(isInternalLink('https://dentro.mx')).toBe(false)
   })
 
-  it('imagen: PNG, JPG o WebP de hasta 5 MB; se reduce a 1600 px y va en su ruta', () => {
+  it('imagen: PNG, JPG o WebP de hasta 5 MB; se recorta a 16:9, se reduce a 1600 × 900 y va en su ruta', () => {
     expect(imageProblem(jpg())).toBeNull()
     expect(imageProblem(jpg('a.gif', 10, 'image/gif'))).toMatch(/no es una imagen/)
     expect(imageProblem(jpg('grande.jpg', 5 * 1024 * 1024 + 1))).toMatch(/más de 5 MB/)
-    expect(fitWithin(4000, 3000)).toEqual({ width: 1600, height: 1200 })
-    expect(fitWithin(1000, 3000)).toEqual({ width: 533, height: 1600 })
-    expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 })
+    // Ya en la medida estándar: sin recorte.
+    expect(coverCrop(1600, 900)).toEqual({ sx: 0, sy: 0, sw: 1600, sh: 900, width: 1600, height: 900 })
+    // Cuadrada y vertical: se recorta arriba y abajo; panorámica: a los lados. Siempre centrado.
+    expect(coverCrop(3200, 3200)).toEqual({ sx: 0, sy: 700, sw: 3200, sh: 1800, width: 1600, height: 900 })
+    expect(coverCrop(1600, 3000)).toEqual({ sx: 0, sy: 1050, sw: 1600, sh: 900, width: 1600, height: 900 })
+    expect(coverCrop(4000, 900)).toEqual({ sx: 1200, sy: 0, sw: 1600, sh: 900, width: 1600, height: 900 })
+    // Chica: mismo formato, sin agrandarla.
+    expect(coverCrop(800, 600)).toEqual({ sx: 0, sy: 75, sw: 800, sh: 450, width: 800, height: 450 })
     expect(imagePath({ id: 'an', from_platform: false, tenant_id: 't1' }, 'ABC')).toBe('t1/an/abc.webp')
     expect(imagePath({ id: 'an', from_platform: true, tenant_id: null }, 'abc')).toBe('plataforma/an/abc.webp')
   })
@@ -206,6 +211,7 @@ describe('M15-B3 · Imagen de portada', () => {
     const user = userEvent.setup({ applyAccept: false })
     await renderApp('/anuncios/nuevo')
     const form = await screen.findByRole('form', { name: 'Anuncio' })
+    expect(within(form).getByText('Medida recomendada: 1600 × 900 px')).toBeInTheDocument()
     await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg('a.gif', 10, 'image/gif'))
     expect(within(form).getByRole('alert')).toHaveTextContent(/no es una imagen/)
     await user.upload(within(form).getByLabelText('Elegir imagen de portada'), jpg())

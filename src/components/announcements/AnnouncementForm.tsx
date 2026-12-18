@@ -6,7 +6,7 @@ import { useAnnouncementImages } from '@/hooks/useAnnouncementImages'
 import { useFilePreview } from '@/hooks/useFilePreview'
 import { Input } from '@/components/ui/Input'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
-import { BODY_MAX, draftProblems, emptyDraft, IMAGE_ALT_MAX, imageProblem, LINK_MAX, TITLE_MAX, type AnnouncementDraft } from '@/lib/announcements'
+import { BODY_MAX, draftProblems, emptyDraft, IMAGE_ALT_MAX, IMAGE_HEIGHT, IMAGE_WIDTH, imageProblem, LINK_MAX, TITLE_MAX, type AnnouncementDraft } from '@/lib/announcements'
 
 /**
  * Formulario de un anuncio (clínica y dentro - Admin, M15-B3): título, texto y, opcionales,
@@ -172,8 +172,13 @@ function CoverField({
             Quitar imagen
           </Button>
         )}
-        <span className="text-caption text-ink-muted">PNG, JPG o WebP, hasta 5 MB. La reducimos para que cargue rápido.</span>
       </div>
+      <p className="m-0 text-caption text-ink-muted">
+        <strong className="font-semibold text-ink">
+          Medida recomendada: {IMAGE_WIDTH} × {IMAGE_HEIGHT} px
+        </strong>{' '}
+        (horizontal, 16:9). PNG, JPG o WebP, hasta 5 MB. Si tiene otra proporción, recortamos las orillas y dejamos el centro.
+      </p>
       {error && (
         <p role="alert" className="m-0 text-caption text-error">
           {error}
