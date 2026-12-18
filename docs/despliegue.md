@@ -40,7 +40,7 @@ El desarrollo no se detiene por el despliegue: mientras Diego hace el Paso 0, se
 | Código | GitHub `diegocxst/app-dentro`, rama `main` | Al día |
 | Base de datos | Supabase `dentro-dentistas-app` | 33 migraciones aplicadas (0001–0033) |
 | Edge Functions | `invite-member`, `document-url` | Desplegadas; usan el secreto `SITE_URL` |
-| Edge Function del chat | `visitor-chat` (M14-B2) | **Pendiente de desplegar**; pública, sin secretos propios. Sus sitios permitidos están en `handler.ts` |
+| Edge Function del chat | `visitor-chat` (M14-B2) | Desplegada (2026-12-17); pública, sin secretos propios. Sus sitios permitidos están en `handler.ts` |
 | Storage | Bucket privado de documentos | URLs firmadas por `document-url` |
 | App web | `https://app.dentro.mx` (Hostinger) | Última publicación 2026-12-08 (`75c8910`, HC-B2a) |
 | Correo | Resend (SMTP) con `no-reply@dentro.mx` | Dominio verificado 2026-12-07 |

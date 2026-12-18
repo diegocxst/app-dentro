@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0056 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: lo de 0057 (chat para visitantes) está escrito a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0057 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -4070,6 +4069,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      platform_set_visitor_status: {
+        Args: { p_chat: string; p_status: string }
+        Returns: Json
+      }
       platform_tenants: {
         Args: {
           p_filter?: string
@@ -4080,20 +4083,6 @@ export type Database = {
         Returns: Json
       }
       platform_tickets: {
-        Args: {
-          p_limit?: number
-          p_offset?: number
-          p_search?: string
-          p_status?: string
-        }
-        Returns: Json
-      }
-      platform_set_visitor_status: {
-        Args: { p_chat: string; p_status: string }
-        Returns: Json
-      }
-      platform_visitor_chat: { Args: { p_chat: string }; Returns: Json }
-      platform_visitor_chats: {
         Args: {
           p_limit?: number
           p_offset?: number
@@ -4153,6 +4142,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      platform_visitor_chat: { Args: { p_chat: string }; Returns: Json }
+      platform_visitor_chats: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
       }
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
@@ -5240,6 +5239,23 @@ export type Database = {
         }
       }
       validate_clinical_history: { Args: { p_patient: string }; Returns: Json }
+      visitor_chat_read: { Args: { p_token_hash: string }; Returns: Json }
+      visitor_chat_send: {
+        Args: { p_body: string; p_token_hash: string }
+        Returns: Json
+      }
+      visitor_chat_start: {
+        Args: {
+          p_body: string
+          p_email: string
+          p_ip_hash?: string
+          p_name: string
+          p_phone: string
+          p_privacy_version: string
+          p_token_hash: string
+        }
+        Returns: Json
+      }
       void_odontogram_entry: {
         Args: { p_entry: string; p_reason: string }
         Returns: undefined

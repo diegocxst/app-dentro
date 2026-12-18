@@ -9,8 +9,8 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
 - **En línea** (`app.dentro.mx`): publicado **`b42b5cb`** (registro en modo día y «Mi resumen», 2026-12-17).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0056 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 56 migraciones aplicadas, 695 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 57 migraciones aplicadas, 720 pruebas de la app (en la rama de M14-B2), Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -25,8 +25,8 @@
 - `/registro` siempre en modo día; «Mi resumen» de los doctores vuelve a cargar y suma «Comisiones este mes». Sin migraciones. Detalle en `docs/historial.md`.
 
 ## M14-B2 · Chat para visitantes — EN CURSO (rama `feature/m14-b2-chat-visitantes`, sin integrar)
-- Construido y verificado en local: chat «Escríbenos» en `dentro.mx`, Edge Function `visitor-chat` y «Mensajes de visitantes» en dentro - Admin. 720 pruebas ×3, base TODO OK, los dos builds OK. El chat solo se ha visto con respuestas simuladas. Detalle en `docs/historial.md`.
-- **Falta:** «Sí, apruébalo y aplica» → aplicar **0057**, desplegar `visitor-chat`, regenerar tipos (hoy ⚠️ PROVISIONALES), revisión visual y pruebas guiadas de Diego.
+- Construido, verificado, con **0057 aplicada** y `visitor-chat` **desplegada** (2026-12-17): chat «Escríbenos» en `dentro.mx`, Edge Function `visitor-chat` y «Mensajes de visitantes» en dentro - Admin. 720 pruebas ×3, base TODO OK, los dos builds OK. Probado de punta a punta en `localhost` con Supabase real. Detalle en `docs/historial.md`.
+- **Falta:** pruebas guiadas de Diego; luego «Sí, integra y sube» y «Sí, publica».
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
 ## Lo próximo, en orden
@@ -48,6 +48,7 @@
 - Clínica de Diego «Dientitos». Sucursal principal, sillones No.1 y No.2, horario 09:00–20:00.
 - Pacientes ficticios: «Paciente Ficticio Prueba» (`ce3d88e9-aac9-4ae1-8950-3e3b3059cddf`, con documento, ARCO atendida, cita, presupuesto P-0001 aceptado y pago R-0001), «Lead Ficticio Prueba» convertido (`9f76352f-4001-44cc-b7e0-57aae75550df`), y otras fichas de prueba (Ana Díaz, Ficticio, Firma Ficticia Uno, Juanito perez, Ramer Ficticio).
 - Ticket de soporte ficticio **#4 «Prueba ficticia de soporte»** (Dientitos, abierto por `hola.grater`, «En proceso») y el que Diego abrió en sus pruebas guiadas.
+- Mensaje de visitante ficticio **#206 «Visitante Ficticio Prueba»** (contestado). Los números anteriores los gastaron las suites.
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
