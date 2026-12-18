@@ -6,11 +6,11 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (sin publicar).
 - **En línea** (`app.dentro.mx`): publicado **`410232f`** (M14-A · Registro con plan y referido, 2026-12-17).
 - **Página de inicio** (`dentro.mx`): publicado **`5f4e0c1`** (M14-B1, 2026-12-17), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0056 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 56 migraciones aplicadas, 693 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 56 migraciones aplicadas, 695 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -21,10 +21,8 @@
 ## M14-B1 · Página de inicio de `dentro.mx` — CERRADA y publicada (2026-12-17, `5f4e0c1`)
 - Página estática en `site/` (`npm run dev:site` en `localhost:5174`, `npm run build:site` → `dist-site/`), con `noindex`. Pruebas guiadas de Diego OK. Hasta M14-B2 no tiene forma de contacto. Detalle en `docs/historial.md`.
 
-## Ajuste · Registro en modo día — APROBADO EN PRUEBAS, sin integrar (rama `feature/m14-registro-modo-dia`, 2026-12-17)
-- `/registro` siempre en modo día (`src/components/LightTheme.tsx` y el script de `index.html`); sin migraciones. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. **Prueba guiada de Diego: «Todo bien» (2026-12-17).** Falta: integrar y publicar la app.
-- **«Mi resumen» de los doctores en Inicio, corregido** (no cargaba: `list_appointments` exige sucursal y no se mandaba): `DoctorSummary.tsx` suma las citas de todas las sucursales activas; el simulador de pruebas ya rechaza esa consulta como la base. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. Falta: prueba guiada de Diego.
-- **Pedidos de Diego (2026-12-17):** «Comisiones este mes» en «Mi resumen» (el pasante no la ve). Las notificaciones en contenedores se probaron y se regresaron como estaban. Sin migraciones. Falta: prueba guiada.
+## Ajustes · Registro en modo día y «Mi resumen» — integrados (2026-12-17), SIN PUBLICAR
+- `/registro` siempre en modo día; «Mi resumen» de los doctores vuelve a cargar y suma «Comisiones este mes». Sin migraciones. Falta publicar la app con «Sí, publica». Detalle en `docs/historial.md`.
 
 ## Lo próximo, en orden
 1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
@@ -59,6 +57,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-17: **Registro en modo día y «Mi resumen»** (`/registro` siempre claro; corrección del resumen de los doctores, que no cargaba; «Comisiones este mes»; sin migraciones) integrados en `main` y subidos. 695 pruebas, base TODO OK. Sin publicar.
 - 2026-12-17: M14-B1 · **Página de inicio de `dentro.mx`** (HTML estático en `site/`, precios desde `src/lib/plans.ts`, registro por plan, `noindex`; sin migraciones) integrada en `main` y subida. 693 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M14-A · **Registro con plan y referido** (0056 `tenant_referrals`; plan elegido en el enlace, «¿Quién te recomendó?» solo para dentro - Admin; modo nocturno en Configuración; guía de inicio que guarda y sigue con la siguiente tarea; portada de anuncios de 1600 × 900 px) integrada en `main` y subida. 688 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M15-B3 · **Anuncios** (0054 `announcements` y 0055 `announcement_images`: anuncios de la clínica y de dentro con imagen de portada, aviso en la campana; Inicio con la cabecera «Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios y columnas; «Cómo va tu clínica»; submenú CRM) integrada en `main` y subida. 674 pruebas, base TODO OK. Publicada el mismo día.

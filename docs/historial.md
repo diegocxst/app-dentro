@@ -723,3 +723,11 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Verificación:** tsc, eslint, **693 pruebas ×3**, base TODO OK, los dos builds OK; revisión visual en escritorio y móvil. **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).**
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 - **Publicada en `dentro.mx` (2026-12-17, «Sí, publica»);** detalle en «Publicación» de `estado.md`.
+
+## Ajustes — Registro en modo día y «Mi resumen» (integrados 2026-12-17, sin publicar; sin migraciones)
+- **Registro en modo día (pedido de Diego):** `src/components/LightTheme.tsx` envuelve la ruta `/registro` y el script de `index.html` lo aplica antes de pintar. El tema elegido no cambia y vuelve al salir, también si hay sesión y redirige a Inicio. Prueba guiada: «Todo bien».
+- **«Mi resumen» no cargaba:** llamaba a `list_appointments` sin sucursal, que la base rechaza (22023), y el simulador de pruebas lo dejaba pasar. Ahora suma las citas de todas las sucursales activas y el simulador imita el límite (4 pruebas fallan sin la corrección).
+- **«Comisiones este mes» (pedido de Diego):** tarjeta en «Mi resumen» con el mes calendario completo; el pasante no la ve.
+- **Notificaciones en contenedores:** se probaron y Diego pidió regresarlas como estaban.
+- **Verificación:** tsc, eslint, **695 pruebas ×3**, base TODO OK, build OK; revisión visual en escritorio y celular. Los montos y las citas solo se comprobaron en pruebas automáticas (la cuenta de doctor de dev está en ceros).
+- **Integrados en `main` y subidos (2026-12-17, «Sí, integra y sube»).**
