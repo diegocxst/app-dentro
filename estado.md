@@ -24,6 +24,7 @@
 ## Ajuste · Registro en modo día — APROBADO EN PRUEBAS, sin integrar (rama `feature/m14-registro-modo-dia`, 2026-12-17)
 - `/registro` siempre en modo día (`src/components/LightTheme.tsx` y el script de `index.html`); sin migraciones. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. **Prueba guiada de Diego: «Todo bien» (2026-12-17).** Falta: integrar y publicar la app.
 - **«Mi resumen» de los doctores en Inicio, corregido** (no cargaba: `list_appointments` exige sucursal y no se mandaba): `DoctorSummary.tsx` suma las citas de todas las sucursales activas; el simulador de pruebas ya rechaza esa consulta como la base. tsc, eslint, 695 pruebas ×3, base TODO OK, build OK. Falta: prueba guiada de Diego.
+- **Pedidos de Diego (2026-12-17):** «Comisiones este mes» en «Mi resumen» (el pasante no la ve) y cada notificación en su propio contenedor (Inicio, campanas y páginas de notificaciones). Sin migraciones. Falta: prueba guiada.
 
 ## Lo próximo, en orden
 1. **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.

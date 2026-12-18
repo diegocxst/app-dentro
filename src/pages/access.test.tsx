@@ -167,10 +167,20 @@ describe('Ajustes-D · Inicio del doctor', () => {
     cita('a5', '2030-01-09T16:00:00Z', 't-2', 'programada', 'm-otro')
     // Atiende también en otra sucursal: su resumen las suma todas.
     cita('a6', '2030-01-10T16:00:00Z', 't-1', 'programada', ME, 'b-norte')
+    const entry = (id: string, doctor: string, amount: number, date: string, voided: string | null = null) =>
+      fakeDb.commission_entries.push({ id, tenant_id: TENANT_ID, doctor_id: doctor, payment_id: `x-${id}`, scheme_id: 'cs-1', kind: 'comision', base: amount, rate: 100, amount, period_date: date, payout_id: null, voided_at: voided })
+    entry('c1', ME, 400, '2030-01-01')
+    entry('c2', ME, 250.5, '2030-01-31')
+    entry('c3', ME, 900, '2029-12-31') // mes anterior
+    entry('c4', ME, 70, '2030-01-05', '2030-01-06T00:00:00Z') // anulada
+    entry('c5', 'm-otro', 800, '2030-01-05')
     await renderApp('/', { role: 'doctor' })
     const summary = await screen.findByRole('region', { name: 'Mi resumen' })
     await waitFor(() => expect(within(summary).getByText('Citas esta semana').closest('div')).toHaveTextContent('3'))
     expect(within(summary).getByText('Mis pacientes').closest('div')).toHaveTextContent('2')
+    const card = within(summary).getByRole('link', { name: 'Comisiones este mes' })
+    expect(card).toHaveAttribute('href', '/doctores/comisiones')
+    expect(card.closest('div')).toHaveTextContent('$650.50')
     const list = within(summary).getByRole('list', { name: 'Tratamientos del mes' })
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Limpieza Prueba3 citas', 'Resina Prueba1 cita'])
     expect(within(summary).getByRole('link', { name: 'Ver mis comisiones' })).toHaveAttribute('href', '/doctores/comisiones')

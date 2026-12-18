@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAppointments } from '@/data/agenda'
+import { commissionSummary } from '@/data/commissions'
 import { listPatients } from '@/data/patients'
 import { quoteStats } from '@/data/quotes'
 import { addDays, addMonths, DEFAULT_TZ, kindLabel, todayIn, weekStart, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { canSeeCommissions, seesMoney } from '@/lib/access'
+import { periodFor } from '@/lib/commissions'
 import { money as formatMoney, type QuoteStats } from '@/lib/quotes'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -15,6 +17,8 @@ type Summary = {
   patients: number
   /** null para el pasante: no ve montos ni presupuestos. */
   stats: QuoteStats | null
+  /** Su comisión del mes; null para quien no tiene comisiones (pasante). */
+  commission: number | null
   treatments: { name: string; count: number }[]
 }
 
@@ -23,7 +27,7 @@ const COUNTS = (status: string) => status !== 'cancelada' && status !== 'no_asis
 
 /**
  * Resumen del doctor en Inicio (Ajustes-D): sus citas de la semana en todas las sucursales, sus pacientes,
- * sus presupuestos del mes (no el pasante) y los tratamientos que más agenda. El servidor ya filtra
+ * sus presupuestos y comisiones del mes (no el pasante) y los tratamientos que más agenda. El servidor ya filtra
  * todo a lo suyo (RLS y `list_appointments`).
  */
 export function DoctorSummary() {
@@ -32,6 +36,7 @@ export function DoctorSummary() {
   const tenantId = active?.tenant_id
   const doctorId = active?.id
   const money = seesMoney(active?.role)
+  const commissions = canSeeCommissions(active?.role)
   const today = todayIn(tz)
   const [data, setData] = useState<Summary | null>(null)
   const [failed, setFailed] = useState(false)
@@ -47,12 +52,14 @@ export function DoctorSummary() {
     const monthEnd = addMonths(month, 1)
     const from = week < month ? week : month
     const to = weekEnd > monthEnd ? weekEnd : monthEnd
+    const period = periodFor(today, 'mensual')
     Promise.all([
       Promise.all(branches.map((b) => listAppointments({ branchId: b.id, from: zonedToUtc(from, '00:00', tz), to: zonedToUtc(to, '00:00', tz) }))).then((r) => r.flat()),
       listPatients({ tenantId, page: 0 }),
       money ? quoteStats(tenantId, zonedToUtc(month, '00:00', tz), doctorId) : Promise.resolve(null),
+      commissions ? commissionSummary(tenantId, period.from, period.to).then((rows) => rows.find((r) => r.doctor_id === doctorId)?.commission ?? 0) : Promise.resolve(null),
     ]).then(
-      ([appts, patients, stats]) => {
+      ([appts, patients, stats, commission]) => {
         if (!current) return
         const mine = appts.filter((a) => a.doctor_id === doctorId && COUNTS(a.status))
         const dateOf = (iso: string) => zonedParts(new Date(iso), tz).date
@@ -71,6 +78,7 @@ export function DoctorSummary() {
           }).length,
           patients: patients.total,
           stats,
+          commission,
           treatments: [...byTreatment].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 5),
         })
       },
@@ -79,7 +87,7 @@ export function DoctorSummary() {
     return () => {
       current = false
     }
-  }, [tenantId, doctorId, branches, money, today, tz, attempt])
+  }, [tenantId, doctorId, branches, money, commissions, today, tz, attempt])
 
   if (failed) return <LoadError title="No pudimos cargar tu resumen" onRetry={() => setAttempt((n) => n + 1)} />
   if (!data) return <Skeleton className="h-40 w-full" label="Cargando tu resumen" />
@@ -93,6 +101,7 @@ export function DoctorSummary() {
           { label: 'En duda, por recuperar', value: formatMoney(data.stats.in_doubt_total), to: '/presupuestos' },
         ]
       : []),
+    ...(data.commission === null ? [] : [{ label: 'Comisiones este mes', value: formatMoney(data.commission), to: '/doctores/comisiones' }]),
   ]
 
   return (

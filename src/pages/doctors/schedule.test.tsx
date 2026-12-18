@@ -118,6 +118,8 @@ describe('M6-B2a · pasante en pantalla', () => {
     await waitFor(() => expect(within(summary).getByText('Mis pacientes')).toBeInTheDocument())
     expect(within(summary).queryByText(/Presupuestos aceptados/)).not.toBeInTheDocument()
     expect(within(summary).queryByRole('link', { name: 'Ver mis comisiones' })).not.toBeInTheDocument()
+    expect(within(summary).queryByText('Comisiones este mes')).not.toBeInTheDocument()
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('commission_summary', expect.anything())
     expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('quote_stats', expect.anything())
     const nav = screen.getByRole('navigation', { name: 'Menú principal' })
     const links = within(nav).getAllByRole('link').map((l) => l.textContent)
