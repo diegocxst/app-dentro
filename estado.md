@@ -7,10 +7,10 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
-- **En línea** (`app.dentro.mx`): publicado **`55939f9`** (enlace en el saludo de Inicio, 2026-12-18).
+- **En línea** (`app.dentro.mx`): publicado **`1d03410`** (mensajes y menú con avisos, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 57 migraciones aplicadas, 732 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
+- **Números:** 57 migraciones aplicadas, 740 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -37,9 +37,9 @@
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-18):** zoom, aviso de descarga, barra y menú.
 - **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» enlaza a la siguiente tarea de la guía. 732 pruebas ×3, base TODO OK. Sin migraciones. Prueba de Diego: «Todo bien».
 
-## Ajuste · Mensajes y menú con avisos — INTEGRADO en main y subido (2026-12-18), falta publicar
-- `1d03410`. Icono de mensajes en dentro - Admin (visitantes de `dentro.mx`), páginas del menú en negritas con número y «Enviar mensaje» en Ayuda y soporte. Sin migraciones. 740 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- **Falta publicar en `app.dentro.mx`** (Diego dijo «Sí, integra y publica»): hPanel estaba en la cuenta de Inver360 y ahí no se toca nada. Paquete listo: `publicaciones/dentro-1d03410.zip`.
+## Ajuste · Mensajes y menú con avisos — publicado (2026-12-18, `1d03410`)
+- Icono de mensajes en dentro - Admin (visitantes de `dentro.mx`), páginas del menú en negritas con número y «Enviar mensaje» en Ayuda y soporte. Sin migraciones. 740 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
+- Sin confirmar por Diego: la prueba guiada y la ida y vuelta del chat en línea (llegó la conversación #207).
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).

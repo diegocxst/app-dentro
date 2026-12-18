@@ -750,7 +750,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Prueba real en `localhost`:** un visitante ficticio (#206) escribió desde la página, llegó a la bandeja y a la campana, se contestó y el visitante vio «1 respuesta» al volver.
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** Integrada en `main` con su visto bueno («Cerrar chat y luego M16»).
 
-## Ajuste — Mensajes y menú con avisos (2026-12-18; sin migraciones)
+## Ajuste — Mensajes y menú con avisos (publicado 2026-12-18, `1d03410`; sin migraciones)
 - **Decisiones:** `docs/decisiones.md` (2026-12-18).
 - **Una sola consulta:** `src/notices/NoticesProvider.tsx` trae los avisos para la campana, los mensajes y el menú (antes cada campana, en escritorio y celular, pedía los suyos). Se revisa al cambiar de pantalla, cada minuto y en cuanto se abre un aviso (`src/lib/noticesBus.ts`).
 - **A qué página va cada aviso:** `src/lib/menuNotices.ts`. Un tipo nuevo de aviso no compila hasta decir su página. El menú cuenta sobre los 100 avisos más recientes, que es el máximo del servidor.
