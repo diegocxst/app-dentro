@@ -29,7 +29,7 @@
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17).** Falta «Sí, publica».
 - **Orden al publicar:** primero la app (ahí se contesta) y después la página.
 
-## M16-A · App en la pantalla de inicio — EN CURSO (rama `feature/m16-a-instalar`, sin integrar)
+## M16-A · App en la pantalla de inicio — integrada en `main` (2026-12-17); falta la prueba de Diego en su celular
 - Construida y verificada (2026-12-17): ficha de la app e iconos, botón «Instalar» en la guía de inicio, aviso en Inicio (solo celular) y opción en Configuración para todo el equipo. Sin migraciones. 727 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Falta:** pruebas guiadas de Diego; luego «Sí, integra y sube» y «Sí, publica». **En un celular real solo se puede probar ya publicada** (pide HTTPS).
 - **Al publicar** hay que subir también `manifest.webmanifest`, los 4 PNG de `brand/` y el `.htaccess` nuevo (`docs/despliegue.md`).
@@ -70,6 +70,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-17: M16-A · **App en la pantalla de inicio** (ficha de la app, iconos y botón «Instalar» en la guía, Inicio y Configuración; sin migraciones) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 727 pruebas, base TODO OK.
 - 2026-12-17: M14-B2 · **Chat para visitantes** (0057 `visitor_chat`, Edge Function `visitor-chat`, «Escríbenos» en `dentro.mx` y «Mensajes de visitantes» en dentro - Admin) integrada en `main` y subida. 720 pruebas, base TODO OK. Sin publicar.
 - 2026-12-17: **Registro en modo día y «Mi resumen»** (`/registro` siempre claro; corrección del resumen de los doctores, que no cargaba; «Comisiones este mes»; sin migraciones) integrados en `main` y subidos. 695 pruebas, base TODO OK. Publicados el mismo día.
 - 2026-12-17: M14-B1 · **Página de inicio de `dentro.mx`** (HTML estático en `site/`, precios desde `src/lib/plans.ts`, registro por plan, `noindex`; sin migraciones) integrada en `main` y subida. 693 pruebas, base TODO OK. Publicada el mismo día.
