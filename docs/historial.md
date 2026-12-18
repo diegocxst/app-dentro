@@ -707,7 +707,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-17)** — anuncios, imagen de portada, Inicio nuevo y menú.
 - **Integrada en `main` y subida (2026-12-17, «Sí, integra y sube»).**
 
-## M14-A — Registro con plan y referido (integrada 2026-12-17; 0056)
+## M14-A — Registro con plan y referido (CERRADA y publicada 2026-12-17, `410232f`; 0056)
 - **Decisiones de Diego (2026-12-17, `docs/decisiones.md`):** M14 en dos incrementos (A registro, B página); precios con el anual de lanzamiento; `dentro.mx` en línea con `noindex`; chat para visitantes que llega al superadmin (por definir).
 - **Hecho:** migración **0056** `tenant_referrals` (tabla en `private`, sin acceso desde la app; `create_tenant` con `p_referred_by` opcional y `platform_tenants` con `referred_by`) + rollback + suite de 6 actores (3 mutaciones fallan donde deben) — commit `608378d`. `/registro?plan=clinica|consultorio` guarda el plan en los metadatos de la cuenta y lo preselecciona al crear la clínica; «¿Quién te recomendó?» opcional; «Recomendó: …» en dentro - Admin.
 - **Aplicada (2026-12-17, «Sí, aplícala»):** solo 0056 en el dry-run; suites remotas OK (`tenant_referrals`, `platform_plans`, `contact`); tipos regenerados (0001–0056, sin provisionales); advisors sin novedades. Revisión de solo lectura en dentro - Admin, consola sin errores.

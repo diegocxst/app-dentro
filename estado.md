@@ -6,17 +6,16 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-A · Registro con plan y referido** (integrada 2026-12-17, sin publicar).
-- **En línea** (`app.dentro.mx`): publicado **`df2b2e6`** (M15-B3 · Anuncios, 2026-12-17); `main` va adelante con M14-A.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-A · Registro con plan y referido** (integrada y publicada 2026-12-17).
+- **En línea** (`app.dentro.mx`): publicado **`410232f`** = `main` (M14-A · Registro con plan y referido, 2026-12-17).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0056 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 56 migraciones aplicadas, 688 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
 
-## M14-A · Registro con plan y referido — INTEGRADA (2026-12-17), falta publicar
+## M14-A · Registro con plan y referido — CERRADA y publicada (2026-12-17, `410232f`)
 - `/registro?plan=clinica|consultorio` y «¿Quién te recomendó?» (0056, aplicada), switch «Modo nocturno», colores de «dentro» en Inicio, guía de inicio que sigue con la siguiente tarea e imagen de anuncios estándar de 1600 × 900 px. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
-- **Sigue:** «Sí, publica» (sin migraciones pendientes).
 
 ## Lo próximo, en orden
 1. **M14-B** página de inicio en `dentro.mx` (precios con el anual de lanzamiento, `noindex`) y **chat para visitantes** que llega al superadmin (falta definir detalles); **ajuste del logo**.
@@ -40,6 +39,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-17: **publicado `410232f`** (M14-A: registro con plan y referido, modo nocturno, guía que sigue sola y portada de anuncios de 1600 × 900; 0056 ya aplicada). Paquete `publicaciones/dentro-410232f.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-BtU9gbT_.js`, `/pacientes`, `/anuncios` y `/registro?plan=clinica` 200, `.htaccess` 403.
 - 2026-12-17: **publicado `df2b2e6`** (M15-B3: anuncios con imagen de portada, Inicio nuevo y submenú CRM; 0054 y 0055 ya aplicadas). Paquete `publicaciones/dentro-df2b2e6.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-C7a4Mr5W.js`, `/pacientes` y `/anuncios` 200, `.htaccess` 403, Ingresar carga sin errores de red.
 - 2026-12-17: **publicado `aed7aa4`** (M15-B2-B: guía por sección, «?» en cada pantalla, Ayuda y soporte con pestañas; sin migraciones). Paquete `publicaciones/dentro-aed7aa4.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-C-nkajuR.js`, `/pacientes`, `/ayuda` y `/ayuda/guia/agenda` 200, `.htaccess` 403.
 - 2026-12-16: **publicado `2577311`** (M15-B2-A: «Ayuda y soporte» y «Tickets de soporte»; 0053 ya aplicada). Paquete `publicaciones/dentro-2577311.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 8 archivos idénticos al build (SHA-256), `/` sirve `index-SyygIdqP.js`, `/pacientes` y `/ayuda` 200, `.htaccess` 403.
@@ -49,7 +49,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
-- 2026-12-17: M14-A · **Registro con plan y referido** (0056 `tenant_referrals`; plan elegido en el enlace, «¿Quién te recomendó?» solo para dentro - Admin; modo nocturno en Configuración; guía de inicio que guarda y sigue con la siguiente tarea; portada de anuncios de 1600 × 900 px) integrada en `main` y subida. 688 pruebas, base TODO OK. Sin publicar.
+- 2026-12-17: M14-A · **Registro con plan y referido** (0056 `tenant_referrals`; plan elegido en el enlace, «¿Quién te recomendó?» solo para dentro - Admin; modo nocturno en Configuración; guía de inicio que guarda y sigue con la siguiente tarea; portada de anuncios de 1600 × 900 px) integrada en `main` y subida. 688 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M15-B3 · **Anuncios** (0054 `announcements` y 0055 `announcement_images`: anuncios de la clínica y de dentro con imagen de portada, aviso en la campana; Inicio con la cabecera «Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios y columnas; «Cómo va tu clínica»; submenú CRM) integrada en `main` y subida. 674 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-17: M15-B2-B · **Guía por sección** (15 artículos en el código, «?» con panel lateral en cada pantalla, «Ayuda y soporte» con pestañas Guía | Tickets, «Ver la guía» en Inicio; sin migraciones) integrada en `main` y subida. 656 pruebas, base TODO OK. Publicada el mismo día.
 - 2026-12-16: M15-B2-A · **Tickets de soporte** (0053 `support_tickets`: «Ayuda y soporte» en la clínica con capturas, «Escríbenos» con el pedido escrito, «Tickets de soporte» en dentro - Admin, avisos en las dos campanas) integrada en `main` y subida. 647 pruebas, base TODO OK. Publicada el mismo día.
