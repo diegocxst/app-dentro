@@ -102,7 +102,7 @@ export function PlatformVisitorsContent() {
                     <Badge tone={VISITOR_STATUS_TONE[c.status]}>{VISITOR_STATUS_LABEL[c.status]}</Badge>
                   </span>
                   {c.preview && <span className="truncate text-ui text-ink">{c.last_from === 'platform' ? `Tú: ${c.preview}` : c.preview}</span>}
-                  <span className="text-caption break-all text-ink-muted">
+                  <span className="text-caption break-words text-ink-muted">
                     #{c.number} · {contactText(c)} · {whenLabel(c.last_message_at)}
                   </span>
                 </Link>
@@ -211,7 +211,7 @@ export function PlatformVisitorContent() {
           />
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={VISITOR_STATUS_TONE[c.status]}>{VISITOR_STATUS_LABEL[c.status]}</Badge>
-            <span className="text-caption break-all text-ink-muted">
+            <span className="text-caption break-words text-ink-muted">
               #{c.number} · {contactText(c)} · Escribió el {whenLabel(c.created_at)}
             </span>
           </div>

@@ -731,7 +731,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Edge Function `visitor-chat`** (pública, `verify_jwt = false`): acepta solo `dentro.mx`, `www.dentro.mx` y `localhost:5174`; crea el token y manda a la base su SHA-256. No usa secretos nuevos.
 - **Página:** `site/ChatWidget.tsx` (HTML oculto) y `site/chat.ts` (2.5 kB comprimido); sin JavaScript la página funciona igual, sin chat. `npm run build:site` ahora necesita `VITE_SUPABASE_URL`.
 - **dentro - Admin:** «Mensajes de visitantes» (`/plataforma/mensajes`): filtros, búsqueda, contestar, marcar contestado, cerrar o volver a abrir, y botón a WhatsApp o correo.
-- **Verificación (local):** tsc, eslint, **720 pruebas ×3**, base TODO OK, los dos builds OK; revisión visual del chat en escritorio y celular con respuestas simuladas. 
+- **Verificación (local):** tsc, eslint, **720 pruebas ×3**, base TODO OK, los dos builds OK; revisión visual del chat en escritorio y celular con respuestas simuladas.
 - **Aplicada (2026-12-17, «Sí, apruébalo y aplica»):** solo 0057 en el dry-run; suites remotas OK (visitantes, avisos de cuenta, tickets y core); `visitor-chat` desplegada; tipos regenerados (0001–0057, sin provisionales); advisors sin novedades (las 4 RPC nuevas de la plataforma, como todas, y contraseñas filtradas). La función rechaza otros sitios (403) y un token ajeno (404).
 - **Prueba real en `localhost`:** un visitante ficticio (#206) escribió desde la página, llegó a la bandeja y a la campana, se contestó y el visitante vio «1 respuesta» al volver.
 
