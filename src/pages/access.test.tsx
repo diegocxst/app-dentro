@@ -154,9 +154,10 @@ describe('Ajustes-D · Inicio del doctor', () => {
       { id: 'p-1', tenant_id: TENANT_ID, full_name: 'Laura Méndez Prueba', primary_doctor_id: ME, phone_e164: null, archived_at: null, tags: [], source: 'manual', created_at: '2026-11-16T10:00:00Z' },
       { id: 'p-2', tenant_id: TENANT_ID, full_name: 'Jorge Ramírez Prueba', primary_doctor_id: ME, phone_e164: null, archived_at: null, tags: [], source: 'manual', created_at: '2026-11-16T10:00:00Z' },
     )
-    const cita = (id: string, start: string, treatment: string, status = 'programada', doctor = ME) =>
+    fakeDb.branches.push({ id: 'b-norte', tenant_id: TENANT_ID, name: 'Sucursal Norte', address: '', is_active: true })
+    const cita = (id: string, start: string, treatment: string, status = 'programada', doctor = ME, branch = BRANCH_ID) =>
       fakeDb.appointments.push({
-        id, tenant_id: TENANT_ID, branch_id: BRANCH_ID, chair_id: 'ch-1', doctor_id: doctor, patient_id: 'p-1', treatment_id: treatment,
+        id, tenant_id: TENANT_ID, branch_id: branch, chair_id: 'ch-1', doctor_id: doctor, patient_id: 'p-1', treatment_id: treatment,
         kind: 'tratamiento', status, starts_at: start, ends_at: start.replace('T16', 'T17').replace('T18', 'T19'), notes: null, cancel_reason: null,
       })
     cita('a1', '2030-01-07T16:00:00Z', 't-1')
@@ -164,12 +165,14 @@ describe('Ajustes-D · Inicio del doctor', () => {
     cita('a3', '2030-01-20T16:00:00Z', 't-2')
     cita('a4', '2030-01-08T16:00:00Z', 't-2', 'cancelada')
     cita('a5', '2030-01-09T16:00:00Z', 't-2', 'programada', 'm-otro')
+    // Atiende también en otra sucursal: su resumen las suma todas.
+    cita('a6', '2030-01-10T16:00:00Z', 't-1', 'programada', ME, 'b-norte')
     await renderApp('/', { role: 'doctor' })
     const summary = await screen.findByRole('region', { name: 'Mi resumen' })
-    await waitFor(() => expect(within(summary).getByText('Citas esta semana').closest('div')).toHaveTextContent('2'))
+    await waitFor(() => expect(within(summary).getByText('Citas esta semana').closest('div')).toHaveTextContent('3'))
     expect(within(summary).getByText('Mis pacientes').closest('div')).toHaveTextContent('2')
     const list = within(summary).getByRole('list', { name: 'Tratamientos del mes' })
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Limpieza Prueba2 citas', 'Resina Prueba1 cita'])
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Limpieza Prueba3 citas', 'Resina Prueba1 cita'])
     expect(within(summary).getByRole('link', { name: 'Ver mis comisiones' })).toHaveAttribute('href', '/doctores/comisiones')
   })
 })

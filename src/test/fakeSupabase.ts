@@ -1847,6 +1847,8 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const to = Date.parse(String(args.p_to))
     // Igual que el servidor: hasta 400 días por consulta.
     if (!(to > from) || to - from > 400 * 86_400_000) return Promise.resolve({ data: null, error: { code: '22023', message: 'Rango de fechas inválido' } })
+    // Y siempre pide de quién o de dónde son las citas.
+    if (!args.p_branch && !args.p_patient && !args.p_lead) return Promise.resolve({ data: null, error: { code: '22023', message: 'Indica la sucursal, el paciente o el lead' } })
     const rows = fakeDb.appointments
       .filter((a) => (!args.p_branch || a.branch_id === args.p_branch) && (!args.p_patient || a.patient_id === args.p_patient) && (!args.p_lead || a.lead_id === args.p_lead))
       .filter((a) => Date.parse(String(a.starts_at)) < to && Date.parse(String(a.ends_at)) > from)

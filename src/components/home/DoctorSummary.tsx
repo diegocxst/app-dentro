@@ -22,7 +22,7 @@ type Summary = {
 const COUNTS = (status: string) => status !== 'cancelada' && status !== 'no_asistio'
 
 /**
- * Resumen del doctor en Inicio (Ajustes-D): sus citas de la semana, sus pacientes,
+ * Resumen del doctor en Inicio (Ajustes-D): sus citas de la semana en todas las sucursales, sus pacientes,
  * sus presupuestos del mes (no el pasante) y los tratamientos que más agenda. El servidor ya filtra
  * todo a lo suyo (RLS y `list_appointments`).
  */
@@ -38,7 +38,8 @@ export function DoctorSummary() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!tenantId || !doctorId) return
+    // Sin sucursales todavía: se espera a que carguen (`list_appointments` las exige).
+    if (!tenantId || !doctorId || branches.length === 0) return
     let current = true
     const week = weekStart(today)
     const weekEnd = addDays(week, 7)
@@ -47,7 +48,7 @@ export function DoctorSummary() {
     const from = week < month ? week : month
     const to = weekEnd > monthEnd ? weekEnd : monthEnd
     Promise.all([
-      listAppointments({ from: zonedToUtc(from, '00:00', tz), to: zonedToUtc(to, '00:00', tz) }),
+      Promise.all(branches.map((b) => listAppointments({ branchId: b.id, from: zonedToUtc(from, '00:00', tz), to: zonedToUtc(to, '00:00', tz) }))).then((r) => r.flat()),
       listPatients({ tenantId, page: 0 }),
       money ? quoteStats(tenantId, zonedToUtc(month, '00:00', tz), doctorId) : Promise.resolve(null),
     ]).then(
@@ -78,7 +79,7 @@ export function DoctorSummary() {
     return () => {
       current = false
     }
-  }, [tenantId, doctorId, money, today, tz, attempt])
+  }, [tenantId, doctorId, branches, money, today, tz, attempt])
 
   if (failed) return <LoadError title="No pudimos cargar tu resumen" onRetry={() => setAttempt((n) => n + 1)} />
   if (!data) return <Skeleton className="h-40 w-full" label="Cargando tu resumen" />
