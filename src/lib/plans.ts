@@ -22,6 +22,10 @@ export const TRIAL_DAYS = 30
 
 /** Precio mensual con IVA (docs/planes.md §1-2). */
 export const PLAN_PRICE: Record<TenantKind, number> = { independent: 399, clinic: 699 }
+/** Pago anual normal: 12 meses por el precio de 10 (docs/planes.md §3). */
+export const ANNUAL_PRICE: Record<TenantKind, number> = { independent: 3990, clinic: 6990 }
+/** Anual de lanzamiento; al cumplir el año renueva al anual normal. */
+export const LAUNCH_ANNUAL_PRICE: Record<TenantKind, number> = { independent: 2988, clinic: 4788 }
 export const EXTRA_DOCTOR_PRICE = 99
 export const EXTRA_BRANCH_PRICE = 199
 export const TRIAL_WARNING_DAYS = 7

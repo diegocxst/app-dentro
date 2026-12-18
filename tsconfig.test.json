@@ -37,6 +37,7 @@
   },
   "include": [
     "src",
+    "site",
     "supabase/functions/**/handler.ts",
     "supabase/functions/_shared/*.ts",
     "supabase/functions/**/*.test.ts"

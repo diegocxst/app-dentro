@@ -33,11 +33,13 @@
     }
   },
   "include": [
-    "src"
+    "src",
+    "site"
   ],
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
+    "site/**/*.test.tsx",
     "src/test"
   ]
 }

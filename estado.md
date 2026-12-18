@@ -17,8 +17,14 @@
 ## M14-A · Registro con plan y referido — CERRADA y publicada (2026-12-17, `410232f`)
 - `/registro?plan=clinica|consultorio` y «¿Quién te recomendó?» (0056, aplicada), switch «Modo nocturno», colores de «dentro» en Inicio, guía de inicio que sigue con la siguiente tarea e imagen de anuncios estándar de 1600 × 900 px. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
 
+## M14-B1 · Página de inicio de `dentro.mx` — EN PRUEBA (rama `feature/m14-b1-pagina-inicio`, 2026-12-17)
+- Página estática en `site/` (sin JavaScript, con `noindex`), precios desde `src/lib/plans.ts`, planes que llevan a `/registro?plan=…`. Sin migraciones. `npm run dev:site` (`localhost:5174`) y `npm run build:site` (`dist-site/`).
+- Verificación: tsc, eslint, 693 pruebas ×3, base TODO OK, los dos builds OK; revisión visual en escritorio y móvil.
+- Falta: pruebas guiadas de Diego, integrar y publicar en `public_html` (pasos en `docs/despliegue.md`).
+- Hasta M14-B2 la página no tiene forma de contacto.
+
 ## Lo próximo, en orden
-1. **M14-B** página de inicio en `dentro.mx` (precios con el anual de lanzamiento, `noindex`) y **chat para visitantes** que llega al superadmin (falta definir detalles); **ajuste del logo**.
+1. Cerrar **M14-B1**; luego **M14-B2 · chat para visitantes** (detalles decididos el 2026-12-17 en `docs/decisiones.md`) y el **ajuste del logo**.
 2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 

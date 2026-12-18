@@ -108,6 +108,15 @@ Después de cada «Sí, integra y sube» **no** se publica solo. Con «Sí, publ
 2. Si el incremento trae migración, ya se aplicó antes en el proyecto (ciclo de E3); si trae cambios en funciones, redesplegarlas.
 3. Comprobar con el Paso 2 y anotar en «Publicación».
 
+## Página de inicio en `dentro.mx` (M14-B1)
+Va aparte de la app: se compila de `site/` y se sube a `public_html` (la app está en `public_html/app`). También espera el «Sí, publica» de Diego.
+1. `npm run build:site` desde `main` al día → `dist-site/`. Guardar `publicaciones/sitio-<commit>.zip`.
+2. Mirar qué hay en `public_html` y guardar una copia de lo que se reemplace (`index.*`, `.htaccess`). **No tocar la carpeta `app`.**
+3. Subir `assets` y `brand`, luego `index.html` y al final `.htaccess`.
+- **Comprobar:** `https://dentro.mx` muestra la página con el encabezado `X-Robots-Tag: noindex`; los botones de cada plan abren `app.dentro.mx/registro?plan=…`; **`app.dentro.mx` sigue abriendo** y `/pacientes` responde 200 (hereda los encabezados de `public_html`).
+- **Volver atrás:** regresar la copia del paso 2.
+- **En el lanzamiento:** quitar `noindex` de `site/index.html` y de `site/public/.htaccess`.
+
 ## Cuando lleguen los pacientes reales (pendiente)
 1. Revisión legal (P5) del aviso y del contrato.
 2. Supabase de pago (respaldos diarios) y protección de contraseñas filtradas.

@@ -1,0 +1,22 @@
+@import '../src/index.css';
+@source './LandingPage.tsx';
+@source '../src/brand/BrandWord.tsx';
+
+/* Página de inicio de dentro.mx (M14-B1). Usa los tokens de la app. */
+html {
+  scroll-behavior: smooth;
+}
+section[id] {
+  scroll-margin-top: 64px;
+}
+#preguntas {
+  scroll-margin-top: 112px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

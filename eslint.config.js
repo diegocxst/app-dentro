@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   // Entradas Deno de las Edge Functions: las revisa Supabase al desplegar.
-  globalIgnores(['dist', 'node_modules', 'docs', 'supabase/functions/**/index.ts']),
+  globalIgnores(['dist', 'dist-site', 'node_modules', 'docs', 'supabase/functions/**/index.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
