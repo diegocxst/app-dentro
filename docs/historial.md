@@ -757,6 +757,10 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Botón y panel comunes:** `NoticeMenu.tsx`, para las dos campanas y `PlatformMessages`. En celular el panel se ancla a la barra; anclado al icono se cortaba a la izquierda.
 - **Colores del número:** `--menu-badge` y `--on-menu-badge` (lila; turquesa en dentro - Admin).
 
+## Ajuste — Buscador en dentro - Admin (2026-12-18; sin migraciones)
+- `SearchField.tsx` (barra, con `admin`), `PlatformSearchContent.tsx` (`/plataforma/buscar?q=`) y `src/data/platformSearch.ts`, que usa las búsquedas que ya tenía cada página. `SearchHits.tsx` es común con la búsqueda de la clínica.
+- Los anuncios no tienen búsqueda en la base: se filtran los 100 más recientes vigentes y los 100 más recientes pasados. El teléfono de un visitante solo cuenta desde 4 cifras, para que «#12» no traiga números ajenos.
+
 ## Ajustes — Registro en modo día y «Mi resumen» (CERRADOS y publicados 2026-12-17, `b42b5cb`; sin migraciones)
 - **Registro en modo día (pedido de Diego):** `src/components/LightTheme.tsx` envuelve la ruta `/registro` y el script de `index.html` lo aplica antes de pintar. El tema elegido no cambia y vuelve al salir, también si hay sesión y redirige a Inicio. Prueba guiada: «Todo bien».
 - **«Mi resumen» no cargaba:** llamaba a `list_appointments` sin sucursal, que la base rechaza (22023), y el simulador de pruebas lo dejaba pasar. Ahora suma las citas de todas las sucursales activas y el simulador imita el límite (4 pruebas fallan sin la corrección).

@@ -1,5 +1,5 @@
-import { useId, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useId } from 'react'
+import { Link } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { HelpButton } from '@/components/help/HelpButton'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
@@ -10,40 +10,7 @@ import { cn } from '@/lib/cn'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { ClinicSwitcher } from './ClinicSwitcher'
 import { NewMenu } from './NewMenu'
-
-function SearchField({ className }: { className?: string }) {
-  const id = useId()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const current = location.pathname === '/buscar' ? (new URLSearchParams(location.search).get('q') ?? '') : ''
-  // E4-B2: al dar Enter abre los resultados (pacientes, leads y presupuestos).
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
-    if (q) void navigate(`/buscar?${new URLSearchParams({ q }).toString()}`)
-  }
-  return (
-    <form role="search" onSubmit={onSubmit} className={className} data-tour="buscar">
-      <label
-        htmlFor={id}
-        className="flex h-10 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-ink-muted focus-within:outline-2 focus-within:outline-violet"
-      >
-        <Icon name="buscar" size={18} />
-        <span className="sr-only">Buscar</span>
-        <input
-          id={id}
-          key={current}
-          name="q"
-          defaultValue={current}
-          enterKeyHint="search"
-          type="search"
-          placeholder="Busca pacientes, leads o presupuestos"
-          className="min-w-0 grow border-0 bg-transparent text-ellipsis text-ui text-ink outline-none placeholder:text-ink-muted"
-        />
-      </label>
-    </form>
-  )
-}
+import { SearchField } from './SearchField'
 
 /** Selector de sucursal. `compact` (celular): solo el icono, junto a la campana; al tocarlo se abre la lista. */
 function BranchSelect({ compact = false }: { compact?: boolean }) {
@@ -109,13 +76,13 @@ function MenuButton({ onClick, open }: { onClick: () => void; open: boolean }) {
  */
 export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpenMenu?: () => void; menuOpen?: boolean; admin?: boolean }) {
   return (
-    <header className={cn('sticky top-0 z-20 border-b bg-lavender lg:bg-surface-raised', admin ? 'border-b-4 border-night' : 'border-border')}>
+    <header className="sticky top-0 z-20 border-b border-border bg-lavender lg:bg-surface-raised">
       {/* Escritorio y tablet */}
       <div className="hidden min-h-16 items-center gap-3 px-6 py-3 md:flex lg:gap-4 lg:px-8">
         {onOpenMenu && <MenuButton onClick={onOpenMenu} open={menuOpen} />}
         <HomeLogo admin={admin} width={112} />
         {admin && <Badge tone="info">dentro - Admin</Badge>}
-        <div className="flex min-w-0 grow justify-end">{!admin && <SearchField className="max-w-88 min-w-0 grow" />}</div>
+        <div className="flex min-w-0 grow justify-end"><SearchField admin={admin} className="max-w-88 min-w-0 grow" /></div>
         {!admin && <ClinicSwitcher />}
         {!admin && <BranchSelect />}
         {!admin && <HelpButton />}
@@ -141,7 +108,7 @@ export function Topbar({ onOpenMenu, menuOpen = false, admin = false }: { onOpen
             {admin ? <PlatformBell /> : <NotificationBell />}
           </div>
         </div>
-        {!admin && <SearchField />}
+        <SearchField admin={admin} />
       </div>
     </header>
   )

@@ -58,11 +58,12 @@ export async function archiveAnnouncement(id: string): Promise<void> {
 }
 
 // ------------------------------------------------------------- plataforma ----
-export async function platformAnnouncements(opts: { scope: 'active' | 'past'; page?: number }): Promise<PlatformAnnouncementPage> {
+export async function platformAnnouncements(opts: { scope: 'active' | 'past'; page?: number; perPage?: number }): Promise<PlatformAnnouncementPage> {
+  const perPage = opts.perPage ?? ANNOUNCEMENTS_PER_PAGE
   const { data, error } = await supabase.rpc('platform_announcements', {
     p_scope: opts.scope,
-    p_limit: ANNOUNCEMENTS_PER_PAGE,
-    p_offset: (opts.page ?? 0) * ANNOUNCEMENTS_PER_PAGE,
+    p_limit: perPage,
+    p_offset: (opts.page ?? 0) * perPage,
   })
   if (error) throw error
   const out = (data ?? {}) as Partial<PlatformAnnouncementPage>

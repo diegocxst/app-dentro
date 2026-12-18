@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
+import { SearchGroup, SearchHit } from '@/components/search/SearchHits'
 import { Badge } from '@/components/ui/Badge'
-import { Card } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { searchAll, type SearchResults } from '@/data/search'
 import { canSeeSection } from '@/lib/access'
@@ -59,16 +59,16 @@ export function SearchPage() {
       ) : (
         <>
           {r.patients.length > 0 && (
-            <Group title="Pacientes">
+            <SearchGroup title="Pacientes">
               {r.patients.map((p) => (
-                <Hit key={p.id} to={`/pacientes/${p.id}`} title={p.full_name} detail={[recordLabel(p.record_number), p.phone_e164 ? formatPhone(p.phone_e164) : ''].filter(Boolean).join(' · ')} />
+                <SearchHit key={p.id} to={`/pacientes/${p.id}`} title={p.full_name} detail={[recordLabel(p.record_number), p.phone_e164 ? formatPhone(p.phone_e164) : ''].filter(Boolean).join(' · ')} />
               ))}
-            </Group>
+            </SearchGroup>
           )}
           {r.quotes.length > 0 && (
-            <Group title="Presupuestos">
+            <SearchGroup title="Presupuestos">
               {r.quotes.map((q) => (
-                <Hit
+                <SearchHit
                   key={q.id}
                   to={`/presupuestos/${q.id}`}
                   title={`${folioLabel(q.folio)} · ${q.patientName}`}
@@ -76,12 +76,12 @@ export function SearchPage() {
                   badge={<Badge tone={quoteColumn(q.status).tone}>{quoteColumn(q.status).label}</Badge>}
                 />
               ))}
-            </Group>
+            </SearchGroup>
           )}
           {r.leads.length > 0 && (
-            <Group title="Leads">
+            <SearchGroup title="Leads">
               {r.leads.map((l) => (
-                <Hit
+                <SearchHit
                   key={l.id}
                   to={`/leads/${l.id}`}
                   title={l.full_name}
@@ -89,33 +89,10 @@ export function SearchPage() {
                   badge={<Badge tone="neutral">{leadStatusLabel(l.status)}</Badge>}
                 />
               ))}
-            </Group>
+            </SearchGroup>
           )}
         </>
       )}
     </div>
-  )
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card as="section" aria-label={title} className="flex flex-col gap-2">
-      <h2 className="m-0 text-subtitle">{title}</h2>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">{children}</ul>
-    </Card>
-  )
-}
-
-function Hit({ to, title, detail, badge }: { to: string; title: string; detail: string; badge?: ReactNode }) {
-  return (
-    <li>
-      <Link to={to} className="flex min-h-11 items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-raised">
-        <span className="flex min-w-0 grow flex-col">
-          <span className="truncate text-ui font-semibold text-ink">{title}</span>
-          {detail && <span className="truncate text-caption text-ink-muted">{detail}</span>}
-        </span>
-        {badge}
-      </Link>
-    </li>
   )
 }

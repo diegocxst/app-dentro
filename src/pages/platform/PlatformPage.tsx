@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { BrandLogo } from '@/brand/BrandLogo'
 import { LoadError } from '@/components/feedback/LoadError'
+import { SearchField } from '@/components/layout/SearchField'
 import { SignOutButton } from '@/components/layout/SignOutButton'
 import { PlatformBell, PlatformMessages } from '@/components/platform/PlatformBell'
 import { Badge } from '@/components/ui/Badge'
@@ -31,6 +32,7 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
 import { PlatformAnnouncementsContent } from './PlatformAnnouncementsContent'
 import { PlatformNoticesContent } from './PlatformNoticesContent'
+import { PlatformSearchContent } from './PlatformSearchContent'
 import { PlatformTicketContent, PlatformTicketsContent } from './PlatformTicketsContent'
 import { PlatformVisitorContent, PlatformVisitorsContent } from './PlatformVisitorsContent'
 import { TenantAdmin } from './TenantAdmin'
@@ -47,12 +49,12 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { d
  * menú (en otros colores, M15-B1); sin clínica, en una pantalla aparte. Solo conteos: nunca datos clínicos.
  * `view`: el resumen con las clínicas o los avisos de la plataforma (M15-B1).
  */
-export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' | 'announcements' | 'visitors' | 'visitor' }) {
+export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices' | 'tickets' | 'ticket' | 'announcements' | 'visitors' | 'visitor' | 'search' }) {
   const { state, active } = useWorkspace()
   if (state.status === 'loading') return <FullPageSpinner />
   if (state.status !== 'ready' || !state.isPlatformAdmin) return <Navigate to="/" replace />
   const content =
-    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : view === 'announcements' ? <PlatformAnnouncementsContent /> : view === 'visitors' ? <PlatformVisitorsContent /> : view === 'visitor' ? <PlatformVisitorContent /> : <AdminContent />
+    view === 'notices' ? <PlatformNoticesContent /> : view === 'tickets' ? <PlatformTicketsContent /> : view === 'ticket' ? <PlatformTicketContent /> : view === 'announcements' ? <PlatformAnnouncementsContent /> : view === 'visitors' ? <PlatformVisitorsContent /> : view === 'visitor' ? <PlatformVisitorContent /> : view === 'search' ? <PlatformSearchContent /> : <AdminContent />
   // Con clínica propia: dentro del panel, con el menú. Sin clínica (p. ej. Lalo): pantalla aparte.
   if (active) {
     return (
@@ -83,7 +85,7 @@ export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices
               Anuncios
             </Link>
           </nav>
-          <div className="grow" />
+          <SearchField admin className="min-w-60 grow basis-60" />
           <PlatformMessages />
           <PlatformBell />
           <SignOutButton tone="night" />

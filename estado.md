@@ -41,6 +41,9 @@
 - Icono de mensajes en dentro - Admin (visitantes de `dentro.mx`), páginas del menú en negritas con número y «Enviar mensaje» en Ayuda y soporte. Sin migraciones. 740 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - Sin confirmar por Diego: la prueba guiada y la ida y vuelta del chat en línea (llegó la conversación #207).
 
+## Ajuste · Buscador en dentro - Admin — CONSTRUIDO, falta probar e integrar (2026-12-18)
+- Rama `feature/buscador-admin`. Sin la línea bajo la barra; buscador de clínicas, tickets, mensajes y anuncios (`/plataforma/buscar`). Sin migraciones. 745 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
+
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
 2. El **ajuste del logo**.
