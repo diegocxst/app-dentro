@@ -1,7 +1,7 @@
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { setGuideTask } from '@/data/onboarding'
-import { guideDone, type GuideTaskId } from '@/lib/onboarding'
-import { ONBOARDING_STEPS } from '@/lib/onboarding-steps'
+import { guideDone, isGuided, nextGuidePath, type GuideTaskId } from '@/lib/onboarding'
+import { ONBOARDING_STEPS, stepLink } from '@/lib/onboarding-steps'
 import { isManager } from '@/lib/roles'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -10,8 +10,12 @@ export function useStep(index: number) {
   const { active, state, refresh } = useWorkspace()
   const navigate = useNavigate()
   const step = ONBOARDING_STEPS[index]!
-  const next = ONBOARDING_STEPS[index + 1]?.path ?? '/'
-  const back = ONBOARDING_STEPS[index - 1]?.path ?? '/'
+  const done = guideDone(active?.tenant.onboarding_state)
+  // Desde la guía sigue la tarea que falta; en el primer recorrido, el paso siguiente.
+  const guided = isGuided(useSearchParams()[0])
+  const next = guided ? nextGuidePath(done, step.task) : (ONBOARDING_STEPS[index + 1]?.path ?? '/')
+  const prev = ONBOARDING_STEPS[index - 1]
+  const back = prev ? stepLink(prev, guided) : '/'
   const fullName = state.status === 'ready' ? (state.profile?.full_name ?? '') : ''
   const firstName = fullName.trim().split(/\s+/)[0] ?? ''
 
@@ -26,7 +30,8 @@ export function useStep(index: number) {
     tenantId: active?.tenant_id ?? '',
     tenant: active?.tenant ?? null,
     canEdit: isManager(active?.role) && active?.tenant.status === 'active',
-    done: guideDone(active?.tenant.onboarding_state),
+    done,
+    guided,
     greeting: firstName ? `Hola, ${firstName}` : 'Te damos la bienvenida',
     back,
     next,

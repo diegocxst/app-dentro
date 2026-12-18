@@ -25,8 +25,8 @@ describe('Inicio de primer uso (E2-A)', () => {
     expect(within(guide).getByRole('progressbar', { name: 'Avance de la guía' })).toHaveAttribute('aria-valuenow', '14')
     expect(within(guide).getByRole('button', { name: 'Marcar como pendiente: Identidad de tu clínica' })).toHaveAttribute('aria-pressed', 'true')
     // La primera tarea pendiente lleva el botón principal.
-    expect(within(guide).getByRole('link', { name: 'Agregar unidades dentales' })).toHaveAttribute('href', '/bienvenida/sucursales')
-    expect(within(guide).getByRole('link', { name: 'Invitar' })).toHaveAttribute('href', '/bienvenida/equipo')
+    expect(within(guide).getByRole('link', { name: 'Agregar unidades dentales' })).toHaveAttribute('href', '/bienvenida/sucursales?guia=1')
+    expect(within(guide).getByRole('link', { name: 'Invitar' })).toHaveAttribute('href', '/bienvenida/equipo?guia=1')
     // E5: el tablero con datos reales (sin datos todavía, en cero).
     const board = screen.getByRole('region', { name: 'Cómo va tu clínica' })
     expect(await within(board).findByText('Todo al día: no tienes presupuestos sin seguimiento.')).toBeInTheDocument()

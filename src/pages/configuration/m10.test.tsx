@@ -136,7 +136,24 @@ describe('M10 · identidad de la clínica', () => {
   it('la guía lleva a Identidad', async () => {
     await renderApp('/', { tenant: fakeTenant({ onboarding_state: { tasks: {} } }) })
     const guide = await screen.findByRole('region', { name: 'Guía de inicio' })
-    expect(within(guide).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/configuracion/identidad')
+    expect(within(guide).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/configuracion/identidad?guia=1')
+  })
+
+  it('desde la guía guarda, marca la tarea y sigue con la siguiente, aunque no cambies nada', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/configuracion/identidad?guia=1', { tenant: fakeTenant({ onboarding_state: { tasks: {} } }) })
+    await user.click(await screen.findByRole('button', { name: 'Guardar y continuar' }))
+    expect(await screen.findByRole('heading', { level: 2, name: '¿Dónde atiendes?' })).toBeInTheDocument()
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('update_tenant_identity', expect.objectContaining({ p_tenant: TENANT_ID }))
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('set_onboarding_task', { p_tenant: TENANT_ID, p_task: 'identity', p_done: true })
+    expect(router.state.location.pathname + router.state.location.search).toBe('/bienvenida/sucursales?guia=1')
+  })
+
+  it('desde la guía se salta las tareas que ya están listas', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/configuracion/identidad?guia=1', { tenant: fakeTenant({ onboarding_state: { tasks: { branches: true, team: true } } }) })
+    await user.click(await screen.findByRole('button', { name: 'Guardar y continuar' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenida/tratamientos'))
   })
 })
 

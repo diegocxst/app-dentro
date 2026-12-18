@@ -1,13 +1,14 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Icon } from '@/components/ui/Icon'
 import { cn } from '@/lib/cn'
-import type { GuideTaskId } from '@/lib/onboarding'
-import { ONBOARDING_STEPS } from '@/lib/onboarding-steps'
+import { isGuided, type GuideTaskId } from '@/lib/onboarding'
+import { ONBOARDING_STEPS, stepLink } from '@/lib/onboarding-steps'
 
 type Props = { current: number; done?: ReadonlySet<GuideTaskId> | undefined; linked?: boolean }
 
 /** Los 5 pasos del onboarding (P04): hechos con palomita turquesa, el actual resaltado. */
 export function OnboardingSteps({ current, done = new Set<GuideTaskId>(), linked = false }: Props) {
+  const guided = isGuided(useSearchParams()[0])
   return (
     <ol aria-label="Pasos" className="m-0 flex list-none flex-col gap-1 p-0">
       {ONBOARDING_STEPS.map((step, i) => {
@@ -39,7 +40,7 @@ export function OnboardingSteps({ current, done = new Set<GuideTaskId>(), linked
         return (
           <li key={step.task} aria-current={on ? 'step' : undefined}>
             {linked && !on ? (
-              <Link to={step.path} className={cn(cls, 'hover:bg-night-raised')}>
+              <Link to={stepLink(step, guided)} className={cn(cls, 'hover:bg-night-raised')}>
                 {body}
               </Link>
             ) : (

@@ -9,7 +9,7 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M15-B3 · Anuncios** (integrada y publicada 2026-12-17).
 - **En línea** (`app.dentro.mx`): publicado **`df2b2e6`** = `main` (M15-B3 · Anuncios, 2026-12-17).
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0056 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 56 migraciones aplicadas, 683 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
+- **Números:** 56 migraciones aplicadas, 688 pruebas de la app, Edge Functions `invite-member` y `document-url` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -18,7 +18,8 @@
 - `/registro?plan=clinica|consultorio` muestra el plan y lo deja preseleccionado al crear la clínica; «¿Quién te recomendó?» opcional, visible solo en dentro - Admin. Migración **0056 `tenant_referrals` aplicada** (2026-12-17; suites `tenant_referrals`, `platform_plans` y `contact` OK en el proyecto real, tipos regenerados, sin avisos nuevos). Compatible con la versión publicada.
 - Verificado en local: 679 pruebas (3 corridas), base TODO OK, 3 mutaciones detectadas, build OK.
 - **Ajuste de diseño en la misma rama (commit aparte, sin migración):** switch «Modo nocturno» en Configuración (por dispositivo; sin elegir, sigue al sistema) y «den» en blanco y «tro» en lavanda claro de día y morado oscuro de noche en la cabecera de Inicio. 683 pruebas.
-- **Sigue:** pruebas guiadas de Diego (registro con plan, referido en dentro - Admin, modo nocturno) → «Sí, integra y sube» → «Sí, publica».
+- **También en la rama (sin migración):** la guía de inicio guarda y abre la siguiente tarea pendiente (enlaces con `?guia=1`), e imagen de anuncios estándar de 1600 × 900 px (16:9, recorte al centro) con la medida en el formulario. 688 pruebas.
+- **Sigue:** pruebas guiadas de Diego (registro con plan, referido en dentro - Admin, modo nocturno, guía e imagen de anuncios) → «Sí, integra y sube» → «Sí, publica».
 
 ## Lo próximo, en orden
 1. **M14-B** página de inicio en `dentro.mx` (precios con el anual de lanzamiento, `noindex`) y **chat para visitantes** que llega al superadmin (falta definir detalles); **ajuste del logo**.

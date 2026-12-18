@@ -142,6 +142,22 @@ describe('onboarding · paso 5 WhatsApp', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
+  it('desde la guía, WhatsApp sigue con el primer paciente', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/bienvenida/whatsapp?guia=1')
+    await user.type(await screen.findByLabelText('WhatsApp de la clínica'), '55 1234 5678')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/pacientes/nuevo?guia=1'))
+  })
+
+  it('desde la guía, los pasos conservan el recorrido y la identidad abre Configuración', async () => {
+    await renderApp('/bienvenida/sucursales?guia=1')
+    const steps = await screen.findByRole('list', { name: 'Pasos' })
+    expect(within(steps).getByRole('link', { name: /Tu equipo/ })).toHaveAttribute('href', '/bienvenida/equipo?guia=1')
+    expect(within(steps).getByRole('link', { name: /Identidad/ })).toHaveAttribute('href', '/configuracion/identidad?guia=1')
+    expect(screen.getByRole('link', { name: 'Atrás' })).toHaveAttribute('href', '/configuracion/identidad?guia=1')
+  })
+
   it('rechaza un número que no se puede interpretar', async () => {
     const user = userEvent.setup()
     await renderApp('/bienvenida/whatsapp')

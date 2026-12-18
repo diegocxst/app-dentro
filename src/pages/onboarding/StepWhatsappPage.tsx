@@ -11,7 +11,7 @@ import { useStep } from './useStep'
 
 /** P04 paso 5: WhatsApp de la clínica. Meta (M11) llega en E6: aquí solo se explica. */
 export function StepWhatsappPage() {
-  const { tenantId, tenant, canEdit, done, greeting, back, complete } = useStep(4)
+  const { tenantId, tenant, canEdit, done, greeting, back, next, complete } = useStep(4)
   const [phone, setPhone] = useState(tenant?.whatsapp_e164 ? formatPhone(tenant.whatsapp_e164) : '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -64,7 +64,7 @@ export function StepWhatsappPage() {
         </Card>
         <StepFooter back={back}>
           <Button type="submit" size="lg" loading={busy} disabled={!canEdit}>
-            Terminar
+            {next === '/' ? 'Terminar' : 'Continuar'}
           </Button>
         </StepFooter>
       </form>

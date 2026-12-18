@@ -5,7 +5,7 @@ import { buttonClasses } from '@/components/ui/button-styles'
 import { Icon } from '@/components/ui/Icon'
 import { setGuideTask } from '@/data/onboarding'
 import { cn } from '@/lib/cn'
-import { guideDone, GUIDE_TASKS, GUIDE_TOTAL, minutesLeft, type GuideTaskId } from '@/lib/onboarding'
+import { guideDone, guidedPath, GUIDE_TASKS, GUIDE_TOTAL, minutesLeft, type GuideTaskId } from '@/lib/onboarding'
 import { isManager } from '@/lib/roles'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -82,7 +82,7 @@ export function GuideCard() {
               </div>
               <span className="text-label font-normal text-ink-muted">{t.minutes} min</span>
               {!isDone && (
-                <Link to={t.path} className={buttonClasses(t.id === firstPending ? 'primary' : 'secondary', 'sm')}>
+                <Link to={guidedPath(t.path)} className={buttonClasses(t.id === firstPending ? 'primary' : 'secondary', 'sm')}>
                   {t.cta}
                 </Link>
               )}

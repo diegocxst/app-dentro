@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { setGuideTask } from '@/data/onboarding'
 import { clearClinicLogo, removeLogoFile, uploadClinicLogo } from '@/data/branding'
 import { useFilePreview } from '@/hooks/useFilePreview'
 import { clinicInitials, ownerLine } from '@/lib/clinic-identity'
 import { ensureBrandContrast, isHexColor } from '@/lib/color'
 import { rpcErrorMessage } from '@/lib/errors'
+import { guideDone, isGuided, nextGuidePath } from '@/lib/onboarding'
 import { formatPhone, normalizePhone } from '@/lib/phone'
 import { isManager } from '@/lib/roles'
 import { identitySchema, OWNER_TITLES, type IdentityValues } from '@/lib/schemas'
@@ -25,6 +27,8 @@ import { useWorkspace } from '@/workspace/workspace-context'
 /** M10 · P31: identidad de la clínica (nombre, responsable, color, logo y contacto). */
 export function IdentityPage() {
   const { active, logoUrl, refresh } = useWorkspace()
+  const navigate = useNavigate()
+  const guided = isGuided(useSearchParams()[0])
   const tenant = active?.tenant
   const canEdit = isManager(active?.role) && tenant?.status === 'active'
   const [logo, setLogo] = useFilePreview()
@@ -60,6 +64,7 @@ export function IdentityPage() {
   const previewColor = isHexColor(color ?? '') ? brand.color : tenant.brand_color
   const shownLogo = removeLogo ? null : (logo?.url ?? logoUrl)
   const logoChanged = Boolean(logo) || removeLogo
+  const done = guideDone(tenant.onboarding_state)
 
   const onSubmit = handleSubmit(async (v) => {
     setNotice(null)
@@ -83,7 +88,13 @@ export function IdentityPage() {
       }
       setLogo(null)
       setRemoveLogo(false)
+      // La identidad ya quedó guardada: si falla la marca, la guía solo queda pendiente.
+      if (!done.has('identity')) await setGuideTask(tenant.id, 'identity', true).catch(() => undefined)
       await refresh()
+      if (guided) {
+        navigate(nextGuidePath(done, 'identity'))
+        return
+      }
       reset(v)
       setNotice({ tone: 'success', text: 'Listo. Guardamos la identidad de tu clínica.' })
     } catch (e) {
@@ -93,7 +104,7 @@ export function IdentityPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Configuración" title="Identidad de tu clínica" actions={<Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>} />
+      <PageHeader eyebrow="Configuración" title="Identidad de tu clínica" actions={<Link to={guided ? '/' : '/configuracion'} className="text-ui font-semibold text-violet">{guided ? 'Hacerlo después' : 'Volver'}</Link>} />
       {!canEdit && <Alert tone="info" className="mb-6">Solo la dueña, el dueño o la administración pueden cambiar la identidad.</Alert>}
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
@@ -159,8 +170,8 @@ export function IdentityPage() {
         </div>
         {canEdit && (
           <div className="flex justify-end">
-            <Button type="submit" size="lg" loading={isSubmitting} disabled={!isDirty && !logoChanged}>
-              Guardar cambios
+            <Button type="submit" size="lg" loading={isSubmitting} disabled={!guided && !isDirty && !logoChanged}>
+              {guided ? 'Guardar y continuar' : 'Guardar cambios'}
             </Button>
           </div>
         )}

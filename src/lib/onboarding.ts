@@ -36,6 +36,24 @@ export function guideProgress(state: Json | null | undefined): { done: number; t
   return { done: guideDone(state).size, total: GUIDE_TOTAL }
 }
 
+/** Marca de los enlaces de la guía: al guardar, la pantalla sigue con la tarea que falta. */
+const GUIDED_PARAM = 'guia'
+export const guidedPath = (path: string) => `${path}?${GUIDED_PARAM}=1`
+export const isGuided = (params: URLSearchParams) => params.get(GUIDED_PARAM) === '1'
+
+/** La siguiente tarea sin terminar después de `current` (o la primera que se saltó); null si ya no falta nada. */
+export function nextGuideTask(done: ReadonlySet<GuideTaskId>, current: GuideTaskId): GuideTask | null {
+  const at = GUIDE_TASKS.findIndex((t) => t.id === current)
+  const order = [...GUIDE_TASKS.slice(at + 1), ...GUIDE_TASKS.slice(0, at)]
+  return order.find((t) => !done.has(t.id)) ?? null
+}
+
+/** A dónde ir al terminar `current` desde la guía. */
+export function nextGuidePath(done: ReadonlySet<GuideTaskId>, current: GuideTaskId): string {
+  const next = nextGuideTask(done, current)
+  return next ? guidedPath(next.path) : '/'
+}
+
 /** Minutos que faltan para terminar la guía. */
 export function minutesLeft(done: Set<GuideTaskId>): number {
   return GUIDE_TASKS.reduce((sum, t) => sum + (done.has(t.id) ? 0 : t.minutes), 0)

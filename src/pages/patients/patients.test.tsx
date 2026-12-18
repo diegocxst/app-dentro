@@ -124,6 +124,18 @@ describe('P16 · nuevo paciente', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Laura Prueba' })).toBeInTheDocument()
   })
 
+  it('desde la guía sigue con el presupuesto de ese paciente', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp('/pacientes/nuevo?guia=1')
+    await user.type(await screen.findByLabelText('Nombre completo'), 'Laura Prueba')
+    await user.click(screen.getByRole('radio', { name: 'Firma en pantalla' }))
+    await user.click(screen.getByRole('checkbox', { name: /Confirmo que el paciente dio su consentimiento/ }))
+    signOn(screen.getByRole('img', { name: 'Firma del paciente' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar paciente' }))
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/presupuestos/nuevo?guia=1&paciente=p-1'))
+    expect(await screen.findByRole('link', { name: 'Laura Prueba' })).toBeInTheDocument()
+  })
+
   it('un doctor no elige doctor tratante (queda él)', async () => {
     await renderApp('/pacientes/nuevo', { role: 'doctor' })
     await screen.findByLabelText('Nombre completo')
