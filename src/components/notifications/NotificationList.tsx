@@ -8,8 +8,8 @@ type Notice = { id: string; created_at: string; opened_at: string | null }
 type Described = { label: string; title: string; detail: string; href: string }
 
 /**
- * Lista de notificaciones (campana, Inicio y página). Cada una va en su propio
- * contenedor (Diego, 2026-12-17). Las no abiertas llevan un fondo lavanda sutil y un punto; tocar una la marca abierta y lleva a lo que avisa.
+ * Lista de notificaciones (campana, Inicio y página). Las no abiertas llevan un fondo
+ * lavanda sutil y un punto; tocar una la marca abierta y lleva a lo que avisa.
  * M15-B1: con `describeItem` sirve también para los avisos de dentro - Admin.
  */
 export function NotificationList<T extends Notice = NotificationItem>({
@@ -26,7 +26,7 @@ export function NotificationList<T extends Notice = NotificationItem>({
   const today = useClinicToday()
   const [now] = useState(() => Date.now())
   return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {items.map((n) => {
         const d = describeItem ? describeItem(n) : describe(n as unknown as NotificationItem, today)
         const unread = !n.opened_at
@@ -36,8 +36,8 @@ export function NotificationList<T extends Notice = NotificationItem>({
               to={d.href}
               onClick={() => onOpen(n)}
               className={cn(
-                'flex items-start gap-2.5 rounded-md border px-3 py-2.5 hover:border-violet hover:bg-lavender',
-                unread ? 'border-border-strong bg-lavender/60' : 'border-border bg-transparent',
+                'flex items-start gap-2.5 rounded-md px-2.5 py-2 hover:bg-lavender',
+                unread ? 'bg-lavender/60' : 'bg-transparent',
               )}
             >
               <span
