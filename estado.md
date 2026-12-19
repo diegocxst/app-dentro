@@ -1,13 +1,13 @@
 # estado.md — dentro
-Última actualización: 2026-12-18 · Por: Diego (con Claude)
+Última actualización: 2026-12-19 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del movimiento lateral en el celular (2026-12-18). M16-B está construida en su rama, sin integrar.
-- **En línea** (`app.dentro.mx`): publicado **`ef18bb5`** (sin movimiento lateral en el celular, 2026-12-18).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta M16-B (notificaciones en el celular, 2026-12-19).
+- **En línea** (`app.dentro.mx`): publicado **`32f1bd7`** (M16-B, notificaciones en el celular, 2026-12-19).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0058 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 58 migraciones aplicadas, 795 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
@@ -47,13 +47,12 @@
 ## Ajuste · Movimiento lateral en el celular (usuarios) — publicado (2026-12-18, `ef18bb5`)
 - El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. 745 pruebas ×3, base TODO OK, build OK. Prueba de Diego en su iPhone: «Todo bien».
 
-## M16-B · Notificaciones en el celular — APLICADA, sin integrar ni publicar (2026-12-18)
-- Rama `feature/m16-b-notificaciones`. **0058 aplicada**, llaves guardadas como secretos, `send-push` desplegada y el envío activado. 10 suites remotas OK; la base llama a la función con su clave y la revisión de cada minuto corre bien. Todavía no hay dispositivos activos.
-- 795 pruebas (×3 antes de aplicar, ×1 con los tipos definitivos), base TODO OK, 5 mutaciones, build OK. Tarjeta e interruptor revisados en tamaño celular, por separado (sin sesión abierta). **Sin probar:** un envío a un celular real.
-- **Espera «Sí, integra y publica»:** las pruebas guiadas de Diego son en su celular y necesitan el sitio publicado. Publicar incluye `sw.js` y `.htaccess` (`docs/despliegue.md`).
+## M16-B · Notificaciones en el celular — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `32f1bd7`)
+- 0058 aplicada, `send-push` desplegada y el envío activado (2026-12-18). Integrada, subida y publicada (2026-12-19). 795 pruebas, base TODO OK, build OK. Detalle en `docs/historial.md`.
+- **Sin probar:** un envío a un celular real. Faltan las pruebas guiadas de Diego en su iPhone (activar, tarea con hora y celular bloqueado, tocar el aviso, apagar).
 
 ## Lo próximo, en orden
-1. **Integrar, publicar y probar M16-B** en el celular de Diego.
+1. **Pruebas de Diego de M16-B** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
@@ -76,6 +75,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-19: **publicado `32f1bd7`** en `app.dentro.mx` (M16-B: notificaciones en el celular; 0058 ya aplicada). Paquete `publicaciones/dentro-32f1bd7.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió), `sw.js`, `.htaccess` (reemplazo) y al final `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 10 archivos idénticos al build (SHA-256), `sw.js` como JavaScript con `no-cache`, `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `.htaccess` e `index.html` de `dentro-ef18bb5.zip`.
 - 2026-12-18: **publicado `ef18bb5`** en `app.dentro.mx` (movimiento lateral en el celular; sin migraciones). Paquete `publicaciones/dentro-ef18bb5.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel, sin aviso de administrador. Comprobado: los 8 archivos idénticos al build (SHA-256).
 - 2026-12-18: **publicado `f5a0e91` en `dentro.mx`** (M14-B2: chat «Escríbenos»; la app no cambió). Paquete `publicaciones/sitio-f5a0e91.zip`. Claude subió los 2 `assets` nuevos y luego `index.html` (reemplazo) a `public_html` desde hPanel (cuenta de Diego); `brand` y `.htaccess` no cambiaron. Comprobado: los 3 archivos idénticos al build (SHA-256), `noindex`, `.htaccess` 403, el chat abre en celular y computadora sin errores de consola, `visitor-chat` acepta `https://dentro.mx`; `app.dentro.mx` idéntica y `/pacientes` 200. Sin enviar mensajes. Para volver atrás: `index.html` de `sitio-5f4e0c1.zip`.
 - 2026-12-18: **publicado `55939f9`** en `app.dentro.mx` (enlace en el saludo de Inicio; sin migraciones). Paquete `publicaciones/dentro-55939f9.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.

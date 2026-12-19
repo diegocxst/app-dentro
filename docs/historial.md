@@ -738,7 +738,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» lleva a la primera tarea pendiente de la guía (`HomePage.tsx`). Sin migraciones.
 - **Para M16-B:** en iPhone las notificaciones piden iOS 16.4 o posterior y dentro agregada a la pantalla de inicio.
 
-## M16-B · Notificaciones en el celular (aplicada 2026-12-18; sin integrar ni publicar)
+## M16-B · Notificaciones en el celular (aplicada 2026-12-18, publicada 2026-12-19)
 - **Decisiones:** `docs/decisiones.md` (2026-12-17 y 2026-12-18).
 - **Base:** migración **0058** `push_notifications`: `private.push_subscriptions` (una fila por dispositivo), `private.push_config` y `pushed_at` en los avisos de las dos campanas. `private.run_push` corre cada minuto: crea los avisos por hora de quien tiene notificaciones activas y solo llama a `send-push` si hay algo por enviar. `claim_push` entrega los avisos actuando como cada persona, para respetar lo que puede ver, y los marca enviados antes de enviarlos: nunca se repiten, pero uno cuyo envío falle no se reintenta después.
 - **Edge Function `send-push`:** cifra cada aviso para su dispositivo (RFC 8291, comprobado con el ejemplo del estándar) y quita los que ya no existen. Sus textos son los de la campana; una prueba los compara: **un tipo nuevo de aviso se agrega también en `textOf`**.
