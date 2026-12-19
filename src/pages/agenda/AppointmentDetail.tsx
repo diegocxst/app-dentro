@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReminderRow } from "@/components/agenda/ReminderRow";
 import { MedicalAlertsBar } from "@/pages/patients/MedicalAlertsBar";
 import { Link } from "react-router";
 import { Alert } from "@/components/ui/Alert";
@@ -118,6 +119,7 @@ export function AppointmentDetail({
             {kindLabel(a.kind)}
             {a.treatment_name ? ` · ${a.treatment_name}` : ""}
           </dd>
+          {open && <ReminderRow kind="cita" id={a.id} />}
           {a.notes && (
             <>
               <dt className="text-ink-muted">Notas</dt>

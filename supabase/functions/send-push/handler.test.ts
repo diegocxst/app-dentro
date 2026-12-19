@@ -61,6 +61,9 @@ describe('textos', () => {
     { kind: 'quote_no_reply', quote_id: 'q1', quote_folio: 12, patient_name: 'Ana Ficticia' },
     { kind: 'event', event_id: 'e1', event_title: 'Junta', event_starts_at: '2026-12-19T03:30:00Z', event_for_team: true },
     { kind: 'event', event_id: 'e1', event_title: 'Comida', event_starts_at: '2026-12-19T20:00:00Z', actor_name: 'Rosa' },
+    { kind: 'appointment_reminder', appointment_id: 'c1', appointment_starts_at: '2026-12-19T06:30:00Z', patient_name: 'Ana Ficticia', appointment_doctor: 'Dra. Ruiz', branch_tz: 'America/Tijuana' },
+    { kind: 'appointment_reminder', appointment_id: 'c1', appointment_starts_at: '2026-12-19T16:30:00Z', lead_name: 'Luis Ficticio' },
+    { kind: 'event_reminder', event_id: 'e1', event_title: 'Junta', event_starts_at: '2026-12-19T06:30:00Z', event_for_team: true, branch_tz: 'America/Tijuana' },
     { kind: 'trial_ending', notice_days: 1 },
     { kind: 'trial_ending', notice_days: 7 },
     { kind: 'trial_expired' },
@@ -97,6 +100,12 @@ describe('textos', () => {
   it('lleva el título y el nombre del paciente, y abre el aviso en su clínica', () => {
     expect(messagesFor([item({ kind: 'task_reminder', task_id: 'k1', task_title: 'Llamar', patient_name: 'Ana Ficticia' })])).toEqual([
       { title: 'Recordatorio', body: 'Llamar · Ana Ficticia', url: '/abrir?ir=%2Fseguimientos%2Fk1&aviso=n1&clinica=t1', tag: 'n1' },
+    ])
+  })
+
+  it('el recordatorio de una cita lleva paciente, hora de su sucursal y doctor', () => {
+    expect(messagesFor([item({ kind: 'appointment_reminder', appointment_id: 'c1', appointment_starts_at: '2026-12-19T06:30:00Z', patient_name: 'Ana Ficticia', appointment_doctor: 'Dra. Ruiz', branch_tz: 'America/Tijuana' })])).toEqual([
+      { title: 'Recordatorio de cita', body: 'Ana Ficticia · 18 dic, 22:30 · Dra. Ruiz', url: '/abrir?ir=%2Fagenda%3Ffecha%3D2026-12-18%26cita%3Dc1&aviso=n1&clinica=t1', tag: 'n1' },
     ])
   })
 

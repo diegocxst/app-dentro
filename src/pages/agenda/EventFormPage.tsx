@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ReminderField } from '@/components/agenda/ReminderField'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -9,9 +10,9 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { createEvent, eventConflicts, getEvent, updateEvent, type CalendarEvent, type EventConflict, type EventInput } from '@/data/events'
+import { createEvent, eventConflicts, getEvent, setEventReminder, updateEvent, type CalendarEvent, type EventConflict, type EventInput } from '@/data/events'
 import { useDoctors } from '@/hooks/useDoctors'
-import { addDays, dayLabel, DEFAULT_TZ, pastWarning, todayIn, zonedParts } from '@/lib/agenda'
+import { addDays, dayLabel, DEFAULT_TZ, pastWarning, todayIn, zonedParts, zonedToUtc } from '@/lib/agenda'
 import { isTreating } from '@/lib/access'
 import {
   EVENT_KINDS,
@@ -26,6 +27,7 @@ import {
   type EventRepeat,
   type EventScope,
 } from '@/lib/events'
+import { reminderForm, reminderMinutes } from '@/lib/reminders'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
@@ -113,6 +115,9 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
   const untouched = Boolean(existing && form.date === (days?.first ?? '') && (form.allDay || form.from === (start?.time ?? '')))
   const pastNote = untouched ? null : pastWarning(form.date, form.allDay ? null : form.from, tz)
   const [conflicts, setConflicts] = useState<EventConflict[] | null>(null)
+  const [remind, setRemind] = useState(() => reminderForm(existing?.remind_minutes))
+  // El evento ya se guardó pero el recordatorio no: al reintentar se edita ese, no se crea otro.
+  const [saved, setSaved] = useState<{ id: string; scope: EventScope } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof EventForm>(k: K, v: EventForm[K]) => {
@@ -134,6 +139,8 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
     if (!branch) return setError('Elige la sucursal.')
     const times = eventTimes(form, tz)
     if ('error' in times) return setError(times.error)
+    const reminder = form.allDay ? { minutes: null } : reminderMinutes(remind)
+    if ('error' in reminder) return setError(reminder.error)
     const input: EventInput = {
       branchId,
       title: form.title,
@@ -157,7 +164,22 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
           return
         }
       }
-      const savedId = existing ? (await updateEvent(existing.id, input, scope), existing.id) : (await createEvent(input)).id
+      let target = existing ? { id: existing.id, scope } : saved
+      if (target) await updateEvent(target.id, input, target.scope)
+      else {
+        const made = await createEvent(input)
+        target = { id: made.id, scope: made.series_id ? 'series' : 'one' }
+      }
+      // En toda la serie se fija siempre: los demás pueden traer otro recordatorio.
+      if (!form.allDay && (existing ? scope === 'series' || reminder.minutes !== existing.remind_minutes : saved || reminder.minutes !== null)) {
+        try {
+          await setEventReminder(target.id, reminder.minutes, target.scope)
+        } catch {
+          if (!existing) setSaved(target)
+          return setError('El evento ya quedó guardado, pero no el recordatorio. Inténtalo otra vez.')
+        }
+      }
+      const savedId = target.id
       navigate(`/agenda?${new URLSearchParams({ fecha: form.date, evento: savedId }).toString()}`)
     } catch (err) {
       setConflicts(null)
@@ -250,6 +272,14 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
               )}
             </>
           )}
+          <ReminderField
+            value={remind}
+            onChange={setRemind}
+            at="del evento"
+            hint={form.allDay ? 'Un evento de todo el día no lleva recordatorio.' : whoValue === TEAM ? 'Le llega a todo el equipo de la sucursal.' : whoValue ? 'Le llega a quien le apartas el horario.' : 'Te llega a ti.'}
+            startsAt={form.date && form.from ? zonedToUtc(form.date, form.from, tz) : null}
+            disabled={form.allDay}
+          />
           {pastNote && (
             <p role="status" className="m-0 text-caption font-semibold text-warning sm:col-span-2">
               {pastNote}
@@ -292,7 +322,7 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
             </Button>
           ) : (
             <Button type="submit" loading={busy}>
-              {existing ? 'Guardar cambios' : 'Guardar evento'}
+              {existing || saved ? 'Guardar cambios' : 'Guardar evento'}
             </Button>
           )}
           <Link to="/agenda" className={buttonClasses('ghost')}>

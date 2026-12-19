@@ -54,7 +54,13 @@
 ## M16-B2 · Notificaciones al entrar — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `84ba913`)
 - Sin migraciones. Ventana «Activa tus notificaciones» al abrir dentro como app (Inicio y dentro - Admin) en lugar de la tarjeta, y reactivación sola al volver a iniciar sesión, por persona y dispositivo. 801 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Ventana revisada en celular y tableta. **Sin probar:** en un iPhone real.
 
+## M8-C · Recordatorio en citas y eventos — CONSTRUIDA, esperando aprobación (2026-12-19, rama `feature/m8-c-recordatorios-agenda`)
+- Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. 818 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
+- **Sin aplicar:** la migración **0059** y el nuevo despliegue de `send-push`. Hasta entonces, guardar un recordatorio en `localhost` da error. Tipos de la base provisionales.
+- Falta: revisión dentro de la app con sesión y pruebas guiadas de Diego.
+
 ## Lo próximo, en orden
+- **M8-C:** aplicar 0059, desplegar `send-push`, tipos definitivos y pruebas guiadas.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).

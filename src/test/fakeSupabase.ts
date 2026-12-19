@@ -1295,6 +1295,37 @@ const eventFields = (id: unknown) => {
   const e = fakeDb.calendar_events.find((x) => x.id === id)
   return { event_id: id ?? null, event_title: e?.title ?? null, event_starts_at: e?.starts_at ?? null, event_all_day: e?.all_day ?? null, event_for_team: e?.for_team ?? null, event_repeat: e?.repeat ?? null, event_branch_id: e?.branch_id ?? null }
 }
+/** Datos de la cita de un recordatorio (0059). `recipient`: al doctor no se le repite su nombre. */
+const apptFields = (n: Row) => {
+  const a = fakeDb.appointments.find((x) => x.id === n.appointment_id)
+  const doc = fakeDb.memberships.find((m) => m.id === a?.doctor_id)
+  const branch = a?.branch_id ?? fakeDb.calendar_events.find((x) => x.id === n.event_id)?.branch_id
+  return { appointment_id: n.appointment_id ?? null, appointment_starts_at: a?.starts_at ?? null, appointment_doctor: doc && doc.id !== n.recipient ? memberLabel(doc) : null, branch_tz: branch ? branchTz(branch) : null }
+}
+/** Como los triggers de 0059: si cambió la hora, la persona o el recordatorio, cuenta desde ahora y el aviso anterior se quita. */
+const reminderReset = (row: Row, prev: Row, kind: 'appointment_reminder' | 'event_reminder') => {
+  if (row.all_day) row.remind_minutes = null
+  const same = ['doctor_id', 'member_id', 'for_team', 'remind_minutes'].every((k) => (row[k] ?? null) === (prev[k] ?? null)) && Date.parse(String(row.starts_at)) === Date.parse(String(prev.starts_at))
+  if (same) return
+  row.remind_set_at = new Date().toISOString()
+  const key = kind === 'event_reminder' ? 'event_id' : 'appointment_id'
+  fakeDb.notifications = fakeDb.notifications.filter((n) => !(n.kind === kind && n[key] === row.id))
+}
+/** Como ensure_due_notifications (0059): recordatorios de citas y eventos que ya llegaron y no han terminado. */
+function ensureAgendaReminders(tenant: unknown, me: Row) {
+  const now = Date.now()
+  const due = (r: Row) => {
+    if (r.tenant_id !== tenant || r.remind_minutes == null || Date.parse(String(r.ends_at)) <= now) return false
+    const at = Date.parse(String(r.starts_at)) - Number(r.remind_minutes) * 60_000
+    return at <= now && at > Date.parse(String(r.remind_set_at ?? r.created_at))
+  }
+  const once = (kind: string, key: string, id: unknown) => {
+    if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === kind && n[key] === id)) notify(tenant, me.id, kind, { [key]: id })
+  }
+  for (const a of fakeDb.appointments) if (due(a) && apptUp(a) && (a.doctor_id === me.id || a.created_by === me.user_id)) once('appointment_reminder', 'appointment_id', a.id)
+  for (const e of fakeDb.calendar_events) if (due(e) && (e.member_id === me.id || (e.for_team && inBranch(me, e.branch_id)))) once('event_reminder', 'event_id', e.id)
+}
+const apptUp = (a: Row) => ['programada', 'confirmada'].includes(String(a.status))
 const branchTz = (branch: unknown) => String(fakeDb.branches.find((b) => b.id === branch)?.timezone ?? DEFAULT_TZ)
 /** Como private.event_occurrences: valida y genera las repeticiones (hora local de la sucursal). */
 function eventOccurrences(tz: string, allDay: boolean, startsAt: unknown, endsAt: unknown, repeat: string, until: unknown): { error: string } | [string, string][] {
@@ -1348,6 +1379,38 @@ const notifyEvent = (e: Row, actor: Row) => {
   if (e.for_team) {
     for (const m of fakeDb.memberships.filter((x) => x.tenant_id === e.tenant_id && x.status === 'active' && x.user_id && x.id !== actor.id && inBranch(x, e.branch_id))) notify(e.tenant_id, m.id, 'event', { event_id: e.id, actor: actor.id })
   } else if (e.member_id !== actor.id && fakeDb.memberships.some((x) => x.id === e.member_id && x.user_id)) notify(e.tenant_id, e.member_id, 'event', { event_id: e.id, actor: actor.id })
+}
+
+/** set_appointment_reminder y set_event_reminder (0059), con los mismos límites. */
+function reminderRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  if (fn !== 'set_appointment_reminder' && fn !== 'set_event_reminder') return null
+  const min = (args.p_minutes ?? null) as number | null
+  const badMinutes = min !== null && (!Number.isInteger(min) || min < 0 || min > 43_200)
+  if (fn === 'set_appointment_reminder') {
+    const a = fakeDb.appointments.find((x) => x.id === args.p_appointment)
+    if (!a) return taskErr('P0002', 'Cita no encontrada')
+    if (!apptUp(a)) return taskErr('22023', 'Solo se editan citas programadas o confirmadas')
+    if (badMinutes) return taskErr('22023', 'El recordatorio va de 0 minutos a 30 días antes')
+    const prev = { ...a }
+    a.remind_minutes = min
+    reminderReset(a, prev, 'appointment_reminder')
+    return Promise.resolve({ data: null, error: null })
+  }
+  const ev = fakeDb.calendar_events.find((x) => x.id === args.p_event)
+  const me = ev ? taskMe(ev.tenant_id) : undefined
+  if (!ev || !me || !eventSeen(ev, me)) return taskErr('P0002', 'Evento no encontrado')
+  if (!eventEditable(ev, me)) return taskErr('42501', 'No puedes editar este evento')
+  const scope = String(args.p_scope ?? 'one')
+  if (!['one', 'series'].includes(scope) || (scope === 'series' && !ev.series_id)) return taskErr('22023', 'Revisa qué eventos cambiar')
+  if (badMinutes) return taskErr('22023', 'El recordatorio va de 0 minutos a 30 días antes')
+  if (min !== null && ev.all_day) return taskErr('22023', 'Un evento de todo el día no lleva recordatorio')
+  const rows = fakeDb.calendar_events.filter((x) => !x.all_day && (x.remind_minutes ?? null) !== min && (x.id === ev.id || (scope === 'series' && x.series_id === ev.series_id && Date.parse(String(x.ends_at)) > Date.now())))
+  for (const x of rows) {
+    const prev = { ...x }
+    x.remind_minutes = min
+    reminderReset(x, prev, 'event_reminder')
+  }
+  return Promise.resolve({ data: rows.length, error: null })
 }
 
 function eventRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
@@ -1409,7 +1472,11 @@ function eventRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         starts_at: new Date(Date.parse(start)).toISOString(), ends_at: new Date(Date.parse(start) + len).toISOString(), updated_at: new Date().toISOString() }
     })
     if (eventOverlaps(next, new Set(next.map((x) => x.id)))) return taskErr('23P01', 'calendar_events_no_member_overlap')
-    for (const n of next) Object.assign(fakeDb.calendar_events.find((x) => x.id === n.id)!, n)
+    for (const n of next) {
+      const row = fakeDb.calendar_events.find((x) => x.id === n.id)!
+      const prev = { ...row }
+      reminderReset(Object.assign(row, n), prev, 'event_reminder')
+    }
     if (member !== ev.member_id || forTeam !== Boolean(ev.for_team)) notifyEvent(fakeDb.calendar_events.find((x) => x.id === ev.id)!, me)
     return Promise.resolve({ data: next.length, error: null })
   }
@@ -1490,6 +1557,11 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       if (n.event_id) {
         const e = fakeDb.calendar_events.find((x) => x.id === n.event_id)
         if (!e || !eventSeen(e, me)) return false
+        if (n.kind === 'event_reminder' && Date.parse(String(e.ends_at)) <= now) return false
+      }
+      if (n.appointment_id) {
+        const a = fakeDb.appointments.find((x) => x.id === n.appointment_id)
+        if (!a || !apptUp(a) || Date.parse(String(a.ends_at)) <= now) return false
       }
       if (n.ticket_id) {
         const st = fakeDb.support_tickets.find((x) => x.id === n.ticket_id)
@@ -1536,6 +1608,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         if (!fakeDb.notifications.some((n) => n.recipient === me.id && n.kind === 'quote_no_reply' && n.quote_id === q.id && n.ref_date === ref)) notify(q.tenant_id, me.id, 'quote_no_reply', { quote_id: q.id, ref_date: ref })
       }
     }
+    ensureAgendaReminders(args.p_tenant, me)
     ensureTrialNotices(args.p_tenant, me)
     ensureAnnouncementNotices(args.p_tenant, me)
     const mine = fakeDb.notifications.filter((n) => n.tenant_id === args.p_tenant && n.recipient === me.id && visible(n))
@@ -1552,7 +1625,9 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       const t = fakeDb.tasks.find((x) => x.id === n.task_id)
       const qid = n.quote_id ?? t?.quote_id ?? null
       const q = fakeDb.quotes.find((x) => x.id === qid)
-      const pid = t?.patient_id ?? q?.patient_id ?? null
+      const ap1 = fakeDb.appointments.find((x) => x.id === n.appointment_id)
+      const pid = t?.patient_id ?? q?.patient_id ?? ap1?.patient_id ?? null
+      const lid = t?.lead_id ?? ap1?.lead_id ?? null
       const am = fakeDb.memberships.find((m) => m.id === n.actor)
       const ap = fakeDb.profiles.find((p) => p.id === am?.user_id)
       return {
@@ -1561,8 +1636,9 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         task_id: n.task_id, task_title: t?.title ?? null, task_status: t?.status ?? null, due_date: t?.due_date ?? null,
         due_time: t?.due_time ? String(t.due_time).slice(0, 5) : null, quote_id: qid, quote_folio: q?.folio ?? null,
         patient_id: pid, patient_name: fakeDb.patients.find((p) => p.id === pid)?.full_name ?? null,
-        lead_id: t?.lead_id ?? null, lead_name: fakeDb.leads.find((l) => l.id === t?.lead_id)?.full_name ?? null,
+        lead_id: lid, lead_name: fakeDb.leads.find((l) => l.id === lid)?.full_name ?? null,
         ...eventFields(n.event_id),
+        ...apptFields(n),
         ...ticketFields(n.ticket_id),
         ...announcementFields(n),
         ...accountFields(n),
@@ -1714,7 +1790,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   if (push) return push
   const task = taskRpc(fn, args)
   if (task) return task
-  const calendar = eventRpc(fn, args)
+  const calendar = reminderRpc(fn, args) ?? eventRpc(fn, args)
   if (calendar) return calendar
   const commission = commissionRpc(fn, args)
   if (commission) return commission
@@ -1945,7 +2021,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const row = {
       id: `cita-${fakeDb.appointments.length + 1}`, tenant_id: TENANT_ID, patient_id: null, lead_id: l.id, status: 'programada', kind: 'valoracion',
       doctor_id: args.p_doctor, branch_id: args.p_branch, chair_id: args.p_chair, starts_at: args.p_starts_at, ends_at: args.p_ends_at,
-      treatment_id: args.p_treatment ?? null, notes: args.p_notes ?? null, cancel_reason: null,
+      treatment_id: args.p_treatment ?? null, notes: args.p_notes ?? null, cancel_reason: null, created_by: current?.user.id ?? null,
     }
     fakeDb.appointments.push(row)
     l.status = 'valoracion'
@@ -1996,13 +2072,15 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const a = fakeDb.appointments.find((x) => x.id === args.p_appointment)
       if (!a) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })
       const prev = String(a.starts_at)
+      const before = { ...a }
       Object.assign(a, fields, { status: 'programada' })
+      reminderReset(a, before, 'appointment_reminder')
       closeAppointmentTasks(a, prev)
       return Promise.resolve({ data: a, error: null })
     }
     const row = {
       id: `cita-${fakeDb.appointments.length + 1}`, tenant_id: TENANT_ID, patient_id: args.p_patient, status: 'programada',
-      cancel_reason: null, created_by: 'u-1', created_at: '2026-11-16T12:00:00Z', updated_at: '2026-11-16T12:00:00Z', ...fields,
+      cancel_reason: null, created_by: current?.user.id ?? 'u-1', created_at: '2026-11-16T12:00:00Z', updated_at: '2026-11-16T12:00:00Z', ...fields,
     }
     fakeDb.appointments.push(row)
     return Promise.resolve({ data: row, error: null })

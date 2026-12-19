@@ -27,6 +27,10 @@ export type PushItem = {
   event_starts_at?: string | null
   event_all_day?: boolean | null
   event_for_team?: boolean | null
+  appointment_id?: string | null
+  appointment_starts_at?: string | null
+  appointment_doctor?: string | null
+  branch_tz?: string | null
   notice_days?: number | null
   plan_kind?: string | null
   ticket_id?: string | null
@@ -60,12 +64,14 @@ const PLAN: Record<string, string> = { clinic: 'Clínica', independent: 'Consult
 const TICKET_KIND: Record<string, string> = { duda: 'Duda', falla: 'Falla', plan: 'Cambio de plan' }
 
 const folio = (n: number) => `P-${String(n).padStart(4, '0')}`
-const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+const dayOf = (iso: string, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+const zoneOf = (n: PushItem) => n.branch_tz ?? TZ
 function whenOf(n: PushItem): string | null {
-  if (!n.event_starts_at) return null
-  const at = new Date(n.event_starts_at)
-  const day = new Intl.DateTimeFormat('es-MX', { timeZone: TZ, day: 'numeric', month: 'short' }).format(at).replace(/\./g, '')
-  return n.event_all_day ? `${day}, todo el día` : `${day}, ${new Intl.DateTimeFormat('es-MX', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)}`
+  const iso = n.appointment_starts_at ?? n.event_starts_at
+  if (!iso) return null
+  const at = new Date(iso)
+  const day = new Intl.DateTimeFormat('es-MX', { timeZone: zoneOf(n), day: 'numeric', month: 'short' }).format(at).replace(/\./g, '')
+  return n.event_all_day ? `${day}, todo el día` : `${day}, ${new Intl.DateTimeFormat('es-MX', { timeZone: zoneOf(n), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)}`
 }
 
 /** Mismos textos que la campana (`describe` y `describePlatformNotice`); una prueba los compara. */
@@ -91,12 +97,20 @@ export function textOf(n: PushItem): { label: string; title: string; detail: str
         detail: about,
         path: n.quote_id ? `/presupuestos/${n.quote_id}` : '/presupuestos',
       }
-    case 'event':
+    case 'appointment_reminder':
       return {
-        label: n.event_for_team ? 'Evento para todo el equipo' : n.actor_name ? `${n.actor_name} te apartó un horario` : 'Evento en el calendario',
+        label: 'Recordatorio de cita',
+        title: about ?? 'Cita',
+        detail: [whenOf(n), n.appointment_doctor].filter(Boolean).join(' · ') || null,
+        path: n.appointment_id && n.appointment_starts_at ? `/agenda?${new URLSearchParams({ fecha: dayOf(n.appointment_starts_at, zoneOf(n)), cita: n.appointment_id }).toString()}` : '/agenda',
+      }
+    case 'event':
+    case 'event_reminder':
+      return {
+        label: n.kind === 'event_reminder' ? 'Recordatorio de evento' : n.event_for_team ? 'Evento para todo el equipo' : n.actor_name ? `${n.actor_name} te apartó un horario` : 'Evento en el calendario',
         title: n.event_title ?? 'Evento',
         detail: whenOf(n),
-        path: n.event_id && n.event_starts_at ? `/agenda?${new URLSearchParams({ fecha: dayOf(n.event_starts_at), evento: n.event_id }).toString()}` : '/agenda',
+        path: n.event_id && n.event_starts_at ? `/agenda?${new URLSearchParams({ fecha: dayOf(n.event_starts_at, zoneOf(n)), evento: n.event_id }).toString()}` : '/agenda',
       }
     case 'trial_ending':
       return { label: 'Prueba gratis', title: n.notice_days === 1 ? 'Tu prueba termina mañana' : `Te quedan ${n.notice_days ?? 0} días de prueba`, detail: null, path: '/' }

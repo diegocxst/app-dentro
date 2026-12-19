@@ -77,6 +77,12 @@ export async function updateEvent(id: string, i: EventInput, scope: EventScope):
   return data as number
 }
 
+/** Recordatorio del evento (0059) o de toda su serie: minutos antes; null lo quita. */
+export async function setEventReminder(id: string, minutes: number | null, scope: EventScope): Promise<void> {
+  const { error } = await supabase.rpc('set_event_reminder', { p_event: id, p_scope: scope, ...(minutes === null ? {} : { p_minutes: minutes }) })
+  if (error) throw error
+}
+
 export async function deleteEvent(id: string, scope: EventScope): Promise<number> {
   const { data, error } = await supabase.rpc('delete_event', { p_event: id, p_scope: scope })
   if (error) throw error

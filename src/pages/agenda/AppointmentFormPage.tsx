@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ReminderField } from '@/components/agenda/ReminderField'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -9,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { agendaErrorMessage, createAppointment, createLeadAppointment, getAppointment, getPatientName, updateAppointment, type Appointment } from '@/data/agenda'
+import { agendaErrorMessage, createAppointment, createLeadAppointment, getAppointment, getPatientName, setAppointmentReminder, updateAppointment, type Appointment } from '@/data/agenda'
 import { listEvents, type AgendaEvent } from '@/data/events'
 import { getLead } from '@/data/leads'
 import { fetchChairs, fetchTreatments, type Chair, type Treatment } from '@/data/catalog'
@@ -37,6 +38,7 @@ import { PatientPicker } from '@/components/patients/PatientPicker'
 import { PageHeader } from '@/pages/PageHeader'
 import { isTreating } from '@/lib/access'
 import { eventTitle, eventWhen } from '@/lib/events'
+import { reminderForm, reminderMinutes } from '@/lib/reminders'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 const canWrite = (ev: AgendaEvent) => ev.can_edit
@@ -117,6 +119,9 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   const [duration, setDuration] = useState(initialDuration)
   const [time, setTime] = useState(startLocal?.time ?? params.get('hora') ?? '')
   const [notes, setNotes] = useState(existing?.notes ?? '')
+  const [remind, setRemind] = useState(() => reminderForm(existing?.remind_minutes))
+  // La cita ya se guardó pero el recordatorio no: al reintentar se edita esa, no se crea otra.
+  const [savedId, setSavedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [outOfHours, setOutOfHours] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -192,6 +197,8 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
       return setError(withinHours(doctorRanges(branch?.opening_hours as Hours | null, null, date), time, endTime) ? OUT_OF_DOCTOR_HOURS : OUT_OF_HOURS)
     }
     if (!branch) return setError('Elige la sucursal.')
+    const reminder = reminderMinutes(remind)
+    if ('error' in reminder) return setError(reminder.error)
     const input = {
       patientId: patient?.id ?? '',
       doctorId,
@@ -213,11 +220,20 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
           return
         }
       }
-      const saved = existing
-        ? await updateAppointment(existing.id, input)
+      const targetId = existing?.id ?? savedId
+      const saved = targetId
+        ? await updateAppointment(targetId, input)
         : isLead && lead
           ? await createLeadAppointment(lead.id, input)
           : await createAppointment(input)
+      if (reminder.minutes !== (saved.remind_minutes ?? null)) {
+        try {
+          await setAppointmentReminder(saved.id, reminder.minutes)
+        } catch {
+          setSavedId(saved.id)
+          return setError('La cita ya quedó guardada, pero no el recordatorio. Inténtalo otra vez.')
+        }
+      }
       navigate(`/agenda?${new URLSearchParams({ fecha: date, cita: saved.id }).toString()}`)
     } catch (err) {
       const ex = err as { code?: string; message?: string }
@@ -322,6 +338,13 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
             onChange={(e) => setTime(e.target.value)}
             hint={ranges.length ? `Horario del día: ${ranges.map(([a, b]) => `${a}–${b}`).join(', ')}` : undefined}
           />
+          <ReminderField
+            value={remind}
+            onChange={setRemind}
+            at="de la cita"
+            hint="Les llega al doctor y a quien agendó la cita. Al paciente no."
+            startsAt={date && time ? zonedToUtc(date, time, tz) : null}
+          />
           {pastNote && (
             <p role="status" className="m-0 text-caption font-semibold text-warning sm:col-span-2">
               {pastNote}
@@ -382,7 +405,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
             </Button>
           ) : (
             <Button type="submit" loading={busy}>
-              {existing ? 'Guardar cambios' : 'Agendar cita'}
+              {existing || savedId ? 'Guardar cambios' : 'Agendar cita'}
             </Button>
           )}
           <Link to={backTo} className={buttonClasses('ghost')}>

@@ -41,7 +41,7 @@ import { MyTasksStrip, TaskBlock } from './AgendaTasks'
 import { AppointmentDetail } from './AppointmentDetail'
 import { EventDetail } from './EventDetail'
 import { MonthView } from './MonthView'
-import { useEventBranch } from './useEventBranch'
+import { useOpenBranch } from './useOpenBranch'
 
 const PX_PER_MIN = 1.2
 const LEGEND = (['confirmada', 'programada', 'llego', 'no_asistio'] as const).map((s) => ({ s, ...STATUS[s] }))
@@ -66,7 +66,7 @@ export function AgendaPage() {
   const view: View = (['semana', 'mes', 'sillon'] as const).find((v) => v === params.get('vista')) ?? 'dia'
   const selectedId = params.get('cita')
   const selectedEventId = params.get('evento')
-  useEventBranch(selectedEventId)
+  useOpenBranch(selectedEventId, selectedId)
   const [items, setItems] = useState<AgendaItem[] | null>(null)
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [failed, setFailed] = useState(false)

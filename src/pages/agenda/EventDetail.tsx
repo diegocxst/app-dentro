@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { ReminderRow } from '@/components/agenda/ReminderRow'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { buttonClasses } from '@/components/ui/button-styles'
@@ -58,6 +59,7 @@ export function EventDetail({ item, tz, canWrite, onChanged, onClose }: { item: 
             </dd>
           </>
         )}
+        {item.can_see && <ReminderRow kind="evento" id={item.id} />}
         {item.can_see && item.notes && (
           <>
             <dt className="text-ink-muted">Nota</dt>

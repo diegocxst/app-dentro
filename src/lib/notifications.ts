@@ -6,6 +6,8 @@ import { dueLabel } from './tasks'
 
 export type NotificationKind =
   | 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
+  // M8-C: recordatorio elegido en una cita o un evento.
+  | 'appointment_reminder' | 'event_reminder'
   // M15-B1: avisos de cuenta (solo gerencia).
   | 'trial_ending' | 'trial_expired' | 'plan_changed' | 'account_active'
   // M15-B2-A: tickets de soporte (quien lo abrió y la dueña o el dueño).
@@ -40,6 +42,12 @@ export type NotificationItem = {
   event_all_day?: boolean | null
   event_for_team?: boolean | null
   event_repeat?: string | null
+  /** M8-C: recordatorio de una cita; `branch_tz` es la zona de la sucursal de la cita o del evento. */
+  appointment_id?: string | null
+  appointment_starts_at?: string | null
+  /** Con quién es (no viene si es de quien recibe el aviso). */
+  appointment_doctor?: string | null
+  branch_tz?: string | null
   /** M15-B1: avisos de cuenta. */
   notice_days?: number | null
   ref_date?: string | null
@@ -70,6 +78,8 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   task_reminder: 'Recordatorio',
   quote_no_reply: 'Presupuesto sin respuesta',
   event: 'Evento en el calendario',
+  appointment_reminder: 'Recordatorio de cita',
+  event_reminder: 'Recordatorio de evento',
   trial_ending: 'Prueba gratis',
   trial_expired: 'Tu prueba terminó',
   plan_changed: 'Tu plan cambió',
@@ -143,10 +153,20 @@ export function describe(n: NotificationItem, today: string) {
       href: n.quote_id ? `/presupuestos/${n.quote_id}` : '/presupuestos',
     }
   }
-  if (n.kind === 'event') {
-    const at = n.event_starts_at ? zonedParts(new Date(n.event_starts_at), DEFAULT_TZ) : null
+  const tz = n.branch_tz ?? DEFAULT_TZ
+  if (n.kind === 'appointment_reminder') {
+    const at = n.appointment_starts_at ? zonedParts(new Date(n.appointment_starts_at), tz) : null
     return {
-      label: n.event_for_team ? 'Evento para todo el equipo' : who ? `${who} te apartó un horario` : KIND_LABEL.event,
+      label: KIND_LABEL[n.kind],
+      title: about ?? 'Cita',
+      detail: [at ? `${dayLabel(at.date)} · ${at.time}` : null, n.appointment_doctor].filter(Boolean).join(' · '),
+      href: n.appointment_id && at ? `/agenda?${new URLSearchParams({ fecha: at.date, cita: n.appointment_id }).toString()}` : '/agenda',
+    }
+  }
+  if (n.kind === 'event' || n.kind === 'event_reminder') {
+    const at = n.event_starts_at ? zonedParts(new Date(n.event_starts_at), tz) : null
+    return {
+      label: n.kind === 'event_reminder' ? KIND_LABEL[n.kind] : n.event_for_team ? 'Evento para todo el equipo' : who ? `${who} te apartó un horario` : KIND_LABEL.event,
       title: n.event_title ?? 'Evento',
       detail: at ? `${dayLabel(at.date)}${n.event_all_day ? ' · Todo el día' : ` · ${at.time}`}${n.event_repeat && n.event_repeat !== 'none' ? ' · Se repite' : ''}` : '',
       href: n.event_id && at ? `/agenda?${new URLSearchParams({ fecha: at.date, evento: n.event_id }).toString()}` : '/agenda',

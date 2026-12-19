@@ -75,6 +75,12 @@ export async function updateAppointment(id: string, i: AppointmentInput): Promis
   return data as Appointment
 }
 
+/** Recordatorio de la cita (0059): minutos antes; null lo quita. */
+export async function setAppointmentReminder(id: string, minutes: number | null): Promise<void> {
+  const { error } = await supabase.rpc('set_appointment_reminder', { p_appointment: id, ...(minutes === null ? {} : { p_minutes: minutes }) })
+  if (error) throw error
+}
+
 export async function setAppointmentStatus(id: string, status: AppointmentStatus, reason?: string): Promise<Appointment> {
   const { data, error } = await supabase.rpc('set_appointment_status', {
     p_appointment: id,

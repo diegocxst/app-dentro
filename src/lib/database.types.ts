@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0058 · 2026-12-18. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: columnas, aviso y funciones de 0059 (recordatorio en la agenda) escritas a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -163,6 +164,8 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           patient_id: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string
@@ -183,6 +186,8 @@ export type Database = {
           lead_id?: string | null
           notes?: string | null
           patient_id?: string | null
+          remind_minutes?: number | null
+          remind_set_at?: string
           starts_at: string
           status?: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string
@@ -202,6 +207,8 @@ export type Database = {
           lead_id?: string | null
           notes?: string | null
           patient_id?: string | null
+          remind_minutes?: number | null
+          remind_set_at?: string
           starts_at?: string
           status?: Database["public"]["Enums"]["appointment_status"]
           tenant_id?: string
@@ -419,6 +426,8 @@ export type Database = {
           kind: Database["public"]["Enums"]["event_kind"]
           member_id: string | null
           notes: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           repeat: string
           repeat_until: string | null
           series_id: string | null
@@ -439,6 +448,8 @@ export type Database = {
           kind?: Database["public"]["Enums"]["event_kind"]
           member_id?: string | null
           notes?: string | null
+          remind_minutes?: number | null
+          remind_set_at?: string
           repeat?: string
           repeat_until?: string | null
           series_id?: string | null
@@ -458,6 +469,8 @@ export type Database = {
           kind?: Database["public"]["Enums"]["event_kind"]
           member_id?: string | null
           notes?: string | null
+          remind_minutes?: number | null
+          remind_set_at?: string
           repeat?: string
           repeat_until?: string | null
           series_id?: string | null
@@ -1556,6 +1569,7 @@ export type Database = {
         Row: {
           actor: string | null
           announcement_id: string | null
+          appointment_id: string | null
           created_at: string
           event_id: string | null
           id: string
@@ -1574,6 +1588,7 @@ export type Database = {
         Insert: {
           actor?: string | null
           announcement_id?: string | null
+          appointment_id?: string | null
           created_at?: string
           event_id?: string | null
           id?: string
@@ -1591,6 +1606,7 @@ export type Database = {
         Update: {
           actor?: string | null
           announcement_id?: string | null
+          appointment_id?: string | null
           created_at?: string
           event_id?: string | null
           id?: string
@@ -3386,6 +3402,8 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           patient_id: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string
@@ -3581,6 +3599,8 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           patient_id: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string
@@ -4381,6 +4401,10 @@ export type Database = {
         Args: { p_alt?: string; p_id: string; p_path?: string }
         Returns: Json
       }
+      set_appointment_reminder: {
+        Args: { p_appointment: string; p_minutes?: number }
+        Returns: undefined
+      }
       set_appointment_status: {
         Args: {
           p_appointment: string
@@ -4400,6 +4424,8 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           patient_id: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string
@@ -4555,6 +4581,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_event_reminder: {
+        Args: { p_event: string; p_minutes?: number; p_scope?: string }
+        Returns: number
       }
       set_lead_status: {
         Args: {
@@ -4917,6 +4947,8 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           patient_id: string | null
+          remind_minutes: number | null
+          remind_set_at: string
           starts_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           tenant_id: string

@@ -787,3 +787,11 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Notificaciones en contenedores:** se probaron y Diego pidió regresarlas como estaban.
 - **Verificación:** tsc, eslint, **695 pruebas ×3**, base TODO OK, build OK; revisión visual en escritorio y celular. Los montos y las citas solo se comprobaron en pruebas automáticas (la cuenta de doctor de dev está en ceros).
 - **Integrados en `main` y subidos (2026-12-17, «Sí, integra y sube»).**
+
+## M8-C — Recordatorio en citas y eventos (construida 2026-12-19; migración 0059 SIN aplicar)
+- **Base (`20261219000100_agenda_reminders.sql`):** `remind_minutes` (0 a 43 200; NULL = sin recordatorio) y `remind_set_at` en `appointments` y `calendar_events`; avisos `appointment_reminder` y `event_reminder`, con `notifications.appointment_id`. Se elige con RPC aparte (`set_appointment_reminder`, `set_event_reminder` con alcance de serie): no cambia ninguna función que ya usa la versión publicada.
+- **Cuándo se crea el aviso:** `ensure_due_notifications`, al abrir la campana o cada minuto para quien tiene notificaciones en el celular. Dos triggers quitan el aviso (aunque ya se haya abierto) si cambia la hora, la persona o el recordatorio; «Todo el día» lo borra.
+- **Zona horaria:** los avisos de la agenda traen `branch_tz`; antes los de eventos usaban siempre la hora del centro, también en la campana.
+- **Interfaz:** `ReminderField` y `ReminderRow` (`src/components/agenda`), reglas en `src/lib/reminders.ts`. Guardar son dos llamadas (la cita y su recordatorio): si falla la segunda, reintentar edita la misma cita, no crea otra. `useEventBranch` pasó a `useOpenBranch`: también cambia de sucursal al abrir una cita desde su aviso.
+- **`send-push`:** textos nuevos en `handler.ts`. Hay que volver a desplegarla: la versión actual diría solo «Tienes un aviso nuevo».
+- **Verificación:** tsc, eslint, **818 pruebas ×3**, base TODO OK (suite nueva con 6 actores), 3 mutaciones que hacen fallar la suite (momento ya pasado, cita cancelada, destinatarios), build OK. El campo se revisó en una página temporal con datos ficticios; falta verlo dentro de la app con sesión y en un celular real.

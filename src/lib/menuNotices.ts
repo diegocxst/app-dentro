@@ -17,6 +17,8 @@ const CLINIC_PAGE: Record<NotificationKind, ClinicMenuKey> = {
   task_reminder: 'seguimientos',
   quote_no_reply: 'presupuestos',
   event: 'agenda',
+  appointment_reminder: 'agenda',
+  event_reminder: 'agenda',
   // Los avisos de cuenta abren Inicio, donde está la tarjeta de la prueba.
   trial_ending: 'inicio',
   trial_expired: 'inicio',
@@ -57,9 +59,10 @@ export const adminMenuCounts = (items: readonly PlatformNotice[]) => countBy(ite
 /** Lo que escriben los visitantes de dentro.mx: va en el icono de mensajes, no en la campana. */
 export const isPlatformMessage = (n: PlatformNotice) => ADMIN_PAGE[n.kind] === 'visitantes'
 
-/** El aviso de algo que ya tienes abierto en pantalla (un presupuesto o un evento de la agenda). */
+/** El aviso de algo que ya tienes abierto en pantalla (un presupuesto, o una cita o un evento de la agenda). */
 export function isOnScreen(n: NotificationItem, pathname: string, search: string): boolean {
   if (n.kind === 'quote_no_reply') return Boolean(n.quote_id) && pathname === `/presupuestos/${n.quote_id}`
-  if (n.kind === 'event') return Boolean(n.event_id) && pathname === '/agenda' && new URLSearchParams(search).get('evento') === n.event_id
+  if (n.kind === 'appointment_reminder') return Boolean(n.appointment_id) && pathname === '/agenda' && new URLSearchParams(search).get('cita') === n.appointment_id
+  if (n.kind === 'event' || n.kind === 'event_reminder') return Boolean(n.event_id) && pathname === '/agenda' && new URLSearchParams(search).get('evento') === n.event_id
   return false
 }
