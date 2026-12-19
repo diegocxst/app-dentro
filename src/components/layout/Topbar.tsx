@@ -21,7 +21,8 @@ function BranchSelect({ compact = false }: { compact?: boolean }) {
     <div
       className={cn(
         'relative flex h-10 shrink-0 items-center rounded-md border border-border bg-surface-raised text-ui font-medium text-ink',
-        compact && 'w-14 focus-within:outline-2 focus-within:outline-violet',
+        // Safari cuenta el nombre de la sucursal como ancho aunque la lista sea invisible: sin recortarlo, la página se mueve a los lados.
+        compact && 'w-14 overflow-hidden focus-within:outline-2 focus-within:outline-violet',
       )}
     >
       <Icon name="sucursal" size={compact ? 20 : 18} className={cn('pointer-events-none absolute', compact ? 'left-2.5' : 'left-3 text-ink-muted')} />

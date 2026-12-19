@@ -154,11 +154,13 @@ describe('E4-B2 · aviso de fecha pasada', () => {
 describe('E4-B2 · orden del Inicio (Diego, 2026-12-15 y 2026-12-17)', () => {
   it('cabecera con Mi día, guía, notificaciones (3 y «Ver más»), cómo va tu clínica y al final las dudas', async () => {
     await renderApp('/')
-    await screen.findByRole('heading', { name: 'Cómo va tu clínica' })
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.replace(/\d+ sin abrir/, '').trim())
-    const order = ['Mi día', 'Guía de inicio', 'Notificaciones', 'Cómo va tu clínica', '¿Tienes dudas?'].map((t) => titles.findIndex((x) => x?.startsWith(t)))
-    expect(order.every((i) => i >= 0)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    // Cada sección carga por su cuenta: se espera a que estén todas antes de revisar el orden.
+    await waitFor(() => {
+      const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.replace(/\d+ sin abrir/, '').trim())
+      const order = ['Mi día', 'Guía de inicio', 'Notificaciones', 'Cómo va tu clínica', '¿Tienes dudas?'].map((t) => titles.findIndex((x) => x?.startsWith(t)))
+      expect(order.every((i) => i >= 0)).toBe(true)
+      expect([...order].sort((a, b) => a - b)).toEqual(order)
+    })
     const notices = screen.getByRole('region', { name: /^Notificaciones/ })
     expect(within(notices).getByRole('link', { name: 'Ver más' })).toHaveAttribute('href', '/notificaciones')
   })

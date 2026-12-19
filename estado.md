@@ -44,6 +44,9 @@
 ## Ajuste · Buscador en dentro - Admin — publicado (2026-12-18, `1d02093`)
 - Sin la línea bajo la barra; buscador de clínicas, tickets, mensajes y anuncios (`/plataforma/buscar`). Sin migraciones. 745 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 
+## Ajuste · Movimiento lateral en el celular (usuarios) — construido, falta la prueba de Diego (2026-12-18)
+- El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. Rama `feature/movil-sin-movimiento-lateral`.
+
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
 2. El **ajuste del logo**.

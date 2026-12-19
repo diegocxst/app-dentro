@@ -52,6 +52,8 @@ describe('AppLayout', () => {
     const pickers = await screen.findAllByRole('combobox', { name: 'Sucursal' })
     expect(pickers).toHaveLength(2)
     for (const p of pickers) expect(p).toHaveDisplayValue('Sucursal principal')
+    // El del celular recorta su lista invisible: en Safari, un nombre largo movía la página a los lados (Diego, 2026-12-18).
+    expect(pickers[1]!.parentElement).toHaveClass('w-14', 'overflow-hidden')
     expect(screen.getAllByRole('button', { name: 'Notificaciones' }).length).toBeGreaterThan(0)
 
     // Uno en la barra superior (escritorio) y el botón flotante (móvil); el CSS muestra solo uno.

@@ -93,6 +93,8 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 24px;
+    /* Un correo o enlace largo baja de renglón en vez de ensanchar la página en el celular. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 {
