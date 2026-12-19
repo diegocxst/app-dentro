@@ -7,7 +7,7 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta **M14-B1 · Página de inicio de `dentro.mx`** (integrada y publicada 2026-12-17) y los ajustes de registro y «Mi resumen» (publicados 2026-12-17).
-- **En línea** (`app.dentro.mx`): publicado **`1d02093`** (buscador en dentro - Admin, 2026-12-18).
+- **En línea** (`app.dentro.mx`): publicado **`ef18bb5`** (sin movimiento lateral en el celular, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 57 migraciones aplicadas, 745 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
@@ -44,8 +44,8 @@
 ## Ajuste · Buscador en dentro - Admin — publicado (2026-12-18, `1d02093`)
 - Sin la línea bajo la barra; buscador de clínicas, tickets, mensajes y anuncios (`/plataforma/buscar`). Sin migraciones. 745 pruebas ×3, base TODO OK, build OK. Detalle en `docs/historial.md`.
 
-## Ajuste · Movimiento lateral en el celular (usuarios) — construido, falta la prueba de Diego (2026-12-18)
-- El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. Rama `feature/movil-sin-movimiento-lateral`.
+## Ajuste · Movimiento lateral en el celular (usuarios) — publicado (2026-12-18, `ef18bb5`)
+- El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. 745 pruebas ×3, base TODO OK, build OK. **Falta la prueba de Diego en su iPhone.**
 
 ## Lo próximo, en orden
 1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`).
@@ -71,6 +71,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-18: **publicado `ef18bb5`** en `app.dentro.mx` (movimiento lateral en el celular; sin migraciones). Paquete `publicaciones/dentro-ef18bb5.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel, sin aviso de administrador. Comprobado: los 8 archivos idénticos al build (SHA-256).
 - 2026-12-18: **publicado `f5a0e91` en `dentro.mx`** (M14-B2: chat «Escríbenos»; la app no cambió). Paquete `publicaciones/sitio-f5a0e91.zip`. Claude subió los 2 `assets` nuevos y luego `index.html` (reemplazo) a `public_html` desde hPanel (cuenta de Diego); `brand` y `.htaccess` no cambiaron. Comprobado: los 3 archivos idénticos al build (SHA-256), `noindex`, `.htaccess` 403, el chat abre en celular y computadora sin errores de consola, `visitor-chat` acepta `https://dentro.mx`; `app.dentro.mx` idéntica y `/pacientes` 200. Sin enviar mensajes. Para volver atrás: `index.html` de `sitio-5f4e0c1.zip`.
 - 2026-12-18: **publicado `55939f9`** en `app.dentro.mx` (enlace en el saludo de Inicio; sin migraciones). Paquete `publicaciones/dentro-55939f9.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
 - 2026-12-18: **publicado `9dc4eb0`** en `app.dentro.mx` (barra superior y menú; sin migraciones). Paquete `publicaciones/dentro-9dc4eb0.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego). Comprobado: los 8 archivos idénticos al build (SHA-256), `/`, `/pacientes` y `/registro?plan=clinica` 200, `.htaccess` 403, Ingresar sin errores de consola.
@@ -89,6 +90,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-18: **Movimiento lateral en el celular** (selector de sucursal y textos largos; sin migraciones) integrado en `main` y subido. 745 pruebas, base TODO OK.
 - 2026-12-18: **Saludo de Inicio** con enlace a la siguiente tarea de la guía (sin migraciones) integrado en `main` y subido. 732 pruebas, base TODO OK.
 - 2026-12-18: **Barra superior y menú** (logotipo de dentro, buscador a la derecha, barra lila en celular, menú con partes fijas y brillos; sin migraciones) integrado en `main` y subido. 731 pruebas, base TODO OK.
 - 2026-12-18: **Aviso «Descarga dentro como app»** (arriba de Inicio, con los pasos de iPhone; sin migraciones) integrado en `main` y subido. 729 pruebas, base TODO OK.

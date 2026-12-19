@@ -757,7 +757,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Botón y panel comunes:** `NoticeMenu.tsx`, para las dos campanas y `PlatformMessages`. En celular el panel se ancla a la barra; anclado al icono se cortaba a la izquierda.
 - **Colores del número:** `--menu-badge` y `--on-menu-badge` (lila; turquesa en dentro - Admin).
 
-## Ajuste — Movimiento lateral en el celular, solo usuarios (2026-12-18; sin migraciones)
+## Ajuste — Movimiento lateral en el celular, solo usuarios (publicado 2026-12-18, `ef18bb5`; sin migraciones)
 - **Causa:** el selector de sucursal del celular (`BranchSelect compact` en `Topbar.tsx`) es un `<select>` invisible sobre el icono. Safari cuenta como ancho el texto de la opción elegida aunque no se vea; Chrome no. Con un nombre de sucursal largo la página medía más que la pantalla. dentro - Admin no tiene ese selector, por eso ahí no pasaba.
 - **Corrección:** `overflow-hidden` en el recuadro del selector, y `overflow-wrap: break-word` en `body` para que un correo largo baje de renglón (ensanchaba la ficha del paciente a 320 px).
 - **Cómo se midió:** copia temporal de la app con datos ficticios, abierta con el motor WebKit de la Mac (`WKWebView`), no en un iPhone. Unas 49 vistas por recorrido, con propietaria, doctor y recepción, de 320 a 430 px. Un problema de ancho en iPhone no se descarta midiendo solo en Chrome.
