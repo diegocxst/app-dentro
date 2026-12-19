@@ -98,6 +98,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-19: M16-B2 · **Notificaciones al entrar** (ventana al abrir dentro como app y reactivación sola por persona; sin migraciones) integrada en `main` y subida. 801 pruebas, base TODO OK.
 - 2026-12-19: M16-B · **Notificaciones en el celular** (0058 `push_notifications`, Edge Function `send-push`, tarjeta en Inicio e interruptor en Configuración) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 795 pruebas, base TODO OK.
 - 2026-12-18: **Movimiento lateral en el celular** (selector de sucursal y textos largos; sin migraciones) integrado en `main` y subido. 745 pruebas, base TODO OK.
 - 2026-12-18: **Saludo de Inicio** con enlace a la siguiente tarea de la guía (sin migraciones) integrado en `main` y subido. 732 pruebas, base TODO OK.
