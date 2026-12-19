@@ -19,7 +19,8 @@ type Props = {
 export function ReminderField({ value, onChange, at, hint, startsAt, disabled = false }: Props) {
   const [now] = useState(() => Date.now())
   const out = disabled ? null : reminderMinutes(value)
-  const late = out && 'minutes' in out && out.minutes !== null && startsAt !== null && new Date(startsAt).getTime() - out.minutes * 60_000 <= now
+  // Si lo que ya pasó es la cita o el evento, el formulario lo dice aparte.
+  const late = out && 'minutes' in out && out.minutes !== null && startsAt !== null && new Date(startsAt).getTime() > now && new Date(startsAt).getTime() - out.minutes * 60_000 <= now
   return (
     <>
       <Select

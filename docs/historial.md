@@ -799,3 +799,5 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Diagnóstico (2026-12-19):** Diego no recibió avisos al probar la versión publicada. No era una falla: a quien crea un evento no se le avisa, no existe aviso de «cita nueva» y el recordatorio aún no estaba aplicado. Su iPhone sí quedó registrado y el proceso corre cada minuto.
 - **Cualquier minuto (pedido de Diego, 2026-12-19):** los 15 minutos eran un límite del formulario, no de la base. Sin `step` en los eventos y «Otra hora» en las citas. 820 pruebas en 5 corridas. La prueba de editar una serie falló una vez en la corrida completa; no se repitió sola y se le añadió la espera a que cargue la agenda.
 - **«Todo el día» (pedido de Diego, 2026-12-19):** solo se marca al tocar el recuadro; antes toda la fila lo marcaba.
+- **Recordatorio por omisión en eventos (pedido de Diego, 2026-12-19):** un evento nuevo trae «A la hora del evento»; las citas no.
+- **Corregido, venía de antes:** al editar una cita o un evento y tocar «+ Nuevo», el formulario seguía ligado al anterior y guardar lo cambiaba. Las rutas de «nuevo» llevan `key` propia (también tareas y anuncios).

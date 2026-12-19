@@ -115,7 +115,8 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
   const untouched = Boolean(existing && form.date === (days?.first ?? '') && (form.allDay || form.from === (start?.time ?? '')))
   const pastNote = untouched ? null : pastWarning(form.date, form.allDay ? null : form.from, tz)
   const [conflicts, setConflicts] = useState<EventConflict[] | null>(null)
-  const [remind, setRemind] = useState(() => reminderForm(existing?.remind_minutes))
+  // Un evento nuevo avisa a la hora, salvo que se elija otra cosa (Diego, 2026-12-19).
+  const [remind, setRemind] = useState(() => reminderForm(existing ? existing.remind_minutes : 0))
   // El evento ya se guardó pero el recordatorio no: al reintentar se edita ese, no se crea otro.
   const [saved, setSaved] = useState<{ id: string; scope: EventScope } | null>(null)
   const [error, setError] = useState<string | null>(null)

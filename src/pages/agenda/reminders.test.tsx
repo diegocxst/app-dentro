@@ -124,6 +124,16 @@ describe('M8-C · recordatorio en citas', () => {
     expect(fakeDb.appointments[0]).toMatchObject({ remind_minutes: 30 })
   })
 
+  it('de editar una cita a «Nueva cita» empieza de cero, no sigue en la anterior', async () => {
+    seed()
+    appointment({ notes: 'De la otra cita' })
+    const { router } = await renderApp('/agenda/cita-1/editar', { branch: BRANCH })
+    expect(await screen.findByLabelText('Notas (opcional)')).toHaveValue('De la otra cita')
+    await router.navigate('/agenda/nueva')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nueva cita' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Notas (opcional)')).toHaveValue('')
+  })
+
   it('avisa si el momento elegido ya pasó', async () => {
     seed()
     appointment({ starts_at: inMinutes(20), ends_at: inMinutes(50) })
@@ -202,11 +212,28 @@ describe('M8-C · recordatorio en eventos', () => {
     await user.type(await screen.findByLabelText('Título'), 'Llamada')
     // Sin intervalos: el selector del navegador ofrece todos los minutos.
     expect(screen.getByLabelText('Desde')).not.toHaveAttribute('step')
+    // Por omisión avisa a la hora del evento.
+    expect(screen.getByLabelText('Recordatorio')).toHaveValue('0')
     await user.clear(screen.getByLabelText('Desde'))
     await user.type(screen.getByLabelText('Desde'), '12:07')
     await user.click(screen.getByRole('button', { name: 'Guardar evento' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
-    expect(fakeDb.calendar_events[0]).toMatchObject({ starts_at: '2030-01-07T18:07:00.000Z' })
+    expect(fakeDb.calendar_events[0]).toMatchObject({ starts_at: '2030-01-07T18:07:00.000Z', remind_minutes: 0 })
+  })
+
+  it('se puede crear sin recordatorio, y editar uno que no tenía no se lo pone', async () => {
+    seed()
+    event()
+    const user = userEvent.setup()
+    const { router } = await renderApp('/agenda/evento/ev-1/editar', { branch: BRANCH })
+    expect(await screen.findByLabelText('Recordatorio')).toHaveValue('')
+    await router.navigate(`/agenda/evento/nuevo?fecha=${DAY}&hora=09:00`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nuevo evento' })).toBeInTheDocument()
+    await user.type(await screen.findByLabelText('Título'), 'Sin aviso')
+    await user.selectOptions(screen.getByLabelText('Recordatorio'), 'Sin recordatorio')
+    await user.click(screen.getByRole('button', { name: 'Guardar evento' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(fakeDb.calendar_events.map((e) => e.remind_minutes ?? null)).toEqual([null, null])
   })
 
   it('«Todo el día» solo se marca en el recuadro', async () => {
