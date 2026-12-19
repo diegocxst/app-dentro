@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon'
 import { HELP_PATH } from '@/lib/help'
 import { useAuth } from '@/auth/auth-context'
 import { InstallBanner } from '@/components/install/InstallBanner'
+import { PushCard } from '@/push/PushCard'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
 import { markTourSeen } from '@/data/onboarding'
@@ -34,6 +35,7 @@ export function HomePage() {
       <>
         <div className="flex flex-col gap-8">
           <InstallBanner />
+          <PushCard />
           <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <DoctorSummary />
@@ -47,6 +49,7 @@ export function HomePage() {
       <>
         <div className="flex flex-col gap-8">
           <InstallBanner />
+          <PushCard />
           <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <OwnerDashboard />
@@ -74,6 +77,7 @@ export function HomePage() {
           citas y tareas, notificaciones, cómo va tu clínica y dudas. */}
       <div className="flex flex-col gap-8">
         <InstallBanner />
+        <PushCard />
         <MyDay
           greeting={
             <>

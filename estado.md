@@ -6,7 +6,7 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del movimiento lateral en el celular (2026-12-18). Nada construido sin integrar ni publicar.
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del movimiento lateral en el celular (2026-12-18). M16-B está construida en su rama, sin integrar.
 - **En línea** (`app.dentro.mx`): publicado **`ef18bb5`** (sin movimiento lateral en el celular, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
@@ -47,8 +47,12 @@
 ## Ajuste · Movimiento lateral en el celular (usuarios) — publicado (2026-12-18, `ef18bb5`)
 - El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. 745 pruebas ×3, base TODO OK, build OK. Prueba de Diego en su iPhone: «Todo bien».
 
+## M16-B · Notificaciones en el celular — CONSTRUIDA, sin aplicar (2026-12-18)
+- Rama `feature/m16-b-notificaciones`. Migración **0058** (sin aplicar), Edge Function `send-push` (sin desplegar), tarjeta en Inicio, interruptor en Configuración y `sw.js`. 795 pruebas ×3, base TODO OK, 5 mutaciones fallan donde deben, build OK. Sin probar en un celular real.
+- **Espera «Sí, apruébalo y aplica»:** 0058, llaves de envío, `send-push` y activar la dirección (pasos en `docs/despliegue.md`). Después, revisión visual y pruebas guiadas. En iPhone solo se prueba con la app publicada: hace falta HTTPS y dentro en la pantalla de inicio.
+
 ## Lo próximo, en orden
-1. **M16-B · Notificaciones** con el celular bloqueado (decisiones del 2026-12-17 en `docs/decisiones.md`; requisitos de iPhone en la sección M16 de `docs/historial.md`). **Sin empezar.**
+1. **Aplicar y probar M16-B.**
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

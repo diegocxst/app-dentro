@@ -439,3 +439,8 @@ verify_jwt = true
 [functions.visitor-chat]
 enabled = true
 verify_jwt = false
+
+# Edge Function de notificaciones al celular (M16-B). La llama la base con su propia clave.
+[functions.send-push]
+enabled = true
+verify_jwt = false

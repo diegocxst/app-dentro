@@ -67,6 +67,8 @@ import { AnnouncementFormPage } from '@/pages/announcements/AnnouncementFormPage
 import { AnnouncementPage } from '@/pages/announcements/AnnouncementPage'
 import { AnnouncementsPage } from '@/pages/announcements/AnnouncementsPage'
 import { canPublish } from '@/lib/announcements'
+import { OpenNoticePage } from '@/push/OpenNoticePage'
+import { PushProvider } from '@/push/PushProvider'
 import { GUIDE_PATH, SECTIONS } from './navigation'
 
 const guest = (page: ReactNode) => <GuestOnly>{page}</GuestOnly>
@@ -92,7 +94,9 @@ export const routes: RouteObject[] = [
       <RequireAuth>
         <ConsentGate>
           <WorkspaceProvider>
-            <Outlet />
+            <PushProvider>
+              <Outlet />
+            </PushProvider>
           </WorkspaceProvider>
         </ConsentGate>
       </RequireAuth>
@@ -105,6 +109,8 @@ export const routes: RouteObject[] = [
       { path: '/bienvenida/equipo', element: <RequireClinic><StepTeamPage /></RequireClinic> },
       { path: '/bienvenida/tratamientos', element: <RequireClinic><StepTreatmentsPage /></RequireClinic> },
       { path: '/bienvenida/whatsapp', element: <RequireClinic><StepWhatsappPage /></RequireClinic> },
+      // M16-B: a donde llega una notificación del celular (también sin clínica propia).
+      { path: '/abrir', element: <OpenNoticePage /> },
       // Panel de la plataforma (M15-A): solo superadmin; no exige clínica propia.
       { path: '/plataforma', element: <PlatformPage /> },
       // M15-B1: avisos de la plataforma (campana propia, sin mezclar con los de la clínica).

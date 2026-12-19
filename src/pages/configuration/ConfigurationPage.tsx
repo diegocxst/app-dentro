@@ -5,6 +5,7 @@ import { canSeeConfig, type ConfigArea } from '@/lib/access'
 import { isManager } from '@/lib/roles'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '@/pages/PageHeader'
+import { PushSetting } from '@/push/PushSetting'
 import { InstallSetting } from './InstallSetting'
 import { ThemeSetting } from './ThemeSetting'
 
@@ -46,6 +47,7 @@ export function ConfigurationPage() {
         </ul>
         <div className="flex flex-col gap-3">
           <InstallSetting />
+          <PushSetting />
           <ThemeSetting />
         </div>
         {manager && <p className="m-0 text-caption text-ink-muted">Integraciones (Meta) y tu perfil público llegan muy pronto.</p>}

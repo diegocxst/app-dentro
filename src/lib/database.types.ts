@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0057 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: agregadas a mano las RPC de 0058 (notificaciones en el celular) hasta aplicarla.
 export type Json =
   | string
   | number
@@ -3795,6 +3796,7 @@ export type Database = {
         Returns: Json
       }
       get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
+      has_push_subscription: { Args: { p_endpoint: string }; Returns: boolean }
       lead_patient_matches: {
         Args: { p_lead: string }
         Returns: {
@@ -4153,6 +4155,7 @@ export type Database = {
         }
         Returns: Json
       }
+      push_public_key: { Args: never; Returns: string }
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
         Returns: Json
@@ -4243,6 +4246,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      remove_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
       reopen_odontogram_entry: {
         Args: { p_entry: string; p_reason: string }
         Returns: string
@@ -4312,6 +4319,10 @@ export type Database = {
           p_treatment?: string
         }
         Returns: Json
+      }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
       }
       save_quote: {
         Args: {

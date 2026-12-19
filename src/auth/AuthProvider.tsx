@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import { disablePush } from '@/data/push'
 import { clearPendingSignup } from '@/lib/pendingSignup'
 import { supabase } from '@/lib/supabase'
 import { AuthContext, type AuthContextValue } from './auth-context'
@@ -53,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       recovery,
       clearRecovery: () => setRecovery(false),
       signOut: async () => {
+        // Este celular deja de recibir los avisos de la cuenta (M16-B). Nunca impide salir.
+        await Promise.race([disablePush().catch(() => undefined), new Promise((done) => setTimeout(done, 3000))])
         await supabase.auth.signOut()
       },
     }),

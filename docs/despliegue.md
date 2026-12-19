@@ -110,6 +110,17 @@ Después de cada «Sí, integra y sube» **no** se publica solo. Con «Sí, publ
 3. Comprobar con el Paso 2 y anotar en «Publicación».
 - **Con la app instalable (M16-A):** además de `assets` e `index.html`, subir `manifest.webmanifest`, los 4 PNG de `brand/` y el `.htaccess` nuevo (antes que `index.html`). Comprobar que `/manifest.webmanifest` responde como `application/manifest+json` y que `/brand/app-192.png` es una imagen.
 
+- **Con notificaciones en el celular (M16-B):** subir también `sw.js` y el `.htaccess` nuevo, antes que `index.html`. Comprobar que `/sw.js` responde como JavaScript con `Cache-Control: no-cache`.
+
+## Notificaciones en el celular (M16-B), una sola vez
+Cada paso espera el «Sí, apruébalo y aplica» de Diego. Mientras falte alguno no se envía nada y la app no ofrece activarlas.
+1. Aplicar 0058. Activa `pg_net` y programa `dentro-notificaciones` (cada minuto).
+2. Crear el par de llaves VAPID (P-256, base64url) en un archivo temporal fuera del repositorio. Guardarlo como secretos con `npx supabase secrets set --env-file <archivo>` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) y borrar el archivo. La privada nunca va en código, documentos ni chat.
+3. `npx supabase functions deploy send-push`.
+4. En la base: `update private.push_config set function_url = 'https://<ref>.supabase.co/functions/v1/send-push', vapid_public = '<pública>'`. La clave entre la base y la función la genera la migración.
+- **Para apagarlas:** `update private.push_config set function_url = null`.
+- **Si se cambian las llaves,** todos deben volver a activarlas: borrar `private.push_subscriptions`.
+
 ## Página de inicio en `dentro.mx` (M14-B1)
 Va aparte de la app: se compila de `site/` y se sube a `public_html` (la app está en `public_html/app`). También espera el «Sí, publica» de Diego.
 1. `npm run build:site` desde `main` al día → `dist-site/`. Guardar `publicaciones/sitio-<commit>.zip`.

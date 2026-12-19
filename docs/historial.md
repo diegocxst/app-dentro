@@ -738,6 +738,13 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Saludo de Inicio (publicado 2026-12-18, `55939f9`):** «Terminemos de armar tu clínica.» lleva a la primera tarea pendiente de la guía (`HomePage.tsx`). Sin migraciones.
 - **Para M16-B:** en iPhone las notificaciones piden iOS 16.4 o posterior y dentro agregada a la pantalla de inicio.
 
+## M16-B · Notificaciones en el celular (construida 2026-12-18; 0058 sin aplicar)
+- **Decisiones:** `docs/decisiones.md` (2026-12-17 y 2026-12-18).
+- **Base:** migración **0058** `push_notifications`: `private.push_subscriptions` (una fila por dispositivo), `private.push_config` y `pushed_at` en los avisos de las dos campanas. `private.run_push` corre cada minuto: crea los avisos por hora de quien tiene notificaciones activas y solo llama a `send-push` si hay algo por enviar. `claim_push` entrega los avisos actuando como cada persona, para respetar lo que puede ver, y los marca enviados antes de enviarlos: nunca se repiten, pero uno cuyo envío falle no se reintenta después.
+- **Edge Function `send-push`:** cifra cada aviso para su dispositivo (RFC 8291, comprobado con el ejemplo del estándar) y quita los que ya no existen. Sus textos son los de la campana; una prueba los compara: **un tipo nuevo de aviso se agrega también en `textOf`**.
+- **App:** `src/push/` (tarjeta, interruptor, `/abrir`), `src/lib/push.ts`, `src/data/push.ts` y `public/sw.js`, que solo maneja notificaciones y no guarda páginas.
+- **Compatibilidad:** solo agrega; se puede aplicar antes de publicar.
+
 ## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA; publicada 2026-12-18, `f5a0e91`; 0057)
 - **Decisiones:** Diego (2026-12-17, detalles del chat) y valores por omisión de Claude, en `docs/decisiones.md`.
 - **Base:** migración **0057** `visitor_chat` (tablas en `private`; las 3 RPC del visitante solo para `service_role`; 4 RPC de la plataforma; avisos `visitor_new` y `visitor_message`) + rollback + suite de 6 actores y visitante. 3 mutaciones fallan donde deben (leer sin ser superadmin, `anon` con acceso, límite por conexión).

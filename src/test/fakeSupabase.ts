@@ -1687,9 +1687,31 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   return null
 }
 
+/** Dispositivos con notificaciones (0058). `key: null` = el servidor aún no puede enviar. */
+export const fakePush: { key: string | null; devices: { endpoint: string; user: string }[] } = { key: null, devices: [] }
+function pushRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  const me = current?.user.id
+  if (fn === 'push_public_key') return Promise.resolve({ data: fakePush.key, error: null })
+  if (fn === 'has_push_subscription') return Promise.resolve({ data: fakePush.devices.some((d) => d.endpoint === args.p_endpoint && d.user === me), error: null })
+  if (fn === 'remove_push_subscription') {
+    fakePush.devices = fakePush.devices.filter((d) => d.endpoint !== args.p_endpoint || d.user !== me)
+    return Promise.resolve({ data: null, error: null })
+  }
+  if (fn === 'save_push_subscription') {
+    const endpoint = String(args.p_endpoint)
+    const ok = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com)\//.test(endpoint) && /^[\w-]{87}$/.test(String(args.p_p256dh)) && /^[\w-]{22}$/.test(String(args.p_auth))
+    if (!ok || !me) return err('22023', 'Dispositivo no válido')
+    fakePush.devices = [...fakePush.devices.filter((d) => d.endpoint !== endpoint), { endpoint, user: me }]
+    return Promise.resolve({ data: null, error: null })
+  }
+  return null
+}
+
 function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
   const override = rpcOverrides[fn]
   if (override) return override(args)
+  const push = pushRpc(fn, args)
+  if (push) return push
   const task = taskRpc(fn, args)
   if (task) return task
   const calendar = eventRpc(fn, args)
@@ -2866,6 +2888,8 @@ export function setInitialSession(session: Session | null) {
 }
 
 export function resetFakeSupabase() {
+  fakePush.key = null
+  fakePush.devices = []
   current = null
   listeners.clear()
   for (const group of [fakeSupabase.auth, fakeSupabase]) {
