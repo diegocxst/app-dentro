@@ -9,8 +9,8 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del movimiento lateral en el celular (2026-12-18). M16-B está construida en su rama, sin integrar.
 - **En línea** (`app.dentro.mx`): publicado **`ef18bb5`** (sin movimiento lateral en el celular, 2026-12-18).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0057 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 57 migraciones aplicadas, 745 pruebas de la app, Edge Functions `invite-member`, `document-url` y `visitor-chat` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0058 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 58 migraciones aplicadas, 795 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -47,12 +47,13 @@
 ## Ajuste · Movimiento lateral en el celular (usuarios) — publicado (2026-12-18, `ef18bb5`)
 - El selector de sucursal de la barra ensanchaba la página en Safari según el largo del nombre. Corregido, junto con los correos largos en pantallas angostas. Sin migraciones. Detalle en `docs/historial.md`. 745 pruebas ×3, base TODO OK, build OK. Prueba de Diego en su iPhone: «Todo bien».
 
-## M16-B · Notificaciones en el celular — CONSTRUIDA, sin aplicar (2026-12-18)
-- Rama `feature/m16-b-notificaciones`. Migración **0058** (sin aplicar), Edge Function `send-push` (sin desplegar), tarjeta en Inicio, interruptor en Configuración y `sw.js`. 795 pruebas ×3, base TODO OK, 5 mutaciones fallan donde deben, build OK. Sin probar en un celular real.
-- **Espera «Sí, apruébalo y aplica»:** 0058, llaves de envío, `send-push` y activar la dirección (pasos en `docs/despliegue.md`). Después, revisión visual y pruebas guiadas. En iPhone solo se prueba con la app publicada: hace falta HTTPS y dentro en la pantalla de inicio.
+## M16-B · Notificaciones en el celular — APLICADA, sin integrar ni publicar (2026-12-18)
+- Rama `feature/m16-b-notificaciones`. **0058 aplicada**, llaves guardadas como secretos, `send-push` desplegada y el envío activado. 10 suites remotas OK; la base llama a la función con su clave y la revisión de cada minuto corre bien. Todavía no hay dispositivos activos.
+- 795 pruebas (×3 antes de aplicar, ×1 con los tipos definitivos), base TODO OK, 5 mutaciones, build OK. Tarjeta e interruptor revisados en tamaño celular, por separado (sin sesión abierta). **Sin probar:** un envío a un celular real.
+- **Espera «Sí, integra y publica»:** las pruebas guiadas de Diego son en su celular y necesitan el sitio publicado. Publicar incluye `sw.js` y `.htaccess` (`docs/despliegue.md`).
 
 ## Lo próximo, en orden
-1. **Aplicar y probar M16-B.**
+1. **Integrar, publicar y probar M16-B** en el celular de Diego.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

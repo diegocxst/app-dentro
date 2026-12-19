@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0057 · 2026-12-17. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: agregadas a mano las RPC de 0058 (notificaciones en el celular) hasta aplicarla.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0058 · 2026-12-18. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1563,6 +1562,7 @@ export type Database = {
           kind: string
           notice_days: number | null
           opened_at: string | null
+          pushed_at: string | null
           quote_id: string | null
           recipient: string
           ref_date: string | null
@@ -1580,6 +1580,7 @@ export type Database = {
           kind: string
           notice_days?: number | null
           opened_at?: string | null
+          pushed_at?: string | null
           quote_id?: string | null
           recipient: string
           ref_date?: string | null
@@ -1596,6 +1597,7 @@ export type Database = {
           kind?: string
           notice_days?: number | null
           opened_at?: string | null
+          pushed_at?: string | null
           quote_id?: string | null
           recipient?: string
           ref_date?: string | null
@@ -2311,6 +2313,7 @@ export type Database = {
           id: string
           kind: string
           opened_at: string | null
+          pushed_at: string | null
           recipient: string
           ref_date: string | null
           tenant_id: string | null
@@ -2323,6 +2326,7 @@ export type Database = {
           id?: string
           kind: string
           opened_at?: string | null
+          pushed_at?: string | null
           recipient: string
           ref_date?: string | null
           tenant_id?: string | null
@@ -2334,6 +2338,7 @@ export type Database = {
           id?: string
           kind?: string
           opened_at?: string | null
+          pushed_at?: string | null
           recipient?: string
           ref_date?: string | null
           tenant_id?: string | null
@@ -3258,6 +3263,7 @@ export type Database = {
         Args: { p_action: string; p_document: string }
         Returns: Json
       }
+      claim_push: { Args: { p_now?: string; p_secret: string }; Returns: Json }
       clinical_exam: { Args: { p_patient: string }; Returns: Json }
       clinical_exam_version: {
         Args: { p_patient: string; p_version: number }
@@ -3766,6 +3772,7 @@ export type Database = {
           waiting_amount: number
         }[]
       }
+      drop_push_subscriptions: { Args: { p_ids: string[] }; Returns: undefined }
       event_appointment_conflicts: {
         Args: {
           p_all_day?: boolean
@@ -4155,7 +4162,7 @@ export type Database = {
         }
         Returns: Json
       }
-      push_public_key: { Args: never; Returns: string }
+      push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
         Returns: Json

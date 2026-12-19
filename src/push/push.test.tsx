@@ -52,6 +52,7 @@ describe('M16-B · activar', () => {
     const { subscribe, worker } = phone()
     await renderApp('/', { role: 'doctor' })
     const region = await screen.findByRole('region', { name: 'Activa tus notificaciones' })
+    expect(region).toHaveTextContent('tus tareas, eventos y anuncios')
     expect(region).toHaveTextContent('con el nombre del paciente')
     await user.click(within(region).getByRole('button', { name: 'Activar' }))
     await waitFor(() => expect(card()).toBeNull())

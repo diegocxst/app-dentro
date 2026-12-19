@@ -36,7 +36,7 @@ export function PushCard() {
         </span>
         <div className="flex min-w-0 grow flex-col">
           <h2 className="m-0 font-sans text-ui font-semibold">Activa tus notificaciones</h2>
-          <span className="text-caption text-ink-muted">Te avisamos de tus tareas, citas y anuncios aunque dentro esté cerrada. Se ven con el celular bloqueado, con el nombre del paciente.</span>
+          <span className="text-caption text-ink-muted">Te avisamos de tus tareas, eventos y anuncios aunque dentro esté cerrada. Se ven con el celular bloqueado, con el nombre del paciente.</span>
         </div>
       </div>
       {error && (
