@@ -27,6 +27,7 @@ import {
 } from '@/lib/plans'
 import { AppLayout } from '@/layouts/AppLayout'
 import { NoticesProvider } from '@/notices/NoticesProvider'
+import { PushPrompt } from '@/push/PushPrompt'
 import { RequireClinic } from '@/workspace/RequireClinic'
 import { useWorkspace } from '@/workspace/workspace-context'
 import { PageHeader } from '../PageHeader'
@@ -60,11 +61,14 @@ export function PlatformPage({ view = 'clinics' }: { view?: 'clinics' | 'notices
     return (
       <RequireClinic>
         <AppLayout>{content}</AppLayout>
+        {/* El superadmin entra primero aquí, no a Inicio (M15-B1). */}
+        <PushPrompt />
       </RequireClinic>
     )
   }
   return (
     <NoticesProvider>
+      <PushPrompt />
       <div className="zone-admin min-h-dvh bg-surface text-ink">
         <header className="relative flex flex-wrap items-center gap-4 bg-night px-4 py-3 text-on-night md:px-6 lg:px-8">
           <Link to="/plataforma" aria-label="dentro - Admin, inicio" className="flex items-center gap-3 text-on-night no-underline">

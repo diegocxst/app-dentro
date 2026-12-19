@@ -9,7 +9,30 @@ import { currentDevice, installState } from './install'
  */
 export type PushState = 'unsupported' | 'needs-app' | 'blocked' | 'off' | 'on'
 
-export const PUSH_LATER_KEY = 'dentro.notificaciones.despues'
+/** Lo que eligió cada persona en este dispositivo. Sigue aquí al cerrar sesión: así se reactivan solas al volver. */
+export type PushChoice = 'on' | 'off'
+const choiceKey = (userId: string) => `dentro.notificaciones.${userId}`
+/** «Ahora no» de la primera versión, que valía para todo el dispositivo. */
+const OLD_LATER_KEY = 'dentro.notificaciones.despues'
+
+export function readPushChoice(userId: string): PushChoice | null {
+  try {
+    const saved = window.localStorage.getItem(choiceKey(userId))
+    if (saved === 'on' || saved === 'off') return saved
+    return window.localStorage.getItem(OLD_LATER_KEY) !== null ? 'off' : null
+  } catch {
+    return null
+  }
+}
+
+export function savePushChoice(userId: string, choice: PushChoice): void {
+  try {
+    window.localStorage.setItem(choiceKey(userId), choice)
+  } catch {
+    // Sin almacenamiento: se vuelve a preguntar la próxima vez.
+  }
+}
+
 export const SW_PATH = '/sw.js'
 /** Mensaje de `public/sw.js` al tocar una notificación con la app abierta. */
 export const OPEN_MESSAGE = 'dentro:abrir'

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { safePath } from '@/lib/push'
-import { fakeDb, fakePush, fakeSupabase, fakeUser, resetFakeSupabase } from '@/test/fakeSupabase'
+import { fakeDb, fakePlatform, fakePush, fakeSupabase, fakeUser, resetFakeSupabase } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1'
@@ -33,7 +33,18 @@ function phone({ ua = IPHONE, app = true, permission = 'default' as Permission, 
   vi.stubGlobal('Notification', notification)
   return { worker, subscribe, unsubscribe, notification }
 }
-const card = () => screen.queryByRole('region', { name: 'Activa tus notificaciones' })
+const prompt = () => screen.queryByRole('dialog', { name: 'Activa tus notificaciones' })
+const findPrompt = () => screen.findByRole('dialog', { name: 'Activa tus notificaciones' })
+/** Entra de nuevo en el mismo celular: conserva lo guardado en él y los dispositivos del servidor. */
+async function again(path: string, device: Parameters<typeof phone>[0]) {
+  const devices = fakePush.devices
+  cleanup()
+  resetFakeSupabase()
+  fakePush.key = 'BAAA'
+  fakePush.devices = devices
+  const it = phone(device)
+  return { ...it, ...(await renderApp(path)) }
+}
 const setting = () => screen.queryByRole('region', { name: 'Notificaciones en este celular' })
 
 beforeEach(() => {
@@ -47,15 +58,15 @@ afterEach(() => {
 })
 
 describe('M16-B · activar', () => {
-  it('la tarjeta de Inicio las activa y desaparece', async () => {
+  it('al entrar como app se piden con una ventana, que las activa y desaparece', async () => {
     const user = userEvent.setup()
     const { subscribe, worker } = phone()
     await renderApp('/', { role: 'doctor' })
-    const region = await screen.findByRole('region', { name: 'Activa tus notificaciones' })
-    expect(region).toHaveTextContent('tus tareas, eventos y anuncios')
-    expect(region).toHaveTextContent('con el nombre del paciente')
-    await user.click(within(region).getByRole('button', { name: 'Activar' }))
-    await waitFor(() => expect(card()).toBeNull())
+    const dialog = await findPrompt()
+    expect(dialog).toHaveTextContent('tus tareas, eventos y anuncios')
+    expect(dialog).toHaveTextContent('con el nombre del paciente')
+    await user.click(within(dialog).getByRole('button', { name: 'Activar notificaciones' }))
+    await waitFor(() => expect(prompt()).toBeNull())
     expect(worker.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
     expect(subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }))
     expect(fakePush.devices).toHaveLength(1)
@@ -65,8 +76,8 @@ describe('M16-B · activar', () => {
     const user = userEvent.setup()
     phone()
     const { router } = await renderApp('/', { role: 'reception' })
-    await user.click(within(await screen.findByRole('region', { name: 'Activa tus notificaciones' })).getByRole('button', { name: 'Ahora no' }))
-    expect(card()).toBeNull()
+    await user.click(within(await findPrompt()).getByRole('button', { name: 'Ahora no' }))
+    expect(prompt()).toBeNull()
     await act(() => router.navigate('/configuracion'))
     const toggle = await screen.findByRole('switch', { name: 'Notificaciones en este celular' })
     expect(toggle).not.toBeChecked()
@@ -77,7 +88,7 @@ describe('M16-B · activar', () => {
     expect(fakePush.devices).toEqual([])
     await act(() => router.navigate('/'))
     await screen.findByRole('heading', { level: 1 })
-    expect(card()).toBeNull()
+    expect(prompt()).toBeNull()
   })
 
   it('si la persona no da permiso, explica cómo permitirlas', async () => {
@@ -115,7 +126,7 @@ describe('M16-B · activar', () => {
     expect(await screen.findByRole('switch', { name: 'Notificaciones en este celular' })).toBeInTheDocument()
     await act(() => router.navigate('/'))
     await screen.findByRole('heading', { level: 1 })
-    expect(card()).toBeNull()
+    expect(prompt()).toBeNull()
   })
 
   it('no se ofrecen en la computadora ni si el servidor aún no puede enviar', async () => {
@@ -131,6 +142,80 @@ describe('M16-B · activar', () => {
     await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('push_public_key'))
     await act(async () => undefined)
     expect(setting()).toBeNull()
+  })
+})
+
+describe('M16-B · al volver a entrar', () => {
+  const toggle = () => screen.findByRole('switch', { name: 'Notificaciones en este celular' })
+
+  it('quien las tenía las recupera sola, sin volver a pedir permiso', async () => {
+    const user = userEvent.setup()
+    phone({ permission: 'granted', subscribed: true })
+    fakePush.devices = [{ endpoint: ENDPOINT, user: fakeUser().id }]
+    await renderApp('/configuracion')
+    expect(await toggle()).toBeChecked()
+    await user.click((await screen.findAllByRole('button', { name: 'Cerrar sesión' }))[0]!)
+    await waitFor(() => expect(fakeSupabase.auth.signOut).toHaveBeenCalled())
+    expect(fakePush.devices).toEqual([])
+
+    const back = await again('/configuracion', { permission: 'granted' })
+    expect(await toggle()).toBeChecked()
+    expect(back.notification.requestPermission).not.toHaveBeenCalled()
+    expect(fakePush.devices).toEqual([{ endpoint: ENDPOINT, user: fakeUser().id }])
+  })
+
+  it('quien las apagó no las recupera ni se le vuelve a preguntar', async () => {
+    const user = userEvent.setup()
+    phone()
+    await renderApp('/configuracion')
+    await user.click(await toggle())
+    await waitFor(async () => expect(await toggle()).toBeChecked())
+    await user.click(await toggle())
+    await waitFor(async () => expect(await toggle()).not.toBeChecked())
+
+    const back = await again('/configuracion', { permission: 'granted' })
+    expect(await toggle()).not.toBeChecked()
+    expect(back.subscribe).not.toHaveBeenCalled()
+    await act(() => back.router.navigate('/'))
+    await screen.findByRole('heading', { level: 1 })
+    expect(prompt()).toBeNull()
+  })
+
+  it('en una tableta compartida no se encienden para quien nunca las aceptó: se le pregunta', async () => {
+    window.localStorage.setItem('dentro.notificaciones.otra', 'on')
+    const { subscribe } = phone({ permission: 'granted' })
+    await renderApp('/', { role: 'reception' })
+    expect(await findPrompt()).toBeInTheDocument()
+    expect(subscribe).not.toHaveBeenCalled()
+  })
+
+  it('respeta el «Ahora no» de la primera versión', async () => {
+    window.localStorage.setItem('dentro.notificaciones.despues', '1')
+    phone()
+    const { router } = await renderApp('/configuracion')
+    expect(await toggle()).not.toBeChecked()
+    await act(() => router.navigate('/'))
+    await screen.findByRole('heading', { level: 1 })
+    expect(prompt()).toBeNull()
+  })
+
+  it('el superadmin, que entra a dentro - Admin, la ve ahí', async () => {
+    fakePlatform.admin = true
+    phone()
+    await renderApp('/plataforma')
+    expect(await findPrompt()).toBeInTheDocument()
+  })
+
+  it('espera a que se cierre el recorrido de bienvenida', async () => {
+    const user = userEvent.setup()
+    phone()
+    await renderApp('/')
+    const tour = await screen.findByRole('dialog')
+    await waitFor(() => expect(fakeSupabase.rpc).toHaveBeenCalledWith('push_public_key'))
+    await act(async () => undefined)
+    expect(prompt()).toBeNull()
+    await user.click(within(tour).getByRole('button', { name: /Cerrar|Saltar|Omitir/ }))
+    expect(await findPrompt()).toBeInTheDocument()
   })
 })
 

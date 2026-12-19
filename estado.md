@@ -51,8 +51,11 @@
 - 0058 aplicada, `send-push` desplegada y el envío activado (2026-12-18). Integrada, subida y publicada (2026-12-19). 795 pruebas, base TODO OK, build OK. Detalle en `docs/historial.md`.
 - **Sin probar:** un envío a un celular real. Faltan las pruebas guiadas de Diego en su iPhone (activar, tarea con hora y celular bloqueado, tocar el aviso, apagar).
 
+## M16-B2 · Notificaciones al entrar — CONSTRUIDA, sin integrar ni publicar (2026-12-19)
+- Rama `feature/m16-b2-notificaciones-al-entrar`, sin migraciones. Ventana «Activa tus notificaciones» al abrir dentro como app (Inicio y dentro - Admin) en lugar de la tarjeta, y reactivación sola al volver a iniciar sesión, por persona y dispositivo. 801 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Ventana revisada en celular y tableta. **Sin probar:** en un iPhone real; las pruebas de Diego necesitan el sitio publicado.
+
 ## Lo próximo, en orden
-1. **Pruebas de Diego de M16-B** en su celular.
+1. **Integrar y publicar M16-B2**, y pruebas de Diego de M16-B y M16-B2 en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.

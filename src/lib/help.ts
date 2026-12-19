@@ -201,7 +201,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'En el menú, las páginas con avisos se marcan en negritas y con un número.',
       'Toca un aviso para abrir lo que avisa. Al tocarlo queda como leído y el número baja.',
       'En «Notificaciones» ves los avisos de los últimos 15 días y los que no has abierto.',
-      'Para recibirlos en tu celular, abre dentro como app, entra a Configuración y activa «Notificaciones en este celular».',
+      'Para recibirlos en tu celular, abre dentro como app y toca «Activar notificaciones». También puedes activarlas o apagarlas en Configuración.',
     ],
     notes: ['Los avisos abiertos se quitan de la campana 48 horas después.', 'De 9 de la noche a 7 de la mañana, en tu celular solo suenan las tareas y los recordatorios con hora.'],
     keywords: 'avisos campana alerta notificación leída celular bloqueado push activar',

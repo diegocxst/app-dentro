@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon'
 import { HELP_PATH } from '@/lib/help'
 import { useAuth } from '@/auth/auth-context'
 import { InstallBanner } from '@/components/install/InstallBanner'
-import { PushCard } from '@/push/PushCard'
+import { PushPrompt } from '@/push/PushPrompt'
 import { GuideCard } from '@/components/onboarding/GuideCard'
 import { TourDialog } from '@/components/onboarding/TourDialog'
 import { markTourSeen } from '@/data/onboarding'
@@ -35,7 +35,7 @@ export function HomePage() {
       <>
         <div className="flex flex-col gap-8">
           <InstallBanner />
-          <PushCard />
+          <PushPrompt />
           <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <DoctorSummary />
@@ -49,7 +49,7 @@ export function HomePage() {
       <>
         <div className="flex flex-col gap-8">
           <InstallBanner />
-          <PushCard />
+          <PushPrompt />
           <MyDay between={<HomeAnnouncements />} />
           <HomeNotices />
           <OwnerDashboard />
@@ -73,11 +73,11 @@ export function HomePage() {
   return (
     <>
       {tourOpen && <TourDialog onClose={closeTour} />}
+      <PushPrompt hold={tourOpen} />
       {/* Orden de Inicio (Diego, 2026-12-15 y 2026-12-17): aviso de descarga, cabecera con Mi día, anuncios, guía,
           citas y tareas, notificaciones, cómo va tu clínica y dudas. */}
       <div className="flex flex-col gap-8">
         <InstallBanner />
-        <PushCard />
         <MyDay
           greeting={
             <>

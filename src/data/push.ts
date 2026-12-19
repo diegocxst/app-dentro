@@ -29,6 +29,19 @@ export async function syncPush(): Promise<boolean> {
 export async function enablePush(key: string): Promise<'on' | 'off' | 'blocked'> {
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
+  await subscribe(key)
+  return 'on'
+}
+
+/** Vuelve a activar a quien ya las tenía aquí, sin preguntar. Solo si el permiso sigue dado. */
+export async function restorePush(key: string): Promise<boolean> {
+  // Sin `requestPermission`: en iPhone solo responde si nace de un toque.
+  if (Notification.permission !== 'granted') return false
+  await subscribe(key)
+  return true
+}
+
+async function subscribe(key: string): Promise<void> {
   await navigator.serviceWorker.register(SW_PATH, { scope: '/' })
   const registration = await navigator.serviceWorker.ready
   // Una suscripción anterior pudo crearse con otra llave.
@@ -40,7 +53,6 @@ export async function enablePush(key: string): Promise<'on' | 'off' | 'blocked'>
     await subscription.unsubscribe().catch(() => false)
     throw e
   }
-  return 'on'
 }
 
 /** Apaga este dispositivo. Primero en el celular: así deja de recibir aunque falle la red. */

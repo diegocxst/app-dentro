@@ -747,6 +747,10 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Aplicada (2026-12-18, «Sí, apruébalo y aplica»):** solo 0058 en el dry-run; 10 suites remotas OK; llaves VAPID como secretos (la privada no quedó en el equipo); `send-push` desplegada y `push_config` activada. Sin clave o con una falsa responde 401; con la de la base, 200. Tipos regenerados (0001–0058).
 - **Advisors:** un aviso nuevo, `extension_in_public` por `pg_net`. Sus funciones viven en el esquema `net`, que la API no expone; moverla pide quitarla y volver a crearla en otra migración.
 
+### M16-B2 · Notificaciones al entrar (2026-12-19; sin migraciones)
+- `PushPrompt` (ventana en Inicio y en dentro - Admin) reemplaza a `PushCard`. La elección vive en el celular (`dentro.notificaciones.<persona>`) y sobrevive al cierre de sesión; `restorePush` vuelve a suscribir sin pedir permiso si sigue dado.
+- El «Ahora no» de la primera versión se respeta. 3 mutaciones fallan donde deben (no reactivar, reactivar a cualquiera, no guardar el apagado).
+
 ## M14-B2 — Chat para visitantes de `dentro.mx` (CERRADA; publicada 2026-12-18, `f5a0e91`; 0057)
 - **Decisiones:** Diego (2026-12-17, detalles del chat) y valores por omisión de Claude, en `docs/decisiones.md`.
 - **Base:** migración **0057** `visitor_chat` (tablas en `private`; las 3 RPC del visitante solo para `service_role`; 4 RPC de la plataforma; avisos `visitor_new` y `visitor_message`) + rollback + suite de 6 actores y visitante. 3 mutaciones fallan donde deben (leer sin ser superadmin, `anon` con acceso, límite por conexión).
