@@ -185,11 +185,28 @@ describe('M8-C · recordatorio en eventos', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
     expect(fakeDb.calendar_events.map((e) => e.remind_minutes)).toEqual([0, 10])
+    // La agenda terminó de cargar (con el evento abierto) antes de volver a navegar.
+    expect(await screen.findByRole('link', { name: 'Editar evento' })).toBeInTheDocument()
+    expect(await screen.findByText('A la hora')).toBeInTheDocument()
     await router.navigate('/agenda/evento/ev-1/editar')
     await user.click(await screen.findByLabelText('Toda la serie (los que no han pasado)'))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
     expect(fakeDb.calendar_events.map((e) => e.remind_minutes)).toEqual([0, 0])
+  })
+
+  it('el evento acepta cualquier minuto', async () => {
+    seed()
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda/evento/nuevo?fecha=${DAY}`, { branch: BRANCH })
+    await user.type(await screen.findByLabelText('Título'), 'Llamada')
+    // Sin intervalos: el selector del navegador ofrece todos los minutos.
+    expect(screen.getByLabelText('Desde')).not.toHaveAttribute('step')
+    await user.clear(screen.getByLabelText('Desde'))
+    await user.type(screen.getByLabelText('Desde'), '12:07')
+    await user.click(screen.getByRole('button', { name: 'Guardar evento' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(fakeDb.calendar_events[0]).toMatchObject({ starts_at: '2030-01-07T18:07:00.000Z' })
   })
 
   it('«Todo el día» no lleva y quita el que tenía', async () => {

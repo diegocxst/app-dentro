@@ -149,6 +149,25 @@ describe('M3-A · nueva cita', () => {
     await waitFor(() => expect(router.state.location.search).toContain('cita=cita-1'))
   })
 
+  it('«Otra hora» deja elegir cualquier minuto dentro del horario', async () => {
+    seedAgenda()
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda/nueva?fecha=${DAY}&doctor=${DOCTOR}&sillon=ch-1&paciente=p-1`, { branch: BRANCH })
+    await screen.findByText('Laura Méndez Prueba')
+    await screen.findByRole('option', { name: 'Sillón 1' })
+    await user.selectOptions(screen.getByLabelText('Hora'), 'Otra hora')
+    await user.type(screen.getByLabelText('Hora exacta'), '13:07')
+    // Una hora de cita no cabe antes de cerrar a las 14:00.
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    expect(await screen.findByText(/fuera del horario de la sucursal/)).toBeInTheDocument()
+    expect(fakeDb.appointments).toHaveLength(0)
+    await user.clear(screen.getByLabelText('Hora exacta'))
+    await user.type(screen.getByLabelText('Hora exacta'), '11:07')
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(fakeDb.appointments[0]).toMatchObject({ starts_at: '2030-01-07T17:07:00.000Z', ends_at: '2030-01-07T18:07:00.000Z' })
+  })
+
   it('si el horario está ocupado lo explica', async () => {
     seedAgenda()
     seedAppointment()

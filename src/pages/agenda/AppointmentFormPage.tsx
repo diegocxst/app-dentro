@@ -41,6 +41,7 @@ import { eventTitle, eventWhen } from '@/lib/events'
 import { reminderForm, reminderMinutes } from '@/lib/reminders'
 import { useWorkspace } from '@/workspace/workspace-context'
 
+const OTHER_TIME = 'otra'
 const canWrite = (ev: AgendaEvent) => ev.can_edit
 const textareaClasses = 'w-full rounded-sm border border-border bg-surface-raised p-3 text-ui text-ink placeholder:text-ink-muted focus:outline-2 focus:outline-violet'
 
@@ -118,6 +119,8 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   const [date, setDate] = useState(startLocal?.date ?? params.get('fecha') ?? todayIn(tz))
   const [duration, setDuration] = useState(initialDuration)
   const [time, setTime] = useState(startLocal?.time ?? params.get('hora') ?? '')
+  // «Otra hora»: cualquier minuto, no solo los de la lista (cada 15).
+  const [exactTime, setExactTime] = useState(false)
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const [remind, setRemind] = useState(() => reminderForm(existing?.remind_minutes))
   // La cita ya se guardó pero el recordatorio no: al reintentar se edita esa, no se crea otra.
@@ -177,7 +180,7 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   // Sucursal y, si tiene, el horario del doctor elegido (M6-B2a).
   const ranges = doctorRanges(branch?.opening_hours as Hours | null, doctors.find((d) => d.id === doctorId)?.schedule as Hours | null | undefined, date)
   const options = startOptions(ranges, duration)
-  const timeOptions = time && !options.includes(time) ? [time, ...options].sort() : options
+  const timeOptions = time && !exactTime && !options.includes(time) ? [time, ...options].sort() : options
   const doctorOptions = isDoctor ? doctors.filter((d) => d.id === active?.id) : doctors
 
   const submit = async (e: FormEvent, force = false) => {
@@ -332,12 +335,16 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
           />
           <Select
             label="Hora"
-            options={timeOptions.map((t) => ({ value: t, label: t }))}
+            options={[...timeOptions.map((t) => ({ value: t, label: t })), ...(ranges.length ? [{ value: OTHER_TIME, label: 'Otra hora' }] : [])]}
             placeholder={options.length ? 'Elige la hora' : 'Sin horario disponible'}
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
+            value={exactTime ? OTHER_TIME : time}
+            onChange={(e) => {
+              setExactTime(e.target.value === OTHER_TIME)
+              if (e.target.value !== OTHER_TIME) setTime(e.target.value)
+            }}
             hint={ranges.length ? `Horario del día: ${ranges.map(([a, b]) => `${a}–${b}`).join(', ')}` : undefined}
           />
+          {exactTime && <Input label="Hora exacta" type="time" value={time} onChange={(e) => setTime(e.target.value)} hint="Cualquier minuto dentro del horario." />}
           <ReminderField
             value={remind}
             onChange={setRemind}

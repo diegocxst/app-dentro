@@ -235,8 +235,8 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
             <Input label="Último día" type="date" min={form.date} max={addDays(form.date, 30)} value={form.endDate} onChange={(e) => set('endDate', e.target.value)} />
           ) : (
             <div className="grid grid-cols-2 gap-4">
-              <Input label="Desde" type="time" step={900} value={form.from} onChange={(e) => set('from', e.target.value)} />
-              <Input label="Hasta" type="time" step={900} value={form.to} onChange={(e) => set('to', e.target.value)} />
+              <Input label="Desde" type="time" value={form.from} onChange={(e) => set('from', e.target.value)} />
+              <Input label="Hasta" type="time" value={form.to} onChange={(e) => set('to', e.target.value)} />
             </div>
           )}
           {existing ? (
