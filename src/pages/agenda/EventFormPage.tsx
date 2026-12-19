@@ -216,10 +216,11 @@ function EventFormView({ existing }: { existing: CalendarEvent | null }) {
         </Card>
 
         <Card as="section" aria-label="Cuándo" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex min-h-11 items-center gap-2 text-ui font-medium sm:col-span-2">
-            <input type="checkbox" checked={form.allDay} onChange={(e) => set('allDay', e.target.checked)} className="size-5 accent-violet" />
-            Todo el día
-          </label>
+          {/* Sin <label>: solo se marca al tocar el recuadro, no el texto ni el espacio de al lado (Diego). */}
+          <div className="flex min-h-11 items-center gap-2 text-ui font-medium sm:col-span-2">
+            <input type="checkbox" aria-labelledby="evento-todo-el-dia" checked={form.allDay} onChange={(e) => set('allDay', e.target.checked)} className="size-6 accent-violet" />
+            <span id="evento-todo-el-dia">Todo el día</span>
+          </div>
           <Input
             label={form.allDay ? 'Primer día' : 'Fecha'}
             type="date"

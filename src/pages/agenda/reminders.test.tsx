@@ -209,6 +209,18 @@ describe('M8-C · recordatorio en eventos', () => {
     expect(fakeDb.calendar_events[0]).toMatchObject({ starts_at: '2030-01-07T18:07:00.000Z' })
   })
 
+  it('«Todo el día» solo se marca en el recuadro', async () => {
+    seed()
+    const user = userEvent.setup()
+    await renderApp(`/agenda/evento/nuevo?fecha=${DAY}`, { branch: BRANCH })
+    const box = await screen.findByRole('checkbox', { name: 'Todo el día' })
+    await user.click(screen.getByText('Todo el día'))
+    await user.click(box.parentElement!)
+    expect(box).not.toBeChecked()
+    await user.click(box)
+    expect(box).toBeChecked()
+  })
+
   it('«Todo el día» no lleva y quita el que tenía', async () => {
     seed()
     event({ remind_minutes: 30 })
