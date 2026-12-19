@@ -279,7 +279,7 @@ select pg_temp.assert_true(
   (select count(*) >= 2 from public.patient_access_log where patient_id = pg_temp.v('p1') and action = 'history_update'),
   'reabrir y firmar quedan en la bitácora del paciente');
 select pg_temp.assert_true(
-  (select count(*) = 2 and bool_and(coalesce(details, '{}'::jsonb) = '{}'::jsonb) from public.audit_logs where action = 'odontogram.reopened'),
+  (select count(*) = 2 and bool_and(coalesce(details, '{}'::jsonb) = '{}'::jsonb) from public.audit_logs where tenant_id = pg_temp.v('a') and action = 'odontogram.reopened'),
   'auditoría de reabrir sin pieza ni motivo');
 
 select 'seguimiento del plan: todas las pruebas pasaron' as resultado;

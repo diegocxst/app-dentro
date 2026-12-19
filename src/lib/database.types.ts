@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0058 · 2026-12-18. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: columnas, aviso y funciones de 0059 (recordatorio en la agenda) escritas a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0059 · 2026-12-19. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1628,6 +1627,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "announcements"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_appointment_fkey"
+            columns: ["tenant_id", "appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "notifications_event_fkey"

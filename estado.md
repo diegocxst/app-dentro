@@ -9,8 +9,8 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta M16-B2 (notificaciones al entrar, 2026-12-19).
 - **En línea** (`app.dentro.mx`): publicado **`84ba913`** (M16-B2, notificaciones al entrar, 2026-12-19).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0058 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 58 migraciones aplicadas, 801 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0059 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 59 migraciones aplicadas, 818 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -54,13 +54,13 @@
 ## M16-B2 · Notificaciones al entrar — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `84ba913`)
 - Sin migraciones. Ventana «Activa tus notificaciones» al abrir dentro como app (Inicio y dentro - Admin) en lugar de la tarjeta, y reactivación sola al volver a iniciar sesión, por persona y dispositivo. 801 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Ventana revisada en celular y tableta. **Sin probar:** en un iPhone real.
 
-## M8-C · Recordatorio en citas y eventos — CONSTRUIDA, esperando aprobación (2026-12-19, rama `feature/m8-c-recordatorios-agenda`)
-- Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. 818 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
-- **Sin aplicar:** la migración **0059** y el nuevo despliegue de `send-push`. Hasta entonces, guardar un recordatorio en `localhost` da error. Tipos de la base provisionales.
-- Falta: revisión dentro de la app con sesión y pruebas guiadas de Diego.
+## M8-C · Recordatorio en citas y eventos — APLICADA, esperando las pruebas de Diego (2026-12-19, rama `feature/m8-c-recordatorios-agenda`)
+- Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. 818 pruebas ×3, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
+- **Sin integrar ni publicar:** el campo solo está en `localhost`. Faltan las pruebas guiadas de Diego, también el primer envío real a su iPhone.
+- **Por decidir (Diego):** dejar «A la hora» ya seleccionado y avisar al doctor cuando otra persona le agenda una cita.
 
 ## Lo próximo, en orden
-- **M8-C:** aplicar 0059, desplegar `send-push`, tipos definitivos y pruebas guiadas.
+- **M8-C:** pruebas guiadas de Diego, integrar y publicar.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
