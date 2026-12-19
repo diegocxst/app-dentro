@@ -747,7 +747,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Aplicada (2026-12-18, «Sí, apruébalo y aplica»):** solo 0058 en el dry-run; 10 suites remotas OK; llaves VAPID como secretos (la privada no quedó en el equipo); `send-push` desplegada y `push_config` activada. Sin clave o con una falsa responde 401; con la de la base, 200. Tipos regenerados (0001–0058).
 - **Advisors:** un aviso nuevo, `extension_in_public` por `pg_net`. Sus funciones viven en el esquema `net`, que la API no expone; moverla pide quitarla y volver a crearla en otra migración.
 
-### M16-B2 · Notificaciones al entrar (2026-12-19; sin migraciones)
+### M16-B2 · Notificaciones al entrar (publicada 2026-12-19, `84ba913`; sin migraciones)
 - `PushPrompt` (ventana en Inicio y en dentro - Admin) reemplaza a `PushCard`. La elección vive en el celular (`dentro.notificaciones.<persona>`) y sobrevive al cierre de sesión; `restorePush` vuelve a suscribir sin pedir permiso si sigue dado.
 - El «Ahora no» de la primera versión se respeta. 3 mutaciones fallan donde deben (no reactivar, reactivar a cualquiera, no guardar el apagado).
 
