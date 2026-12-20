@@ -801,3 +801,4 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **«Todo el día» (pedido de Diego, 2026-12-19):** solo se marca al tocar el recuadro; antes toda la fila lo marcaba.
 - **Recordatorio por omisión (pedido de Diego, 2026-12-19):** las citas y los eventos nuevos traen «A la hora».
 - **Corregido, venía de antes:** al editar una cita o un evento y tocar «+ Nuevo», el formulario seguía ligado al anterior y guardar lo cambiaba. Las rutas de «nuevo» llevan `key` propia (también tareas y anuncios).
+- **Prueba de Diego en su iPhone (2026-12-19):** «si llegaron las notificaciones». En la base, un evento creado con «A la hora» generó su aviso a la hora exacta y se envió 2 segundos después. No hay ninguna cita con recordatorio todavía: ese caso sigue sin probarse en un celular.

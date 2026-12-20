@@ -49,14 +49,14 @@
 
 ## M16-B · Notificaciones en el celular — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `32f1bd7`)
 - 0058 aplicada, `send-push` desplegada y el envío activado (2026-12-18). Integrada, subida y publicada (2026-12-19). 795 pruebas, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- **Sin probar:** un envío a un celular real. Faltan las pruebas guiadas de Diego en su iPhone (activar, tarea con hora y celular bloqueado, tocar el aviso, apagar).
+- Activar y recibir en un iPhone real: **confirmado por Diego (2026-12-19)**. Sin confirmar: tocar el aviso y apagar.
 
 ## M16-B2 · Notificaciones al entrar — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `84ba913`)
 - Sin migraciones. Ventana «Activa tus notificaciones» al abrir dentro como app (Inicio y dentro - Admin) en lugar de la tarjeta, y reactivación sola al volver a iniciar sesión, por persona y dispositivo. 801 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Ventana revisada en celular y tableta. **Sin probar:** en un iPhone real.
 
 ## M8-C · Recordatorio en citas y eventos — APLICADA, esperando las pruebas de Diego (2026-12-19, rama `feature/m8-c-recordatorios-agenda`)
 - Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. También se puede elegir cualquier minuto en citas («Otra hora») y eventos. 825 pruebas, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
-- **Sin integrar ni publicar:** el campo solo está en `localhost`. Faltan las pruebas guiadas de Diego, también el primer envío real a su iPhone.
+- **Sin integrar ni publicar:** el campo solo está en `localhost`. **Primer envío real confirmado (2026-12-19):** el recordatorio de un evento llegó al iPhone de Diego. Falta probar el de una cita y abrir la app al tocar el aviso (esto, ya publicado).
 - **Por decidir (Diego):** avisar al doctor cuando otra persona le agenda una cita.
 
 ## Lo próximo, en orden
