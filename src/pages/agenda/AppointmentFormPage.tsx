@@ -122,7 +122,8 @@ function AppointmentForm({ existing }: { existing: Appointment | null }) {
   // «Otra hora»: cualquier minuto, no solo los de la lista (cada 15).
   const [exactTime, setExactTime] = useState(false)
   const [notes, setNotes] = useState(existing?.notes ?? '')
-  const [remind, setRemind] = useState(() => reminderForm(existing?.remind_minutes))
+  // Una cita nueva avisa a la hora, salvo que se elija otra cosa (Diego, 2026-12-19).
+  const [remind, setRemind] = useState(() => reminderForm(existing ? existing.remind_minutes : 0))
   // La cita ya se guardó pero el recordatorio no: al reintentar se edita esa, no se crea otra.
   const [savedId, setSavedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

@@ -59,14 +59,14 @@ describe('reglas del recordatorio', () => {
 })
 
 describe('M8-C · recordatorio en citas', () => {
-  it('por omisión no lleva; con «Personalizado» se guarda al agendar', async () => {
+  it('por omisión avisa a la hora; con «Personalizado» se guarda al agendar', async () => {
     seed()
     const user = userEvent.setup()
     const { router } = await renderApp(`/agenda/nueva?fecha=${DAY}&hora=11:00&doctor=m-doc&sillon=ch-1&paciente=p-1`, { branch: BRANCH })
     await screen.findByText('Laura Méndez Prueba')
     await screen.findByRole('option', { name: 'Sillón 1' })
     const remind = screen.getByLabelText('Recordatorio')
-    expect(remind).toHaveValue('')
+    expect(remind).toHaveValue('0')
     expect(screen.queryByLabelText('Cuánto antes')).not.toBeInTheDocument()
     await user.selectOptions(remind, 'Personalizado')
     await user.clear(screen.getByLabelText('Cuánto antes'))
@@ -80,6 +80,18 @@ describe('M8-C · recordatorio en citas', () => {
     expect(fakeDb.appointments[0]).toMatchObject({ remind_minutes: 180 })
     // Y se ve en el detalle de la cita.
     expect(await screen.findByText('3 horas antes')).toBeInTheDocument()
+  })
+
+  it.each([['a la hora si no se toca', null, 0], ['sin recordatorio si se quita', 'Sin recordatorio', null]])('una cita nueva queda %s', async (_, choice, minutes) => {
+    seed()
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda/nueva?fecha=${DAY}&hora=11:00&doctor=m-doc&sillon=ch-1&paciente=p-1`, { branch: BRANCH })
+    await screen.findByText('Laura Méndez Prueba')
+    await screen.findByRole('option', { name: 'Sillón 1' })
+    if (choice) await user.selectOptions(screen.getByLabelText('Recordatorio'), choice)
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(fakeDb.appointments[0]!.remind_minutes ?? null).toBe(minutes)
   })
 
   it('sin recordatorio no llama a nada más', async () => {

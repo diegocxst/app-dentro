@@ -54,7 +54,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'Para agendar, toca «+ Nuevo» y luego «Cita». Elige paciente, doctor, unidad, día y hora.',
       'Toca una cita para confirmarla, marcar que llegó o que no asistió, editarla o cancelarla.',
       'Para apartar tu horario (junta, vacaciones, curso), crea un evento.',
-      'Si quieres que te avisemos antes, elige el «Recordatorio» al crear o editar la cita o el evento. Los eventos nuevos ya avisan a la hora. Con «Personalizado» pones los minutos, horas o días.',
+      'Si quieres que te avisemos antes, elige el «Recordatorio» al crear o editar la cita o el evento. Las citas y los eventos nuevos ya avisan a la hora. Con «Personalizado» pones los minutos, horas o días.',
       'Cambia de sucursal arriba, en el selector de sucursal.',
     ],
     notes: [
