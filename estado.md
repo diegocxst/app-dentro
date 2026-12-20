@@ -49,18 +49,17 @@
 
 ## M16-B · Notificaciones en el celular — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `32f1bd7`)
 - 0058 aplicada, `send-push` desplegada y el envío activado (2026-12-18). Integrada, subida y publicada (2026-12-19). 795 pruebas, base TODO OK, build OK. Detalle en `docs/historial.md`.
-- Activar y recibir en un iPhone real: **confirmado por Diego (2026-12-19)**. Sin confirmar: tocar el aviso y apagar.
+- Activar y recibir en un iPhone real: **confirmado por Diego (2026-12-19)**. Tocar el aviso: confirmado (2026-12-20). Sin confirmar: apagarlas.
 
 ## M16-B2 · Notificaciones al entrar — PUBLICADA, esperando las pruebas de Diego (2026-12-19, `84ba913`)
 - Sin migraciones. Ventana «Activa tus notificaciones» al abrir dentro como app (Inicio y dentro - Admin) en lugar de la tarjeta, y reactivación sola al volver a iniciar sesión, por persona y dispositivo. 801 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Ventana revisada en celular y tableta. **Sin probar:** en un iPhone real.
 
-## M8-C · Recordatorio en citas y eventos — PUBLICADA, falta la prueba de una cita en el iPhone (2026-12-20, `5ea6aeb`)
+## M8-C · Recordatorio en citas y eventos — CERRADA (2026-12-20, `5ea6aeb`; prueba de Diego en su iPhone: «Todo bien»)
 - Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. También se puede elegir cualquier minuto en citas («Otra hora») y eventos. 825 pruebas, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
-- **Primer envío real confirmado (2026-12-19):** el recordatorio de un evento llegó al iPhone de Diego. Falta probar el de una cita y abrir la app al tocar el aviso (ya se puede: está publicado).
+- **Prueba de Diego (2026-12-20):** recordatorio de evento y de cita recibidos en su iPhone; al tocar el de la cita, la abre.
 - **Por decidir (Diego):** avisar al doctor cuando otra persona le agenda una cita.
 
 ## Lo próximo, en orden
-- **M8-C:** prueba de Diego de una cita con recordatorio y de tocar el aviso.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
