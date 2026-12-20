@@ -788,7 +788,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Verificación:** tsc, eslint, **695 pruebas ×3**, base TODO OK, build OK; revisión visual en escritorio y celular. Los montos y las citas solo se comprobaron en pruebas automáticas (la cuenta de doctor de dev está en ceros).
 - **Integrados en `main` y subidos (2026-12-17, «Sí, integra y sube»).**
 
-## M8-C — Recordatorio en citas y eventos (0059 aplicada 2026-12-19; sin integrar)
+## M8-C — Recordatorio en citas y eventos (0059 aplicada 2026-12-19; publicada 2026-12-20, `5ea6aeb`)
 - **Base (`20261219000100_agenda_reminders.sql`):** `remind_minutes` (0 a 43 200; NULL = sin recordatorio) y `remind_set_at` en `appointments` y `calendar_events`; avisos `appointment_reminder` y `event_reminder`, con `notifications.appointment_id`. Se elige con RPC aparte (`set_appointment_reminder`, `set_event_reminder` con alcance de serie): no cambia ninguna función que ya usa la versión publicada.
 - **Cuándo se crea el aviso:** `ensure_due_notifications`, al abrir la campana o cada minuto para quien tiene notificaciones en el celular. Dos triggers quitan el aviso (aunque ya se haya abierto) si cambia la hora, la persona o el recordatorio; «Todo el día» lo borra.
 - **Zona horaria:** los avisos de la agenda traen `branch_tz`; antes los de eventos usaban siempre la hora del centro, también en la campana.
