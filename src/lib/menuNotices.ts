@@ -19,6 +19,7 @@ const CLINIC_PAGE: Record<NotificationKind, ClinicMenuKey> = {
   event: 'agenda',
   appointment_reminder: 'agenda',
   event_reminder: 'agenda',
+  appointment_new: 'agenda',
   // Los avisos de cuenta abren Inicio, donde está la tarjeta de la prueba.
   trial_ending: 'inicio',
   trial_expired: 'inicio',
@@ -62,7 +63,7 @@ export const isPlatformMessage = (n: PlatformNotice) => ADMIN_PAGE[n.kind] === '
 /** El aviso de algo que ya tienes abierto en pantalla (un presupuesto, o una cita o un evento de la agenda). */
 export function isOnScreen(n: NotificationItem, pathname: string, search: string): boolean {
   if (n.kind === 'quote_no_reply') return Boolean(n.quote_id) && pathname === `/presupuestos/${n.quote_id}`
-  if (n.kind === 'appointment_reminder') return Boolean(n.appointment_id) && pathname === '/agenda' && new URLSearchParams(search).get('cita') === n.appointment_id
+  if (n.kind === 'appointment_reminder' || n.kind === 'appointment_new') return Boolean(n.appointment_id) && pathname === '/agenda' && new URLSearchParams(search).get('cita') === n.appointment_id
   if (n.kind === 'event' || n.kind === 'event_reminder') return Boolean(n.event_id) && pathname === '/agenda' && new URLSearchParams(search).get('evento') === n.event_id
   return false
 }

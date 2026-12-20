@@ -185,7 +185,7 @@ select pg_temp.assert_true(pg_temp.rems() = '|||', 'antes de su momento no llega
 select pg_temp.move_appt('x1', 44);
 select pg_temp.assert_true(pg_temp.rems() = '|appointment_reminder|appointment_reminder|', 'al doctor y a quien la agendó, a nadie más');
 select pg_temp.rems();
-select pg_temp.assert_true((select count(*) = 2 from public.notifications where appointment_id = pg_temp.v('x1')), 'una sola vez a cada quien');
+select pg_temp.assert_true((select count(*) = 2 from public.notifications where appointment_id = pg_temp.v('x1') and kind = 'appointment_reminder'), 'una sola vez a cada quien');
 select pg_temp.assert_true((select i ->> 'patient_name' = 'Paciente Del Uno' and i ->> 'appointment_id' = pg_temp.v('x1')::text and i ->> 'branch_tz' = 'America/Mexico_City'
   and i ->> 'appointment_doctor' = 'QA doctor_a' and (i ->> 'appointment_starts_at')::timestamptz = pg_temp.m(44)
   from pg_temp.first_rem('reception_a', 'appointment_reminder') i), 'con paciente, hora y doctor');
@@ -194,12 +194,12 @@ select pg_temp.assert_true(pg_temp.first_rem('doctor_a', 'appointment_reminder')
 -- Cambiar la hora quita el aviso (aunque ya se haya abierto) y vuelve a contar.
 update public.notifications set opened_at = now() where appointment_id = pg_temp.v('x1');
 update public.appointments set starts_at = pg_temp.m(120), ends_at = pg_temp.m(150) where id = pg_temp.v('x1');
-select pg_temp.assert_true((select count(*) = 0 from public.notifications where appointment_id = pg_temp.v('x1')) and pg_temp.rems() = '|||', 'al moverla se quita');
+select pg_temp.assert_true((select count(*) = 0 from public.notifications where appointment_id = pg_temp.v('x1') and kind = 'appointment_reminder') and pg_temp.rems() = '|||', 'al moverla se quita');
 select pg_temp.move_appt('x1', 40);
 select pg_temp.assert_true(pg_temp.rem('doctor_a') = 'appointment_reminder', 'y vuelve a llegar a la nueva hora');
 -- Cambiar la nota no lo toca.
 update public.appointments set notes = 'Prueba' where id = pg_temp.v('x1');
-select pg_temp.assert_true((select count(*) = 1 from public.notifications where appointment_id = pg_temp.v('x1')), 'editar otra cosa no lo quita');
+select pg_temp.assert_true((select count(*) = 1 from public.notifications where appointment_id = pg_temp.v('x1') and kind = 'appointment_reminder'), 'editar otra cosa no lo quita');
 -- Si el momento ya había pasado al elegirlo, no llega.
 select pg_temp.act('reception_a', pg_temp.set_a('x1', '60'));
 select pg_temp.assert_true(pg_temp.rems() = '|||', 'no avisa si el momento ya había pasado');

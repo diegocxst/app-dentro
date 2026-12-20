@@ -287,3 +287,42 @@ describe('M8-C · recordatorio en eventos', () => {
     expect(fakeDb.notifications.filter((n) => n.kind === 'event_reminder')).toHaveLength(0)
   })
 })
+
+describe('M8-D · aviso al doctor de una cita nueva', () => {
+  const notice = () => fakeDb.notifications.filter((n) => n.kind === 'appointment_new')
+
+  it('le avisa al doctor cuando otra persona le agenda, no a quien agendó', async () => {
+    seed()
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda/nueva?fecha=${DAY}&hora=11:00&doctor=m-doc&sillon=ch-1&paciente=p-1`, { branch: BRANCH })
+    await screen.findByText('Laura Méndez Prueba')
+    await screen.findByRole('option', { name: 'Sillón 1' })
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(notice()).toEqual([expect.objectContaining({ recipient: 'm-doc', actor: ME, appointment_id: 'cita-1' })])
+  })
+
+  it('lo que el doctor se agenda a sí mismo no le avisa', async () => {
+    seed()
+    const user = userEvent.setup()
+    const { router } = await renderApp(`/agenda/nueva?fecha=${DAY}&hora=11:00&doctor=${ME}&sillon=ch-1&paciente=p-1`, { branch: BRANCH })
+    await screen.findByText('Laura Méndez Prueba')
+    await screen.findByRole('option', { name: 'Sillón 1' })
+    await user.click(screen.getByRole('button', { name: 'Agendar cita' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agenda'))
+    expect(fakeDb.appointments).toHaveLength(1)
+    expect(notice()).toEqual([])
+  })
+
+  it('en la campana dice quién la agendó y abre la cita', async () => {
+    seed()
+    appointment({ doctor_id: ME, created_by: 'u-doc' })
+    fakeDb.notifications.push({ id: 'n-1', tenant_id: TENANT_ID, recipient: ME, kind: 'appointment_new', appointment_id: 'cita-1', actor: 'm-doc', task_id: null, quote_id: null, ref_date: null, opened_at: null, created_at: new Date().toISOString() })
+    const user = userEvent.setup()
+    const { router } = await renderApp('/', { branch: BRANCH })
+    const bell = await openBell(user)
+    await user.click(await within(bell).findByText('Dra. Ruiz te agendó una cita'))
+    await waitFor(() => expect(router.state.location.search).toBe(`?fecha=${DAY}&cita=cita-1`))
+    await waitFor(() => expect(fakeDb.notifications[0]!.opened_at).not.toBeNull())
+  })
+})

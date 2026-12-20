@@ -57,9 +57,13 @@
 ## M8-C · Recordatorio en citas y eventos — CERRADA (2026-12-20, `5ea6aeb`; prueba de Diego en su iPhone: «Todo bien»)
 - Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. También se puede elegir cualquier minuto en citas («Otra hora») y eventos. 825 pruebas, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego (2026-12-20):** recordatorio de evento y de cita recibidos en su iPhone; al tocar el de la cita, la abre.
-- **Por decidir (Diego):** avisar al doctor cuando otra persona le agenda una cita.
+
+## M8-D · Aviso al doctor cuando le agendan una cita — CONSTRUIDA en local, esperando «Sí, apruébalo y aplica» (2026-12-20, rama `feature/m8-d-aviso-cita-nueva`)
+- Migración **0060 sin aplicar** y `send-push` sin volver a desplegar. 830 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
+- **Al aplicar, publicar pronto:** la versión en línea no conoce este aviso y en la campana lo mostraría como «Tarea». Desplegar `send-push` **antes** que la 0060.
 
 ## Lo próximo, en orden
+- **M8-D:** aplicar 0060, desplegar `send-push`, publicar y prueba de Diego.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).

@@ -98,8 +98,9 @@ export function textOf(n: PushItem): { label: string; title: string; detail: str
         path: n.quote_id ? `/presupuestos/${n.quote_id}` : '/presupuestos',
       }
     case 'appointment_reminder':
+    case 'appointment_new':
       return {
-        label: 'Recordatorio de cita',
+        label: n.kind === 'appointment_reminder' ? 'Recordatorio de cita' : n.actor_name ? `${n.actor_name} te agendó una cita` : 'Te agendaron una cita',
         title: about ?? 'Cita',
         detail: [whenOf(n), n.appointment_doctor].filter(Boolean).join(' · ') || null,
         path: n.appointment_id && n.appointment_starts_at ? `/agenda?${new URLSearchParams({ fecha: dayOf(n.appointment_starts_at, zoneOf(n)), cita: n.appointment_id }).toString()}` : '/agenda',

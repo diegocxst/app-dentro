@@ -62,6 +62,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'No se puede agendar fuera del horario de la sucursal ni encimar dos citas en la misma unidad.',
       'Para cancelar una cita se pide el motivo.',
       'El recordatorio de una cita les llega al doctor y a quien la agendó, nunca al paciente. El de un evento, a quien se le aparta el horario.',
+      'Si otra persona le agenda una cita a un doctor, le llega un aviso.',
     ],
     keywords: 'recordatorio avisar cita citas calendario agendar confirmar llegó no asistió cancelar evento horario unidad sillón doctor semana mes',
     paths: [/^\/agenda/],

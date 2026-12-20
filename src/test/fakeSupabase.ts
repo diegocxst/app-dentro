@@ -1325,6 +1325,16 @@ function ensureAgendaReminders(tenant: unknown, me: Row) {
   for (const a of fakeDb.appointments) if (due(a) && apptUp(a) && (a.doctor_id === me.id || a.created_by === me.user_id)) once('appointment_reminder', 'appointment_id', a.id)
   for (const e of fakeDb.calendar_events) if (due(e) && (e.member_id === me.id || (e.for_team && inBranch(me, e.branch_id)))) once('event_reminder', 'event_id', e.id)
 }
+/** Como private.notify_new_appointment (0060): al doctor, si otra persona le agendó (o le pasó) la cita. */
+const notifyNewAppointment = (a: Row, prevDoctor?: unknown) => {
+  if (prevDoctor !== undefined) {
+    if (prevDoctor === a.doctor_id) return
+    fakeDb.notifications = fakeDb.notifications.filter((n) => !(n.kind === 'appointment_new' && n.appointment_id === a.id))
+  }
+  const doc = fakeDb.memberships.find((m) => m.id === a.doctor_id && m.status === 'active')
+  if (!apptUp(a) || Date.parse(String(a.starts_at)) <= Date.now() || !doc?.user_id || !current || doc.user_id === current.user.id) return
+  notify(a.tenant_id, doc.id, 'appointment_new', { appointment_id: a.id, actor: taskMe(a.tenant_id)?.id ?? null })
+}
 const apptUp = (a: Row) => ['programada', 'confirmada'].includes(String(a.status))
 const branchTz = (branch: unknown) => String(fakeDb.branches.find((b) => b.id === branch)?.timezone ?? DEFAULT_TZ)
 /** Como private.event_occurrences: valida y genera las repeticiones (hora local de la sucursal). */
@@ -2024,6 +2034,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       treatment_id: args.p_treatment ?? null, notes: args.p_notes ?? null, cancel_reason: null, created_by: current?.user.id ?? null,
     }
     fakeDb.appointments.push(row)
+    notifyNewAppointment(row)
     l.status = 'valoracion'
     return Promise.resolve({ data: row, error: null })
   }
@@ -2075,6 +2086,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       const before = { ...a }
       Object.assign(a, fields, { status: 'programada' })
       reminderReset(a, before, 'appointment_reminder')
+      notifyNewAppointment(a, before.doctor_id)
       closeAppointmentTasks(a, prev)
       return Promise.resolve({ data: a, error: null })
     }
@@ -2083,6 +2095,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
       cancel_reason: null, created_by: current?.user.id ?? 'u-1', created_at: '2026-11-16T12:00:00Z', updated_at: '2026-11-16T12:00:00Z', ...fields,
     }
     fakeDb.appointments.push(row)
+    notifyNewAppointment(row)
     return Promise.resolve({ data: row, error: null })
   }
   if (fn === 'set_appointment_status') {

@@ -8,6 +8,8 @@ export type NotificationKind =
   | 'task_assigned' | 'task_due' | 'task_overdue' | 'task_closed' | 'task_reminder' | 'quote_no_reply' | 'event'
   // M8-C: recordatorio elegido en una cita o un evento.
   | 'appointment_reminder' | 'event_reminder'
+  // M8-D: otra persona le agendó una cita al doctor.
+  | 'appointment_new'
   // M15-B1: avisos de cuenta (solo gerencia).
   | 'trial_ending' | 'trial_expired' | 'plan_changed' | 'account_active'
   // M15-B2-A: tickets de soporte (quien lo abrió y la dueña o el dueño).
@@ -80,6 +82,7 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   event: 'Evento en el calendario',
   appointment_reminder: 'Recordatorio de cita',
   event_reminder: 'Recordatorio de evento',
+  appointment_new: 'Te agendaron una cita',
   trial_ending: 'Prueba gratis',
   trial_expired: 'Tu prueba terminó',
   plan_changed: 'Tu plan cambió',
@@ -154,10 +157,10 @@ export function describe(n: NotificationItem, today: string) {
     }
   }
   const tz = n.branch_tz ?? DEFAULT_TZ
-  if (n.kind === 'appointment_reminder') {
+  if (n.kind === 'appointment_reminder' || n.kind === 'appointment_new') {
     const at = n.appointment_starts_at ? zonedParts(new Date(n.appointment_starts_at), tz) : null
     return {
-      label: KIND_LABEL[n.kind],
+      label: n.kind === 'appointment_new' && who ? `${who} te agendó una cita` : KIND_LABEL[n.kind],
       title: about ?? 'Cita',
       detail: [at ? `${dayLabel(at.date)} · ${at.time}` : null, n.appointment_doctor].filter(Boolean).join(' · '),
       href: n.appointment_id && at ? `/agenda?${new URLSearchParams({ fecha: at.date, cita: n.appointment_id }).toString()}` : '/agenda',

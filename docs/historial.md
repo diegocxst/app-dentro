@@ -803,3 +803,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Corregido, venía de antes:** al editar una cita o un evento y tocar «+ Nuevo», el formulario seguía ligado al anterior y guardar lo cambiaba. Las rutas de «nuevo» llevan `key` propia (también tareas y anuncios).
 - **Prueba de Diego en su iPhone (2026-12-19):** «si llegaron las notificaciones». En la base, un evento creado con «A la hora» generó su aviso a la hora exacta y se envió 2 segundos después. No hay ninguna cita con recordatorio todavía: ese caso sigue sin probarse en un celular.
 - **M8-C cerrada (2026-12-20):** Diego probó en su iPhone, ya publicado, el recordatorio de una cita: «Todo bien».
+
+## M8-D · Aviso al doctor cuando le agendan una cita (construida 2026-12-20; migración 0060 SIN aplicar)
+- **0060** `20261220000100_appointment_notice.sql` (+ rollback + suite `appointment_notice_rls_isolation.sql`): aviso `appointment_new` con un trigger en `appointments` (al crear o al cambiar de doctor). No cambia ninguna función; `list_notifications`, `can_see_notification` y `claim_push` ya traían lo necesario de 0059.
+- **App:** «Rosa te agendó una cita», con paciente, día y hora; abre la cita. Mismos textos en `send-push` (hay que volver a desplegarla).
+- **Verificación:** tsc, eslint, 830 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: avisar a quien se agenda solo, no quitar el aviso del doctor anterior y avisar de citas ya empezadas. La suite `agenda_reminders` ahora cuenta solo sus recordatorios.
+- **Sin probar:** en la app con sesión, con la base real y en un celular.
