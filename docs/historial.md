@@ -804,7 +804,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Prueba de Diego en su iPhone (2026-12-19):** «si llegaron las notificaciones». En la base, un evento creado con «A la hora» generó su aviso a la hora exacta y se envió 2 segundos después. No hay ninguna cita con recordatorio todavía: ese caso sigue sin probarse en un celular.
 - **M8-C cerrada (2026-12-20):** Diego probó en su iPhone, ya publicado, el recordatorio de una cita: «Todo bien».
 
-## M8-D · Aviso al doctor cuando le agendan una cita (0060 aplicada 2026-12-20; publicada 2026-12-21, `e290ae9`)
+## M8-D · Aviso al doctor cuando le agendan una cita (0060 aplicada 2026-12-20; publicada 2026-12-21, `e290ae9`; prueba de Diego 2026-12-21: «Todo bien»)
 - **0060** `20261220000100_appointment_notice.sql` (+ rollback + suite `appointment_notice_rls_isolation.sql`): aviso `appointment_new` con un trigger en `appointments` (al crear o al cambiar de doctor). No cambia ninguna función; `list_notifications`, `can_see_notification` y `claim_push` ya traían lo necesario de 0059.
 - **App:** «Rosa te agendó una cita», con paciente, día y hora; abre la cita. Mismos textos en `send-push` (v3 desplegada antes que la migración).
 - **Verificación:** tsc, eslint, 830 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: avisar a quien se agenda solo, no quitar el aviso del doctor anterior y avisar de citas ya empezadas. La suite `agenda_reminders` ahora cuenta solo sus recordatorios.
@@ -818,12 +818,12 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Verificación:** tsc, eslint, 836 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: sin revisar quién pide, con ex miembros y con otras clínicas. 
 - **Aplicada (2026-12-21):** las 58 suites pasan en el proyecto real (`team_emails` fallaba solo por el orden alfabético, distinto en el proyecto real; se ordena con `collate "C"`); los tipos generados coinciden con los provisionales; Supabase solo suma el aviso de siempre por la RPC `security definer`. Revisado en `localhost` con la sesión de Diego, sin tocar nada: correos en «Tu equipo» y «Sin correo» en una doctora sin acceso; a 375 px sin desborde ni errores.
 
-## Cantidad en el presupuesto (corregido y publicado 2026-12-21, `62dac6b`)
+## Cantidad en el presupuesto (corregido y publicado 2026-12-21, `62dac6b`; prueba de Diego 2026-12-21: «Todo bien»)
 - Reporte de Diego en el celular: no se podía borrar el 1 de «Cant.», así que para poner 3 quedaba 13. El `onChange` convertía el campo vacío en 1 de inmediato.
 - Ahora el valor vacío se guarda como 0 solo mientras se escribe, y el campo se ve vacío. Al salir del campo vuelve a 1. El tope de 99 se aplica también en pantalla. Guardar ya rechazaba cantidades menores que 1.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 837 pruebas ×3, build OK.
 
-## Alta de paciente desde el presupuesto (corregido y publicado 2026-12-21, `e54b251`)
+## Alta de paciente desde el presupuesto (corregido y publicado 2026-12-21, `e54b251`; prueba de Diego 2026-12-21: «Todo bien»)
 - Diego pidió que, al dar de alta a un paciente desde el presupuesto, «al volver» se regrese al presupuesto. Guardar ya regresaba (M4-C). Pero con el alta abierta, «Volver» llevaba a la lista de presupuestos y el gesto de atrás salía de la página, y en ambos casos se perdía lo capturado.
 - Ahora el alta se abre con `navigate(here, { state: { altaPaciente } })`. Atrás, «Volver», «Cancelar» y «Guardar paciente» cierran el alta con `navigate(-1)` y el presupuesto se conserva.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 838 pruebas ×3, build OK.

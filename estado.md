@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-19 · Por: Diego (con Claude)
+Última actualización: 2026-12-21 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -58,20 +58,19 @@
 - Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. También se puede elegir cualquier minuto en citas («Otra hora») y eventos. 825 pruebas, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego (2026-12-20):** recordatorio de evento y de cita recibidos en su iPhone; al tocar el de la cita, la abre.
 
-## M8-D · Aviso al doctor cuando le agendan una cita — PUBLICADA, esperando las pruebas de Diego (2026-12-21, `e290ae9`; rama `feature/m8-d-aviso-cita-nueva`)
+## M8-D · Aviso al doctor cuando le agendan una cita — CERRADA (2026-12-21, `e290ae9`; prueba de Diego en su iPhone: «Todo bien»)
 - **0060 aplicada** y `send-push` v3 desplegada (2026-12-20). 830 pruebas ×3, las 57 suites en el proyecto real OK, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 
 ## Correo del equipo — PUBLICADO (2026-12-21, `e290ae9`; rama `feature/e3-correo-equipo`, sale de la de M8-D)
 - Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. **0061 aplicada** (`list_team_emails`); tipos definitivos. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK, las 58 suites en el proyecto real OK. Revisado en pantalla con la sesión de Diego, en computadora y a 375 px.
 
-## Cantidad en el presupuesto — PUBLICADO (2026-12-21, `62dac6b`)
-- En el celular no se podía borrar el 1 de «Cant.»: el campo lo volvía a poner al quedar vacío, y al escribir 3 quedaba 13. Ahora se puede borrar; si se deja vacío, vuelve a 1 al salir del campo. Tope de 99. Sin migraciones. 837 pruebas ×3, build OK; la prueba nueva falla sin la corrección.
+## Cantidad en el presupuesto — CERRADO (2026-12-21, `62dac6b`; Diego: «Todo bien»)
+- La cantidad se puede borrar para escribir otra; vacía, vuelve a 1. Detalle en `docs/historial.md`.
 
-## Alta de paciente desde el presupuesto — PUBLICADO (2026-12-21, `e54b251`)
-- Mientras se llenaba el paciente nuevo, «Volver» o el gesto de atrás del teléfono sacaban del presupuesto y se perdía lo capturado. Ahora el alta tiene su propio paso en el historial: ambos cierran el alta y regresan al presupuesto. Al guardar, sigue regresando con el paciente elegido. Sin migraciones. 838 pruebas ×3, build OK; la prueba nueva falla sin la corrección. Revisado a 375 px sin crear datos.
+## Alta de paciente desde el presupuesto — CERRADO (2026-12-21, `e54b251`; Diego: «Todo bien»)
+- «Volver» y el gesto de atrás durante el alta regresan al presupuesto sin perder lo capturado. Detalle en `docs/historial.md`.
 
 ## Lo próximo, en orden
-- **M8-D:** pruebas de Diego en su iPhone (otra cuenta le agenda una cita).
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
