@@ -804,14 +804,14 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Prueba de Diego en su iPhone (2026-12-19):** «si llegaron las notificaciones». En la base, un evento creado con «A la hora» generó su aviso a la hora exacta y se envió 2 segundos después. No hay ninguna cita con recordatorio todavía: ese caso sigue sin probarse en un celular.
 - **M8-C cerrada (2026-12-20):** Diego probó en su iPhone, ya publicado, el recordatorio de una cita: «Todo bien».
 
-## M8-D · Aviso al doctor cuando le agendan una cita (0060 aplicada 2026-12-20; sin integrar)
+## M8-D · Aviso al doctor cuando le agendan una cita (0060 aplicada 2026-12-20; publicada 2026-12-21, `e290ae9`)
 - **0060** `20261220000100_appointment_notice.sql` (+ rollback + suite `appointment_notice_rls_isolation.sql`): aviso `appointment_new` con un trigger en `appointments` (al crear o al cambiar de doctor). No cambia ninguna función; `list_notifications`, `can_see_notification` y `claim_push` ya traían lo necesario de 0059.
 - **App:** «Rosa te agendó una cita», con paciente, día y hora; abre la cita. Mismos textos en `send-push` (v3 desplegada antes que la migración).
 - **Verificación:** tsc, eslint, 830 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: avisar a quien se agenda solo, no quitar el aviso del doctor anterior y avisar de citas ya empezadas. La suite `agenda_reminders` ahora cuenta solo sus recordatorios.
 - **Aplicada (2026-12-20):** las 57 suites pasan en el proyecto real; tipos sin cambios; avisos de Supabase iguales.
 - **Sin probar:** en la app con sesión y en un celular.
 
-## Correo del equipo (0061 aplicada 2026-12-21; sin integrar)
+## Correo del equipo (0061 aplicada y publicada 2026-12-21, `e290ae9`)
 - Pregunta de Diego: por qué no salía el correo de los doctores. La ficha nunca lo tuvo, y el correo vive en la cuenta (`auth.users`), que la app no puede leer.
 - **0061** `20261220000200_team_emails.sql` (+ rollback + suite `team_emails_rls_isolation.sql`): RPC de solo lectura `list_team_emails(p_tenant)`, para cualquier miembro activo; personas activas con cuenta; otra clínica, ex miembros y superadmin 42501.
 - **App:** `useTeamEmails` y `MemberEmail` (enlace `mailto:`) en «Tu equipo» y en la ficha del doctor. Si la consulta falla, la pantalla abre sin correos.

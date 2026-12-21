@@ -6,8 +6,8 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta M8-C (recordatorio en citas y eventos, 2026-12-20).
-- **En línea** (`app.dentro.mx`): publicado **`5ea6aeb`** (M8-C, recordatorio en citas y eventos, 2026-12-20).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta M8-D y el correo del equipo (2026-12-21).
+- **En línea** (`app.dentro.mx`): publicado **`e290ae9`** (M8-D y correo del equipo, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 61 migraciones aplicadas, 836 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
@@ -58,16 +58,14 @@
 - Campo «Recordatorio» (con «Personalizado») al crear o editar una cita o un evento; aviso en la campana y en el celular. **0059 aplicada** y `send-push` v2 desplegada (2026-12-19); tipos definitivos. También se puede elegir cualquier minuto en citas («Otra hora») y eventos. 825 pruebas, base TODO OK, suites en el proyecto real OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 - **Prueba de Diego (2026-12-20):** recordatorio de evento y de cita recibidos en su iPhone; al tocar el de la cita, la abre.
 
-## M8-D · Aviso al doctor cuando le agendan una cita — APLICADA, esperando las pruebas de Diego (2026-12-20, rama `feature/m8-d-aviso-cita-nueva`)
+## M8-D · Aviso al doctor cuando le agendan una cita — PUBLICADA, esperando las pruebas de Diego (2026-12-21, `e290ae9`; rama `feature/m8-d-aviso-cita-nueva`)
 - **0060 aplicada** y `send-push` v3 desplegada (2026-12-20). 830 pruebas ×3, las 57 suites en el proyecto real OK, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
-- **Publicar pronto:** la versión en línea no conoce este aviso y en la campana lo muestra como «Tarea».
 
-## Correo del equipo — APLICADO, esperando a publicarlo con M8-D (2026-12-21, rama `feature/e3-correo-equipo`, sale de la de M8-D)
+## Correo del equipo — PUBLICADO (2026-12-21, `e290ae9`; rama `feature/e3-correo-equipo`, sale de la de M8-D)
 - Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. **0061 aplicada** (`list_team_emails`); tipos definitivos. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK, las 58 suites en el proyecto real OK. Revisado en pantalla con la sesión de Diego, en computadora y a 375 px.
 
 ## Lo próximo, en orden
-- **M8-D:** pruebas de Diego, integrar y publicar.
-- **Correo del equipo:** publicarlo junto con M8-D.
+- **M8-D:** pruebas de Diego en su iPhone (otra cuenta le agenda una cita).
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
@@ -91,6 +89,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-21: **publicado `e290ae9`** en `app.dentro.mx` (M8-D y correo del equipo; 0060, 0061 y `send-push` v3 ya aplicadas). Paquete `publicaciones/dentro-e290ae9.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió) y luego `index.html` (reemplazo) desde hPanel; `sw.js` y `.htaccess` no cambiaron. Comprobado: `index.html`, `sw.js`, manifiesto y `assets` idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-5ea6aeb.zip`.
 - 2026-12-20: **publicado `5ea6aeb`** en `app.dentro.mx` (M8-C: recordatorio en citas y eventos; 0059 y `send-push` v2 ya aplicadas). Paquete `publicaciones/dentro-5ea6aeb.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel; `sw.js` y `.htaccess` no cambiaron. Comprobado: `index.html`, `sw.js`, manifiesto y `assets` idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-84ba913.zip`.
 - 2026-12-19: **publicado `84ba913`** en `app.dentro.mx` (M16-B2: notificaciones al entrar; sin migraciones). Paquete `publicaciones/dentro-84ba913.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador); `sw.js` y `.htaccess` no cambiaron. Comprobado: los 10 archivos idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-32f1bd7.zip`.
 - 2026-12-19: **publicado `32f1bd7`** en `app.dentro.mx` (M16-B: notificaciones en el celular; 0058 ya aplicada). Paquete `publicaciones/dentro-32f1bd7.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió), `sw.js`, `.htaccess` (reemplazo) y al final `index.html` (reemplazo) desde hPanel (cuenta de Diego, sin aviso de administrador). Comprobado: los 10 archivos idénticos al build (SHA-256), `sw.js` como JavaScript con `no-cache`, `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `.htaccess` e `index.html` de `dentro-ef18bb5.zip`.
@@ -113,6 +112,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-21: M8-D · **Aviso al doctor de una cita nueva** (0060) y **correo del equipo** (0061) integrados en `main` y subidos con «Sí, integra y publica». 836 pruebas, base TODO OK.
 - 2026-12-20: M8-C · **Recordatorio en citas y eventos** (0059 `agenda_reminders`, `send-push` v2, cualquier minuto en la agenda) integrada en `main` y subida con «Sí, integra y publica». 825 pruebas, base TODO OK.
 - 2026-12-19: M16-B2 · **Notificaciones al entrar** (ventana al abrir dentro como app y reactivación sola por persona; sin migraciones) integrada en `main` y subida. 801 pruebas, base TODO OK.
 - 2026-12-19: M16-B · **Notificaciones en el celular** (0058 `push_notifications`, Edge Function `send-push`, tarjeta en Inicio e interruptor en Configuración) integrada en `main` y subida con «Sí, integra y publica», para que Diego la pruebe en su celular. 795 pruebas, base TODO OK.
