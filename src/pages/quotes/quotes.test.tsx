@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { discountAmount, discountError, followupTag, money, monthly, planText, quoteTotal, splitDiscount, withDiscount } from '@/lib/quotes'
@@ -180,6 +180,32 @@ describe('M4-C · paciente nuevo desde el presupuesto', () => {
       p_patient: 'p-2',
       p_items: [{ treatment_id: 't-2', concept: 'Limpieza dental', note: '', quantity: 1, unit_price: 850 }],
     }))
+  })
+
+  it('«Volver» o el gesto de atrás durante el alta regresan al presupuesto, sin perder lo capturado', async () => {
+    seed()
+    const user = userEvent.setup()
+    const { router } = await renderApp('/presupuestos/nuevo')
+    await screen.findByRole('option', { name: /Limpieza dental/ })
+    await user.selectOptions(screen.getByLabelText('Agregar del catálogo'), 't-2')
+    await user.type(screen.getByLabelText('Busca al paciente'), 'Ana Ruiz Prueba')
+    await user.click(await screen.findByRole('button', { name: 'Paciente nuevo' }))
+    expect(screen.getByRole('form', { name: 'Nuevo paciente' })).toBeInTheDocument()
+
+    // Atrás del teléfono: cierra el alta y deja el presupuesto como estaba.
+    await act(() => router.navigate(-1))
+    expect(screen.queryByRole('form', { name: 'Nuevo paciente' })).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/presupuestos/nuevo')
+    expect(screen.getByLabelText('Concepto 1')).toHaveValue('Limpieza dental')
+
+    // «Volver» de arriba, con el alta abierta, tampoco sale del presupuesto.
+    await user.click(screen.getByRole('button', { name: 'Paciente nuevo' }))
+    expect(screen.getByRole('form', { name: 'Nuevo paciente' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(await screen.findByRole('button', { name: 'Guardar presupuesto' })).toBeVisible()
+    expect(screen.queryByRole('form', { name: 'Nuevo paciente' })).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/presupuestos/nuevo')
+    expect(screen.getByLabelText('Concepto 1')).toHaveValue('Limpieza dental')
   })
 
   it('«Cancelar» regresa al presupuesto sin crear a nadie', async () => {

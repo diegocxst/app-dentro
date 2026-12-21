@@ -167,11 +167,14 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
   )
   const [busy, setBusy] = useState(false)
   // M4-C: alta del paciente sin salir del presupuesto (lo capturado se conserva).
-  const [newPatientName, setNewPatientName] = useState<string | null>(null)
+  // El alta ocupa su propio paso en el historial: «Volver» o el gesto de atrás del
+  // teléfono cierran el alta y regresan al presupuesto, en lugar de salir de él.
+  const newPatientName = (location.state as { altaPaciente?: string } | null)?.altaPaciente ?? null
   const topRef = useRef<HTMLDivElement>(null)
   // Al abrir o cerrar el alta, vuelve arriba (al paciente), sobre todo en el teléfono.
   const showNewPatient = (name: string | null) => {
-    setNewPatientName(name)
+    if (name !== null) void navigate(here, { state: { altaPaciente: name } })
+    else if (newPatientName !== null) void navigate(-1)
     requestAnimationFrame(() => topRef.current?.scrollIntoView?.({ block: 'start' }))
   }
 
@@ -300,9 +303,15 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {q && <PdfActions quote={q} items={existing?.items ?? []} />}
-            <Link to="/presupuestos" className="text-ui font-semibold text-violet">
-              Volver
-            </Link>
+            {newPatientName !== null ? (
+              <button type="button" onClick={() => showNewPatient(null)} className="min-h-11 text-ui font-semibold text-violet">
+                Volver
+              </button>
+            ) : (
+              <Link to="/presupuestos" className="text-ui font-semibold text-violet">
+                Volver
+              </Link>
+            )}
           </div>
         }
       />

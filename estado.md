@@ -10,7 +10,7 @@
 - **En línea** (`app.dentro.mx`): publicado **`62dac6b`** (cantidad en el presupuesto, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 61 migraciones aplicadas, 837 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
+- **Números:** 61 migraciones aplicadas, 838 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -66,6 +66,9 @@
 
 ## Cantidad en el presupuesto — PUBLICADO (2026-12-21, `62dac6b`)
 - En el celular no se podía borrar el 1 de «Cant.»: el campo lo volvía a poner al quedar vacío, y al escribir 3 quedaba 13. Ahora se puede borrar; si se deja vacío, vuelve a 1 al salir del campo. Tope de 99. Sin migraciones. 837 pruebas ×3, build OK; la prueba nueva falla sin la corrección.
+
+## Alta de paciente desde el presupuesto — CORREGIDO en local (2026-12-21, rama `fix/alta-paciente-presupuesto`)
+- Mientras se llenaba el paciente nuevo, «Volver» o el gesto de atrás del teléfono sacaban del presupuesto y se perdía lo capturado. Ahora el alta tiene su propio paso en el historial: ambos cierran el alta y regresan al presupuesto. Al guardar, sigue regresando con el paciente elegido. Sin migraciones. 838 pruebas ×3, build OK; la prueba nueva falla sin la corrección. Revisado a 375 px sin crear datos.
 
 ## Lo próximo, en orden
 - **M8-D:** pruebas de Diego en su iPhone (otra cuenta le agenda una cita).
