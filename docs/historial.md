@@ -827,3 +827,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - Diego pidió que, al dar de alta a un paciente desde el presupuesto, «al volver» se regrese al presupuesto. Guardar ya regresaba (M4-C). Pero con el alta abierta, «Volver» llevaba a la lista de presupuestos y el gesto de atrás salía de la página, y en ambos casos se perdía lo capturado.
 - Ahora el alta se abre con `navigate(here, { state: { altaPaciente } })`. Atrás, «Volver», «Cancelar» y «Guardar paciente» cierran el alta con `navigate(-1)` y el presupuesto se conserva.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 838 pruebas ×3, build OK.
+
+## Ajuste del logo (M10; publicado 2026-12-21, `0dafefc`; sin migraciones; prueba de Diego en `localhost`: «Todo bien»)
+- **Recuadro «Ajusta tu logo»** (`LogoCropDialog`) al elegir una imagen en el alta y en Identidad: arrastrar, control «Acercar», dos dedos, flechas del teclado, «Llenar y centrar» y fondo blanco o de la marca. Reglas puras en `src/lib/logo.ts`; el recorte (`src/lib/logoRender.ts`, antes `logoResize.ts`) sale cuadrado de 512 px en PNG, o en JPG si pesa más de 1 MB.
+- **«Ajustar»** reabre el encuadre del logo recién elegido, o descarga el guardado. Si el fondo es el de la marca y cambia el color antes de guardar, se vuelve a pintar.
+- El menú, la vista previa y el selector ya no le ponen margen blanco al logo.
+- 849 pruebas ×3 en la rama y en `main`, base TODO OK, tipos, lint y build OK. Revisado en pantalla en computadora y a 375 px.

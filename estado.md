@@ -7,7 +7,7 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del logo (2026-12-21).
-- **En línea** (`app.dentro.mx`): publicado **`e54b251`** (alta de paciente desde el presupuesto, 2026-12-21).
+- **En línea** (`app.dentro.mx`): publicado **`0dafefc`** (ajuste del logo, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 61 migraciones aplicadas, 849 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
@@ -70,14 +70,12 @@
 ## Alta de paciente desde el presupuesto — CERRADO (2026-12-21, `e54b251`; Diego: «Todo bien»)
 - «Volver» y el gesto de atrás durante el alta regresan al presupuesto sin perder lo capturado. Detalle en `docs/historial.md`.
 
-## Ajuste del logo (M10) — INTEGRADO en `main` y subido, falta publicar (2026-12-21; Diego: «Todo bien»; rama `feature/m10-ajuste-logo`, sin migraciones)
-- Al elegir un logo se abre «Ajusta tu logo»: mover, acercar, «Llenar y centrar» y fondo blanco o de la marca. «Ajustar» también funciona con el logo guardado. Se guarda cuadrado de 512 px; menú y vistas previas sin margen.
-- 849 pruebas ×3, base TODO OK, tipos, lint y build OK. Revisado en pantalla (computadora y 375 px) con un logo ficticio. Pruebas guiadas de Diego en `localhost`: «Todo bien». Falta el gesto de dos dedos en su iPhone, ya publicado.
-- **Sigue:** «Sí, publica».
+## Ajuste del logo (M10) — PUBLICADO (2026-12-21, `0dafefc`; Diego en `localhost`: «Todo bien»)
+- Al subir el logo se acerca, se mueve y llena el recuadro; «Ajustar» también con el guardado. Falta que Diego pruebe el gesto de dos dedos en su iPhone. Detalle en `docs/historial.md`.
 
 ## Lo próximo, en orden
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
-2. El **ajuste del logo** (integrado, falta publicar; ver arriba).
+2. **Prueba de Diego del ajuste del logo** en su iPhone (dos dedos).
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
@@ -99,6 +97,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-21: **publicado `0dafefc`** en `app.dentro.mx` (ajuste del logo, sin migraciones). Paquete `publicaciones/dentro-0dafefc.zip`; 7 `assets` nuevos (también el CSS) y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-e54b251.zip`.
 - 2026-12-21: **publicado `e54b251`** en `app.dentro.mx` (alta de paciente desde el presupuesto, sin migraciones). Paquete `publicaciones/dentro-e54b251.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-62dac6b.zip`.
 - 2026-12-21: **publicado `62dac6b`** en `app.dentro.mx` (cantidad en el presupuesto, sin migraciones). Paquete `publicaciones/dentro-62dac6b.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-e290ae9.zip`.
 - 2026-12-21: **publicado `e290ae9`** en `app.dentro.mx` (M8-D y correo del equipo; 0060, 0061 y `send-push` v3 ya aplicadas). Paquete `publicaciones/dentro-e290ae9.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió) y luego `index.html` (reemplazo) desde hPanel; `sw.js` y `.htaccess` no cambiaron. Comprobado: `index.html`, `sw.js`, manifiesto y `assets` idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-5ea6aeb.zip`.
