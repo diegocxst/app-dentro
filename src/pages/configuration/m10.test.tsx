@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hoursProblem, summarizeHours } from '@/lib/hours'
+import { fakeCanvas } from '@/test/fakeCanvas'
 import { BRANCH_ID, fakeDb, fakeStorage, fakeSupabase, fakeTenant, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
@@ -73,6 +74,11 @@ describe('M10 · horario de atención', () => {
 })
 
 describe('M10 · identidad de la clínica', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   it('guarda nombre, responsable, color, WhatsApp y ciudad', async () => {
     const user = userEvent.setup()
     await renderApp('/configuracion/identidad')
@@ -99,13 +105,32 @@ describe('M10 · identidad de la clínica', () => {
     expect(await within(menu).findByText('Clínica Sonríe')).toBeInTheDocument()
   })
 
+  it('ajusta el logo guardado y reemplaza el archivo', async () => {
+    fakeCanvas(400, 200)
+    const fetched = vi.fn(async () => new Response(new Blob(['logo'], { type: 'image/png' })))
+    vi.stubGlobal('fetch', fetched)
+    const user = userEvent.setup()
+    fakeStorage.push({ bucket: 'tenant-branding', path: OLD_LOGO, type: 'image/png' })
+    await renderApp('/configuracion/identidad', { tenant: fakeTenant({ logo_path: OLD_LOGO }) })
+    await user.click(await screen.findByRole('button', { name: 'Ajustar' }))
+    await user.click(await screen.findByRole('button', { name: 'Usar este logo' }))
+    await screen.findByRole('img', { name: 'Logo elegido' })
+    expect(fetched).toHaveBeenCalledWith(expect.stringContaining(OLD_LOGO))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await screen.findByText('Listo. Guardamos la identidad de tu clínica.')
+    expect(fakeStorage).toHaveLength(1)
+    expect(fakeStorage[0]!.path).not.toBe(OLD_LOGO)
+  })
+
   it('cambia el logo y borra el anterior de Storage', async () => {
+    fakeCanvas(400, 200)
     const user = userEvent.setup()
     fakeStorage.push({ bucket: 'tenant-branding', path: OLD_LOGO, type: 'image/png' })
     await renderApp('/configuracion/identidad', { tenant: fakeTenant({ logo_path: OLD_LOGO }) })
     // Mientras llega la URL firmada se ven las iniciales (mismo nombre accesible): esperar la imagen.
     await waitFor(() => expect(screen.getByRole('img', { name: 'Logo actual' })).toHaveAttribute('src', expect.stringContaining(OLD_LOGO)))
     await user.upload(screen.getByLabelText('Subir logo'), png())
+    await user.click(await screen.findByRole('button', { name: 'Usar este logo' }))
     await screen.findByRole('img', { name: 'Logo elegido' })
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await screen.findByText('Listo. Guardamos la identidad de tu clínica.')

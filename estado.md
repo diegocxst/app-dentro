@@ -70,9 +70,14 @@
 ## Alta de paciente desde el presupuesto — CERRADO (2026-12-21, `e54b251`; Diego: «Todo bien»)
 - «Volver» y el gesto de atrás durante el alta regresan al presupuesto sin perder lo capturado. Detalle en `docs/historial.md`.
 
+## Ajuste del logo (M10) — EN CURSO, falta la prueba de Diego (2026-12-21, rama `feature/m10-ajuste-logo`, sin migraciones)
+- Al elegir un logo se abre «Ajusta tu logo»: mover, acercar, «Llenar y centrar» y fondo blanco o de la marca. «Ajustar» también funciona con el logo guardado. Se guarda cuadrado de 512 px; menú y vistas previas sin margen.
+- 849 pruebas ×3, base TODO OK, tipos, lint y build OK. Revisado en pantalla (computadora y 375 px) con un logo ficticio, **sin guardar**: falta comprobar el guardado real y el gesto de dos dedos en un celular.
+- **Sigue:** pruebas guiadas de Diego → «Sí, integra y sube» → publicar.
+
 ## Lo próximo, en orden
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
-2. El **ajuste del logo**.
+2. El **ajuste del logo** (en curso, ver arriba).
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 

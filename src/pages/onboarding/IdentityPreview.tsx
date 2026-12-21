@@ -2,7 +2,7 @@ type Props = { displayName: string; ownerLine: string; initials: string; color: 
 
 const Mark = ({ initials, color, className, logoUrl }: { initials: string; color: string; className: string; logoUrl?: string | null | undefined }) =>
   logoUrl ? (
-    <img src={logoUrl} alt="" aria-hidden="true" className={`shrink-0 bg-white object-contain p-0.5 ${className}`} />
+    <img src={logoUrl} alt="" aria-hidden="true" className={`shrink-0 bg-white object-contain ${className}`} />
   ) : (
     <div aria-hidden="true" className={`flex shrink-0 items-center justify-center font-display font-extrabold text-white ${className}`} style={{ backgroundColor: color }}>
       {initials}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { fitSize, LOGO_BUCKET, LOGO_INPUT_MAX_BYTES, logoPath, logoProblem } from './logo'
+import { clampLogoCrop, LOGO_BUCKET, LOGO_CROP_START, LOGO_INPUT_MAX_BYTES, LOGO_ZOOM_MAX, logoPath, logoProblem, logoRect, minLogoZoom, zoomLogoCrop } from './logo'
 
 const TENANT = '10000000-0000-4000-8000-000000000001'
 
@@ -14,10 +14,38 @@ describe('logo de la clínica', () => {
     expect(logoProblem({ type: 'image/png', size: LOGO_INPUT_MAX_BYTES + 1 })).toMatch(/más de 20 MB/)
   })
 
-  it('reduce al lado mayor de 512 px sin agrandar', () => {
-    expect(fitSize(4000, 2000)).toEqual({ width: 512, height: 256 })
-    expect(fitSize(1000, 3000)).toEqual({ width: 171, height: 512 })
-    expect(fitSize(300, 200)).toEqual({ width: 300, height: 200 })
+  it('al inicio llena el recuadro, centrado, sin deformar', () => {
+    expect(logoRect({ width: 1000, height: 500 }, LOGO_CROP_START, 512)).toEqual({ left: -256, top: 0, width: 1024, height: 512 })
+    expect(logoRect({ width: 300, height: 600 }, LOGO_CROP_START, 100)).toEqual({ left: 0, top: -50, width: 100, height: 200 })
+  })
+
+  it('se puede alejar hasta verlo completo con margen, y acercar hasta el máximo', () => {
+    const wide = { width: 1000, height: 500 }
+    expect(minLogoZoom(wide)).toBeCloseTo(0.4)
+    const far = clampLogoCrop(wide, { zoom: 0.01, x: 0, y: 0 })
+    const r = logoRect(wide, far, 100)
+    expect(r.width).toBeCloseTo(80)
+    expect(r.left).toBeCloseTo(10)
+    expect(clampLogoCrop(wide, { zoom: 99, x: 0, y: 0 }).zoom).toBe(LOGO_ZOOM_MAX)
+  })
+
+  it('al mover no descubre el recuadro ni saca un logo más chico', () => {
+    const wide = { width: 1000, height: 500 }
+    expect(clampLogoCrop(wide, { zoom: 1, x: 5, y: 5 })).toEqual({ zoom: 1, x: 0.5, y: 0 })
+    const small = logoRect(wide, clampLogoCrop(wide, { zoom: 0.4, x: -5, y: 5 }), 100)
+    expect(small.left).toBeCloseTo(0)
+    expect(small.top + small.height).toBeCloseTo(100)
+  })
+
+  it('al acercar conserva lo que está al centro', () => {
+    expect(zoomLogoCrop({ width: 1000, height: 500 }, { zoom: 1, x: 0.25, y: 0 }, 2)).toEqual({ zoom: 2, x: 0.5, y: 0 })
+  })
+
+  it('al alejar un logo movido, se centra cuando deja de llenar el recuadro', () => {
+    const wide = { width: 1000, height: 500 }
+    expect(zoomLogoCrop(wide, { zoom: 1, x: 0.5, y: 0 }, 0.4)).toEqual({ zoom: 0.4, x: 0, y: 0 })
+    // Ya más chico, conserva el lugar que le dio la persona.
+    expect(zoomLogoCrop(wide, { zoom: 0.44, x: 0.05, y: 0 }, 0.42).x).toBeGreaterThan(0)
   })
 
   it('la ruta cumple la regla de la migración', () => {

@@ -276,7 +276,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'En «Descarga dentro como app» ves cómo ponerla en tu pantalla de inicio, con su icono.',
       'Con «Modo nocturno» activas o desactivas los colores oscuros en ese dispositivo.',
     ],
-    notes: ['La identidad y las sucursales solo las cambia quien dirige la clínica.'],
+    notes: ['La identidad y las sucursales solo las cambia quien dirige la clínica.', 'Al subir tu logo, acércalo y muévelo para que llene el recuadro. Con «Ajustar» cambias el que ya tienes.'],
     keywords: 'configuración ajustes logo color sucursal horario unidad sillón tratamiento catálogo precio perfil nombre teléfono identidad modo nocturno oscuro tema instalar app descargar celular pantalla de inicio icono iphone android',
     paths: [/^\/configuracion/],
     related: ['equipo'],

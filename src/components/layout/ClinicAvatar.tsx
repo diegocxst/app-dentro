@@ -6,7 +6,7 @@ export function ClinicAvatar() {
   const clinic = useClinic()
   const box = 'size-13 rounded-[14px] text-[18px]'
   if (clinic.logoUrl) {
-    return <img src={clinic.logoUrl} alt={`Logo de ${clinic.displayName}`} className={cn(box, 'bg-white object-contain p-1')} />
+    return <img src={clinic.logoUrl} alt={`Logo de ${clinic.displayName}`} className={cn(box, 'bg-white object-contain')} />
   }
   return (
     <div
