@@ -6,8 +6,8 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta la corrección de la cantidad en el presupuesto (2026-12-21).
-- **En línea** (`app.dentro.mx`): publicado **`62dac6b`** (cantidad en el presupuesto, 2026-12-21).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el alta de paciente desde el presupuesto (2026-12-21).
+- **En línea** (`app.dentro.mx`): publicado **`e54b251`** (alta de paciente desde el presupuesto, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 61 migraciones aplicadas, 838 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
@@ -67,7 +67,7 @@
 ## Cantidad en el presupuesto — PUBLICADO (2026-12-21, `62dac6b`)
 - En el celular no se podía borrar el 1 de «Cant.»: el campo lo volvía a poner al quedar vacío, y al escribir 3 quedaba 13. Ahora se puede borrar; si se deja vacío, vuelve a 1 al salir del campo. Tope de 99. Sin migraciones. 837 pruebas ×3, build OK; la prueba nueva falla sin la corrección.
 
-## Alta de paciente desde el presupuesto — CORREGIDO en local (2026-12-21, rama `fix/alta-paciente-presupuesto`)
+## Alta de paciente desde el presupuesto — PUBLICADO (2026-12-21, `e54b251`)
 - Mientras se llenaba el paciente nuevo, «Volver» o el gesto de atrás del teléfono sacaban del presupuesto y se perdía lo capturado. Ahora el alta tiene su propio paso en el historial: ambos cierran el alta y regresan al presupuesto. Al guardar, sigue regresando con el paciente elegido. Sin migraciones. 838 pruebas ×3, build OK; la prueba nueva falla sin la corrección. Revisado a 375 px sin crear datos.
 
 ## Lo próximo, en orden
@@ -95,6 +95,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-21: **publicado `e54b251`** en `app.dentro.mx` (alta de paciente desde el presupuesto, sin migraciones). Paquete `publicaciones/dentro-e54b251.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-62dac6b.zip`.
 - 2026-12-21: **publicado `62dac6b`** en `app.dentro.mx` (cantidad en el presupuesto, sin migraciones). Paquete `publicaciones/dentro-62dac6b.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-e290ae9.zip`.
 - 2026-12-21: **publicado `e290ae9`** en `app.dentro.mx` (M8-D y correo del equipo; 0060, 0061 y `send-push` v3 ya aplicadas). Paquete `publicaciones/dentro-e290ae9.zip`. Claude subió los 6 `assets` nuevos (el CSS no cambió) y luego `index.html` (reemplazo) desde hPanel; `sw.js` y `.htaccess` no cambiaron. Comprobado: `index.html`, `sw.js`, manifiesto y `assets` idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-5ea6aeb.zip`.
 - 2026-12-20: **publicado `5ea6aeb`** en `app.dentro.mx` (M8-C: recordatorio en citas y eventos; 0059 y `send-push` v2 ya aplicadas). Paquete `publicaciones/dentro-5ea6aeb.zip`. Claude subió los 7 `assets` nuevos y luego `index.html` (reemplazo) desde hPanel; `sw.js` y `.htaccess` no cambiaron. Comprobado: `index.html`, `sw.js`, manifiesto y `assets` idénticos al build (SHA-256), `/`, `/pacientes`, `/abrir` y `/registro?plan=clinica` 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-84ba913.zip`.
@@ -119,6 +120,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-21: **Alta de paciente desde el presupuesto** integrada en `main` con «Sí, integra y publica». 838 pruebas, base TODO OK.
 - 2026-12-21: **Cantidad en el presupuesto** integrada en `main` con «Sí, integra y publica». 837 pruebas, base TODO OK.
 - 2026-12-21: M8-D · **Aviso al doctor de una cita nueva** (0060) y **correo del equipo** (0061) integrados en `main` y subidos con «Sí, integra y publica». 836 pruebas, base TODO OK.
 - 2026-12-20: M8-C · **Recordatorio en citas y eventos** (0059 `agenda_reminders`, `send-push` v2, cualquier minuto en la agenda) integrada en `main` y subida con «Sí, integra y publica». 825 pruebas, base TODO OK.

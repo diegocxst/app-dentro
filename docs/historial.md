@@ -823,7 +823,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - Ahora el valor vacío se guarda como 0 solo mientras se escribe, y el campo se ve vacío. Al salir del campo vuelve a 1. El tope de 99 se aplica también en pantalla. Guardar ya rechazaba cantidades menores que 1.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 837 pruebas ×3, build OK.
 
-## Alta de paciente desde el presupuesto (corregido 2026-12-21)
+## Alta de paciente desde el presupuesto (corregido y publicado 2026-12-21, `e54b251`)
 - Diego pidió que, al dar de alta a un paciente desde el presupuesto, «al volver» se regrese al presupuesto. Guardar ya regresaba (M4-C). Pero con el alta abierta, «Volver» llevaba a la lista de presupuestos y el gesto de atrás salía de la página, y en ambos casos se perdía lo capturado.
 - Ahora el alta se abre con `navigate(here, { state: { altaPaciente } })`. Atrás, «Volver», «Cancelar» y «Guardar paciente» cierran el alta con `navigate(-1)` y el presupuesto se conserva.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 838 pruebas ×3, build OK.
