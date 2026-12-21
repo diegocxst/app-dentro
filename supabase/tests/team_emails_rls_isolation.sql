@@ -80,12 +80,12 @@ select pg_temp.login_as('owner_a');
 select set_config('te.off', (public.create_doctor(pg_temp.v('a'), 'Dra. Sin Acceso')).id::text, true);
 select pg_temp.logout();
 
--- Los correos que ve cada quien, en orden alfabético.
+-- Los correos que ve cada quien, en orden fijo (collate "C": el orden del proyecto real es otro).
 create function pg_temp.mails(k text) returns text language plpgsql as $$
 declare r text;
 begin
   perform pg_temp.login_as(k);
-  select string_agg(split_part(e.email, '.te@', 1), ',' order by e.email) into r from public.list_team_emails(pg_temp.v('a')) e;
+  select string_agg(split_part(e.email, '.te@', 1), ',' order by e.email collate "C") into r from public.list_team_emails(pg_temp.v('a')) e;
   perform pg_temp.logout();
   return coalesce(r, '');
 end $$;

@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0060 · 2026-12-20. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: `list_team_emails` (0061) escrito a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0061 · 2026-12-21. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number

@@ -9,8 +9,8 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta M8-C (recordatorio en citas y eventos, 2026-12-20).
 - **En línea** (`app.dentro.mx`): publicado **`5ea6aeb`** (M8-C, recordatorio en citas y eventos, 2026-12-20).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0060 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 60 migraciones aplicadas, 830 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 61 migraciones aplicadas, 836 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -62,12 +62,12 @@
 - **0060 aplicada** y `send-push` v3 desplegada (2026-12-20). 830 pruebas ×3, las 57 suites en el proyecto real OK, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 - **Publicar pronto:** la versión en línea no conoce este aviso y en la campana lo muestra como «Tarea».
 
-## Correo del equipo — CONSTRUIDO en local, esperando «Sí, apruébalo y aplica» (2026-12-21, rama `feature/e3-correo-equipo`, sale de la de M8-D)
-- Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. Migración **0061 sin aplicar** (`list_team_emails`); tipos provisionales. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Sin aplicar, la app funciona igual y solo no muestra correos.
+## Correo del equipo — APLICADO, esperando a publicarlo con M8-D (2026-12-21, rama `feature/e3-correo-equipo`, sale de la de M8-D)
+- Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. **0061 aplicada** (`list_team_emails`); tipos definitivos. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK, las 58 suites en el proyecto real OK. Revisado en pantalla con la sesión de Diego, en computadora y a 375 px.
 
 ## Lo próximo, en orden
 - **M8-D:** pruebas de Diego, integrar y publicar.
-- **Correo del equipo:** aplicar 0061 y publicarlo junto con M8-D.
+- **Correo del equipo:** publicarlo junto con M8-D.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).

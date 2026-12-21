@@ -811,8 +811,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Aplicada (2026-12-20):** las 57 suites pasan en el proyecto real; tipos sin cambios; avisos de Supabase iguales.
 - **Sin probar:** en la app con sesión y en un celular.
 
-## Correo del equipo (construido 2026-12-21; migración 0061 SIN aplicar)
+## Correo del equipo (0061 aplicada 2026-12-21; sin integrar)
 - Pregunta de Diego: por qué no salía el correo de los doctores. La ficha nunca lo tuvo, y el correo vive en la cuenta (`auth.users`), que la app no puede leer.
 - **0061** `20261220000200_team_emails.sql` (+ rollback + suite `team_emails_rls_isolation.sql`): RPC de solo lectura `list_team_emails(p_tenant)`, para cualquier miembro activo; personas activas con cuenta; otra clínica, ex miembros y superadmin 42501.
 - **App:** `useTeamEmails` y `MemberEmail` (enlace `mailto:`) en «Tu equipo» y en la ficha del doctor. Si la consulta falla, la pantalla abre sin correos.
-- **Verificación:** tsc, eslint, 836 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: sin revisar quién pide, con ex miembros y con otras clínicas. **Sin revisar en pantalla** (falta aplicar y sesión).
+- **Verificación:** tsc, eslint, 836 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: sin revisar quién pide, con ex miembros y con otras clínicas. 
+- **Aplicada (2026-12-21):** las 58 suites pasan en el proyecto real (`team_emails` fallaba solo por el orden alfabético, distinto en el proyecto real; se ordena con `collate "C"`); los tipos generados coinciden con los provisionales; Supabase solo suma el aviso de siempre por la RPC `security definer`. Revisado en `localhost` con la sesión de Diego, sin tocar nada: correos en «Tu equipo» y «Sin correo» en una doctora sin acceso; a 375 px sin desborde ni errores.
