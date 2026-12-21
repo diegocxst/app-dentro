@@ -63,6 +63,13 @@ export async function fetchTeam(tenantId: string): Promise<TeamMember[]> {
   })
 }
 
+/** Correo de cada persona activa con cuenta, por membresía (0061: lo ve todo el equipo). */
+export async function fetchTeamEmails(tenantId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc('list_team_emails', { p_tenant: tenantId })
+  if (error) throw error
+  return new Map((data ?? []).map((r) => [r.membership_id, r.email]))
+}
+
 /** Invitaciones pendientes (RLS: solo propietario o administración). */
 export async function fetchPendingInvitations(tenantId: string): Promise<Invitation[]> {
   const { data, error } = await supabase

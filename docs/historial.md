@@ -810,3 +810,9 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Verificación:** tsc, eslint, 830 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: avisar a quien se agenda solo, no quitar el aviso del doctor anterior y avisar de citas ya empezadas. La suite `agenda_reminders` ahora cuenta solo sus recordatorios.
 - **Aplicada (2026-12-20):** las 57 suites pasan en el proyecto real; tipos sin cambios; avisos de Supabase iguales.
 - **Sin probar:** en la app con sesión y en un celular.
+
+## Correo del equipo (construido 2026-12-21; migración 0061 SIN aplicar)
+- Pregunta de Diego: por qué no salía el correo de los doctores. La ficha nunca lo tuvo, y el correo vive en la cuenta (`auth.users`), que la app no puede leer.
+- **0061** `20261220000200_team_emails.sql` (+ rollback + suite `team_emails_rls_isolation.sql`): RPC de solo lectura `list_team_emails(p_tenant)`, para cualquier miembro activo; personas activas con cuenta; otra clínica, ex miembros y superadmin 42501.
+- **App:** `useTeamEmails` y `MemberEmail` (enlace `mailto:`) en «Tu equipo» y en la ficha del doctor. Si la consulta falla, la pantalla abre sin correos.
+- **Verificación:** tsc, eslint, 836 pruebas ×3, `test:db` TODO OK, build OK. 3 mutaciones detectadas: sin revisar quién pide, con ex miembros y con otras clínicas. **Sin revisar en pantalla** (falta aplicar y sesión).

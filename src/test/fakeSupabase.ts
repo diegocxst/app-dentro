@@ -1554,6 +1554,13 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     fakeDb.notifications = fakeDb.notifications.filter((n) => n.task_id !== t.id)
     return Promise.resolve({ data: null, error: null })
   }
+  if (fn === 'list_team_emails') {
+    if (!taskMe(args.p_tenant)) return taskErr('42501', 'Sin acceso')
+    const data = fakeDb.memberships.filter((m) => m.tenant_id === args.p_tenant && m.status === 'active' && m.user_id).map((m) => ({
+      membership_id: m.id, email: m.user_id === current?.user.id ? current?.user.email : fakeDb.profiles.find((p) => p.id === m.user_id)?.email,
+    }))
+    return Promise.resolve({ data: data.filter((r) => r.email), error: null })
+  }
   if (fn === 'list_notifications' || fn === 'open_notifications') {
     const me = taskMe(args.p_tenant)
     if (!me) return taskErr('42501', 'Sin acceso')

@@ -62,8 +62,12 @@
 - **0060 aplicada** y `send-push` v3 desplegada (2026-12-20). 830 pruebas ×3, las 57 suites en el proyecto real OK, base TODO OK, 3 mutaciones, build OK. Detalle en `docs/historial.md`.
 - **Publicar pronto:** la versión en línea no conoce este aviso y en la campana lo muestra como «Tarea».
 
+## Correo del equipo — CONSTRUIDO en local, esperando «Sí, apruébalo y aplica» (2026-12-21, rama `feature/e3-correo-equipo`, sale de la de M8-D)
+- Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. Migración **0061 sin aplicar** (`list_team_emails`); tipos provisionales. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK. Sin aplicar, la app funciona igual y solo no muestra correos.
+
 ## Lo próximo, en orden
 - **M8-D:** pruebas de Diego, integrar y publicar.
+- **Correo del equipo:** aplicar 0061 y publicarlo junto con M8-D.
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
 2. El **ajuste del logo**.
 3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).

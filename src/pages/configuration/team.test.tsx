@@ -8,7 +8,7 @@ const DOCTOR = '00000000-0000-4000-8000-0000000000d9'
 
 function seedDoctor() {
   fakeDb.memberships.push({ id: 'm-doc', tenant_id: TENANT_ID, user_id: DOCTOR, role: 'doctor', status: 'active', created_at: '2026-11-15T01:00:00Z' })
-  fakeDb.profiles.push({ id: DOCTOR, full_name: 'Dr. Luis Prueba' })
+  fakeDb.profiles.push({ id: DOCTOR, full_name: 'Dr. Luis Prueba', email: 'luis@example.test' })
 }
 
 describe('Configuración › Tu equipo', () => {
@@ -36,6 +36,14 @@ describe('Configuración › Tu equipo', () => {
     expect(within(team).getByText('Propietaria/o')).toBeInTheDocument()
     expect(within(team).getByRole('combobox', { name: 'Rol de Dr. Luis Prueba' })).toHaveDisplayValue('Doctor/a')
     expect(within(team).getAllByRole('button', { name: 'Quitar' })).toHaveLength(1)
+  })
+
+  it.each(['owner', 'reception', 'doctor'] as const)('todo el equipo ve el correo de cada quien (%s)', async (role) => {
+    seedDoctor()
+    await renderApp('/equipo', { role })
+    const team = await screen.findByRole('region', { name: 'Equipo' })
+    expect(await within(team).findByRole('link', { name: 'luis@example.test' })).toHaveAttribute('href', 'mailto:luis@example.test')
+    expect(within(team).getByRole('link', { name: 'duena@example.test' })).toBeInTheDocument()
   })
 
   it('invita con la Edge Function y lista la invitación pendiente', async () => {

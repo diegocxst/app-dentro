@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { LoadError } from '@/components/feedback/LoadError'
 import { InviteForm } from '@/components/team/InviteForm'
+import { MemberEmail } from '@/components/team/MemberEmail'
 import { outcomeNotice, type Notice } from '@/components/team/notice'
 import {
   fetchPendingInvitations,
@@ -24,6 +25,7 @@ import {
   type TeamMember,
 } from '@/data/team'
 import { setNotesAccess } from '@/data/evolutionNotes'
+import { useTeamEmails } from '@/hooks/useTeamEmails'
 import { OFFLINE_ROLES } from '@/lib/doctors'
 import { clinicErrorMessage } from '@/lib/errors'
 import { ASSIGNABLE_ROLES, isManager, ROLE_LABEL, type AssignableRole } from '@/lib/roles'
@@ -39,6 +41,7 @@ export function TeamPage() {
   const tenantId = active?.tenant_id ?? ''
   const manager = isManager(active?.role)
   const [team, setTeam] = useState<TeamMember[] | null>(null)
+  const emails = useTeamEmails(tenantId || undefined)
   const [invites, setInvites] = useState<Invitation[]>([])
   const [loadError, setLoadError] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -108,6 +111,7 @@ export function TeamPage() {
                     <MemberRow
                       key={m.id}
                       member={m}
+                      email={emails.get(m.id)}
                       editable={manager && m.role !== 'owner' && (!m.hasAccess || m.user_id !== user?.id)}
                       canInvite={manager}
                       isMe={m.hasAccess && m.user_id === user?.id}
@@ -234,6 +238,7 @@ function NotesAccessCard({
 
 function MemberRow({
   member,
+  email,
   editable,
   canInvite,
   isMe,
@@ -241,6 +246,7 @@ function MemberRow({
   onRevoke,
 }: {
   member: TeamMember
+  email: string | undefined
   editable: boolean
   /** Solo la gerencia invita a un doctor sin acceso. */
   canInvite: boolean
@@ -274,6 +280,7 @@ function MemberRow({
             <Badge tone={member.role === 'owner' ? 'violet' : 'neutral'}>{ROLE_LABEL[member.role]}</Badge>
           </span>
         )}
+        {member.hasAccess && <MemberEmail email={email} hasAccess />}
         {(member.specialty || member.phone) && (
           <span className="text-caption text-ink-muted">
             {member.specialty}

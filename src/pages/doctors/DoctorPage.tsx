@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
+import { MemberEmail } from '@/components/team/MemberEmail'
 import { outcomeNotice, type Notice } from '@/components/team/notice'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
@@ -13,6 +14,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { commissionSummary } from '@/data/commissions'
 import { setDoctorSchedule, updateDoctorProfile } from '@/data/doctors'
 import { fetchPendingInvitations, fetchTeam, inviteMember, type Invitation, type TeamMember } from '@/data/team'
+import { useTeamEmails } from '@/hooks/useTeamEmails'
 import { DEFAULT_TZ, todayIn } from '@/lib/agenda'
 import { cn } from '@/lib/cn'
 import { recentPeriods, schemeLabel, type CommissionRow } from '@/lib/commissions'
@@ -37,6 +39,7 @@ export function DoctorPage() {
   const tenantId = active?.tenant_id
   const manager = isManager(active?.role) && active?.tenant.status === 'active'
   const [member, setMember] = useState<TeamMember | null | undefined>(undefined)
+  const emails = useTeamEmails(tenantId)
   const [index, setIndex] = useState(0)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -91,8 +94,9 @@ export function DoctorPage() {
           <span aria-hidden="true" className={cn('grid size-12 shrink-0 place-items-center rounded-pill font-semibold text-on-night', doctorColorClass(member.color, index))}>
             {initials(member.fullName)}
           </span>
-          <span className="flex flex-col">
+          <span className="flex min-w-0 flex-col items-start">
             <span className="text-ui text-ink-muted">{[ROLE_LABEL[member.role], member.specialty].filter(Boolean).join(' · ')}</span>
+            <MemberEmail email={emails.get(member.id)} hasAccess={member.hasAccess} />
             <span>
               <Badge tone={member.hasAccess ? 'success' : 'neutral'}>{member.hasAccess ? 'Con acceso a la app' : 'Sin acceso'}</Badge>
             </span>

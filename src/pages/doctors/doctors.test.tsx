@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { doctorColorClass, memberName } from '@/lib/doctors'
-import { fakeDb, TENANT_ID } from '@/test/fakeSupabase'
+import { fakeDb, rpcOverrides, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 import { checkDoctorForm } from './doctorForm'
 
@@ -13,7 +13,7 @@ function seedTeam() {
     { id: 'm-r1', tenant_id: TENANT_ID, user_id: 'u-r1', role: 'reception', status: 'active', display_name: '', created_at: '2026-11-15T00:00:00Z' },
   )
   fakeDb.profiles.push(
-    { id: 'u-d2', full_name: 'Dra. Karla Vega Prueba', phone_e164: null, avatar_path: null },
+    { id: 'u-d2', full_name: 'Dra. Karla Vega Prueba', email: 'karla@example.test', phone_e164: null, avatar_path: null },
     { id: 'u-r1', full_name: 'Recepción Prueba', phone_e164: null, avatar_path: null },
   )
   fakeDb.doctor_settings.push({ membership_id: 'm-d2', tenant_id: TENANT_ID, specialty: 'Endodoncia', calendar_color: 'orange', phone_e164: null })
@@ -140,6 +140,25 @@ describe('M6-B1 · Equipo de doctores', () => {
     expect(screen.getByText('Naranja')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Guardar perfil' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Comisión' })).not.toBeInTheDocument()
+  })
+
+  it.each(['owner', 'reception'] as const)('la ficha lleva el correo del doctor; sin acceso dice «Sin correo» (%s)', async (role) => {
+    seedTeam()
+    const { router } = await renderApp('/doctores/m-d2', { role })
+    expect(await screen.findByRole('link', { name: 'karla@example.test' })).toHaveAttribute('href', 'mailto:karla@example.test')
+    await router.navigate('/doctores/m-off')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dr. Luis Sin Correo' })).toBeInTheDocument()
+    expect(screen.getByText('Sin correo')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'karla@example.test' })).not.toBeInTheDocument()
+  })
+
+  it('si los correos no cargan, la ficha se abre igual', async () => {
+    seedTeam()
+    rpcOverrides.list_team_emails = () => Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'no existe' } })
+    await renderApp('/doctores/m-d2')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dra. Karla Vega Prueba' })).toBeInTheDocument()
+    expect(screen.queryByText('Sin correo')).not.toBeInTheDocument()
+    delete rpcOverrides.list_team_emails
   })
 
   it('el alta de doctores es solo para la gerencia', async () => {
