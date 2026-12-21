@@ -70,14 +70,13 @@
 ## Alta de paciente desde el presupuesto — CERRADO (2026-12-21, `e54b251`; Diego: «Todo bien»)
 - «Volver» y el gesto de atrás durante el alta regresan al presupuesto sin perder lo capturado. Detalle en `docs/historial.md`.
 
-## Ajuste del logo (M10) — PUBLICADO (2026-12-21, `0dafefc`; Diego en `localhost`: «Todo bien»)
-- Al subir el logo se acerca, se mueve y llena el recuadro; «Ajustar» también con el guardado. Falta que Diego pruebe el gesto de dos dedos en su iPhone. Detalle en `docs/historial.md`.
+## Ajuste del logo (M10) — CERRADO (2026-12-21, `0dafefc`; Diego en `localhost` y en su iPhone: «Todo bien»)
+- Al subir el logo se acerca, se mueve y llena el recuadro; «Ajustar» también con el guardado. Detalle en `docs/historial.md`.
 
 ## Lo próximo, en orden
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
-2. **Prueba de Diego del ajuste del logo** en su iPhone (dos dedos).
-3. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
-4. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
+2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
+3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)
 - **P5** revisión legal (aviso de privacidad, contrato, **firmas en pantalla antes de usarlas con pacientes reales**). Pacientes reales solo después de P5 y con un proyecto de Supabase de producción de pago (ver `docs/despliegue.md`).

@@ -828,7 +828,7 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - Ahora el alta se abre con `navigate(here, { state: { altaPaciente } })`. Atrás, «Volver», «Cancelar» y «Guardar paciente» cierran el alta con `navigate(-1)` y el presupuesto se conserva.
 - Prueba nueva en `quotes.test.tsx`, que falla sin la corrección. 838 pruebas ×3, build OK.
 
-## Ajuste del logo (M10; publicado 2026-12-21, `0dafefc`; sin migraciones; prueba de Diego en `localhost`: «Todo bien»)
+## Ajuste del logo (M10; publicado 2026-12-21, `0dafefc`; sin migraciones; prueba de Diego en `localhost` y en su iPhone: «Todo bien»)
 - **Recuadro «Ajusta tu logo»** (`LogoCropDialog`) al elegir una imagen en el alta y en Identidad: arrastrar, control «Acercar», dos dedos, flechas del teclado, «Llenar y centrar» y fondo blanco o de la marca. Reglas puras en `src/lib/logo.ts`; el recorte (`src/lib/logoRender.ts`, antes `logoResize.ts`) sale cuadrado de 512 px en PNG, o en JPG si pesa más de 1 MB.
 - **«Ajustar»** reabre el encuadre del logo recién elegido, o descarga el guardado. Si el fondo es el de la marca y cambia el color antes de guardar, se vuelve a pintar.
 - El menú, la vista previa y el selector ya no le ponen margen blanco al logo.
