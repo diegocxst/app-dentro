@@ -417,7 +417,18 @@ function QuoteEditor({ existing, onChanged }: { existing: { quote: QuoteCard; it
                       className="h-9 w-full rounded-sm border border-border bg-surface-raised px-3 text-caption text-ink placeholder:text-ink-muted"
                     />
                   </div>
-                  <Input label="Cant." type="number" min={1} max={99} value={String(it.quantity)} disabled={!editable} onChange={(e) => setItem(i, { quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} />
+                  {/* Se puede borrar para escribir otra cantidad (0 = vacío mientras escribe); al salir del campo vacío vuelve a 1. */}
+                  <Input
+                    label="Cant."
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    value={it.quantity === 0 ? '' : String(it.quantity)}
+                    disabled={!editable}
+                    onChange={(e) => setItem(i, { quantity: e.target.value === '' ? 0 : Math.min(99, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+                    onBlur={() => it.quantity === 0 && setItem(i, { quantity: 1 })}
+                  />
                   <Input
                     label="Precio"
                     type="number"

@@ -10,7 +10,7 @@
 - **En línea** (`app.dentro.mx`): publicado **`e290ae9`** (M8-D y correo del equipo, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 61 migraciones aplicadas, 836 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
+- **Números:** 61 migraciones aplicadas, 837 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -63,6 +63,9 @@
 
 ## Correo del equipo — PUBLICADO (2026-12-21, `e290ae9`; rama `feature/e3-correo-equipo`, sale de la de M8-D)
 - Correo de cada persona en «Tu equipo» y en la ficha del doctor («Sin correo» si no tiene acceso); lo ve todo el equipo, como el teléfono. **0061 aplicada** (`list_team_emails`); tipos definitivos. 836 pruebas ×3, base TODO OK, 3 mutaciones, build OK, las 58 suites en el proyecto real OK. Revisado en pantalla con la sesión de Diego, en computadora y a 375 px.
+
+## Cantidad en el presupuesto — CORREGIDO en local (2026-12-21, rama `fix/cantidad-presupuesto`)
+- En el celular no se podía borrar el 1 de «Cant.»: el campo lo volvía a poner al quedar vacío, y al escribir 3 quedaba 13. Ahora se puede borrar; si se deja vacío, vuelve a 1 al salir del campo. Tope de 99. Sin migraciones. 837 pruebas ×3, build OK; la prueba nueva falla sin la corrección.
 
 ## Lo próximo, en orden
 - **M8-D:** pruebas de Diego en su iPhone (otra cuenta le agenda una cita).

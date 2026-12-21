@@ -90,6 +90,25 @@ describe('M4-A · nuevo presupuesto', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/presupuestos/q-1'))
   })
 
+  it('la cantidad se puede borrar y escribir otra; si queda vacía, vuelve a 1', async () => {
+    seed()
+    const user = userEvent.setup()
+    await renderApp('/presupuestos/nuevo?paciente=p-1')
+    await screen.findByRole('option', { name: /Alineadores transparentes/ })
+    await user.selectOptions(screen.getByLabelText('Agregar del catálogo'), 't-2')
+    const qty = screen.getByLabelText('Cant.')
+    expect(qty).toHaveValue(1)
+    await user.clear(qty)
+    expect(qty).toHaveValue(null)
+    await user.type(qty, '3')
+    expect(qty).toHaveValue(3)
+    const preview = screen.getByRole('complementary', { name: 'Así lo verá el paciente' })
+    expect(within(preview).getAllByText('$2,550').length).toBeGreaterThan(0)
+    await user.clear(qty)
+    await user.tab()
+    expect(qty).toHaveValue(1)
+  })
+
   it('descuento en porcentaje: se recalcula con los tratamientos y se guarda como «Descuento 10%»', async () => {
     seed()
     const user = userEvent.setup()
