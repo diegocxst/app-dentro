@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0061 · 2026-12-21. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: lo de 0062 (perfil público) se escribió a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0062 · 2026-12-27. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -1647,6 +1646,13 @@ export type Database = {
             referencedColumns: ["tenant_id", "id"]
           },
           {
+            foreignKeyName: "notifications_lead_fk"
+            columns: ["tenant_id", "lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
             foreignKeyName: "notifications_tenant_id_actor_fkey"
             columns: ["tenant_id", "actor"]
             isOneToOne: false
@@ -2456,6 +2462,110 @@ export type Database = {
         }
         Relationships: []
       }
+      public_profile_doctors: {
+        Row: {
+          membership_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          membership_id: string
+          tenant_id: string
+        }
+        Update: {
+          membership_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_profile_doctors_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["tenant_id"]
+          },
+          {
+            foreignKeyName: "public_profile_doctors_tenant_id_membership_id_fkey"
+            columns: ["tenant_id", "membership_id"]
+            isOneToOne: true
+            referencedRelation: "memberships"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      public_profile_treatments: {
+        Row: {
+          tenant_id: string
+          treatment_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          tenant_id: string
+          treatment_id: string
+        }
+        Update: {
+          tenant_id?: string
+          treatment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_profile_treatments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["tenant_id"]
+          },
+          {
+            foreignKeyName: "public_profile_treatments_tenant_id_treatment_id_fkey"
+            columns: ["tenant_id", "treatment_id"]
+            isOneToOne: true
+            referencedRelation: "treatments"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      public_profiles: {
+        Row: {
+          about: string
+          created_at: string
+          is_published: boolean
+          published_at: string | null
+          show_prices: boolean
+          show_whatsapp: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          about?: string
+          created_at?: string
+          is_published?: boolean
+          published_at?: string | null
+          show_prices?: boolean
+          show_whatsapp?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          about?: string
+          created_at?: string
+          is_published?: boolean
+          published_at?: string | null
+          show_prices?: boolean
+          show_whatsapp?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quote_followups: {
         Row: {
           created_at: string
@@ -3181,26 +3291,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_public_profile: { Args: { p_tenant: string }; Returns: Json }
-      save_public_profile: {
-        Args: {
-          p_about: string
-          p_doctors: string[]
-          p_show_prices: boolean
-          p_show_whatsapp: boolean
-          p_tenant: string
-          p_treatments: string[]
-        }
-        Returns: Json
-      }
-      set_public_profile_published: {
-        Args: { p_published: boolean; p_tenant: string }
-        Returns: Json
-      }
-      set_tenant_slug: {
-        Args: { p_slug: string; p_tenant: string }
-        Returns: string
-      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3852,6 +3942,7 @@ export type Database = {
         Args: { p_id: string; p_tenant: string }
         Returns: Json
       }
+      get_public_profile: { Args: { p_tenant: string }; Returns: Json }
       get_support_ticket: { Args: { p_ticket: string }; Returns: Json }
       has_push_subscription: { Args: { p_endpoint: string }; Returns: boolean }
       lead_patient_matches: {
@@ -4219,6 +4310,20 @@ export type Database = {
         }
         Returns: Json
       }
+      public_profile_read: { Args: { p_slug: string }; Returns: Json }
+      public_profile_submit: {
+        Args: {
+          p_email: string
+          p_ip_hash?: string
+          p_name: string
+          p_notice_version: string
+          p_phone: string
+          p_slug: string
+          p_treatment: string
+          p_when: string
+        }
+        Returns: Json
+      }
       push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
       quote_stats: {
         Args: { p_doctor?: string; p_since: string; p_tenant: string }
@@ -4381,6 +4486,17 @@ export type Database = {
           p_note?: string
           p_patient: string
           p_treatment?: string
+        }
+        Returns: Json
+      }
+      save_public_profile: {
+        Args: {
+          p_about: string
+          p_doctors: string[]
+          p_show_prices: boolean
+          p_show_whatsapp: boolean
+          p_tenant: string
+          p_treatments: string[]
         }
         Returns: Json
       }
@@ -4801,6 +4917,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_public_profile_published: {
+        Args: { p_published: boolean; p_tenant: string }
+        Returns: Json
+      }
       set_quote_status: {
         Args: {
           p_quote: string
@@ -4907,6 +5027,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_tenant_slug: {
+        Args: { p_slug: string; p_tenant: string }
+        Returns: string
       }
       set_treatment_commission: {
         Args: {
