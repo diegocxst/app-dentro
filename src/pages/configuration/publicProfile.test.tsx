@@ -18,24 +18,43 @@ beforeEach(() => {
 })
 
 describe('E6-A · Perfil público', () => {
-  it('se elige qué mostrar, se ve antes de guardar y los precios van ocultos', async () => {
+  it('se elige qué mostrar, se ve antes de guardar y los precios se pueden ocultar', async () => {
     const user = userEvent.setup()
     await renderApp(PATH)
     expect(await screen.findByText('Apagado')).toBeInTheDocument()
     expect(await preview()).not.toContain('Limpieza dental')
     await user.type(screen.getByLabelText('Presentación'), 'Cuidamos tu sonrisa')
     await user.click(screen.getByRole('checkbox', { name: 'Dueña Prueba' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Limpieza dental' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Limpieza dental · desde $800' }))
     expect(await preview()).toContain('Limpieza dental')
     expect(await preview()).toContain('Dueña Prueba')
     expect(await preview()).not.toContain('Carillas')
-    expect(await preview()).not.toContain('desde')
-    await user.click(screen.getByRole('checkbox', { name: 'Mostrar precios como «desde $…»' }))
     expect(await preview()).toContain('desde $800')
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar precios como «desde $…»' }))
+    expect(await preview()).not.toContain('desde')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
-    expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_public_profile', { p_tenant: TENANT_ID, p_about: 'Cuidamos tu sonrisa', p_show_prices: true, p_show_whatsapp: true, p_doctors: [`m-${TENANT_ID}`], p_treatments: ['t-1'] })
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_public_profile', { p_tenant: TENANT_ID, p_about: 'Cuidamos tu sonrisa', p_show_prices: false, p_show_whatsapp: true, p_doctors: [`m-${TENANT_ID}`], p_treatments: ['t-1'] })
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
+  })
+
+  it('dice qué le falta para salir completo y deja de decirlo al completarlo', async () => {
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    expect(await screen.findByText('A tu perfil le falta')).toBeInTheDocument()
+    for (const text of [/^Tu logo/, /^La presentación/, /^Los tratamientos/, /^La dirección/, /^El WhatsApp/]) expect(screen.getByText(text, { selector: 'li' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Elegir todos' }))
+    await user.type(screen.getByLabelText('Presentación'), 'Hola')
+    expect(screen.queryByText(/^Los tratamientos/, { selector: 'li' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^La presentación/, { selector: 'li' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Subirlo' })).toHaveAttribute('href', '/configuracion/identidad')
+  })
+
+  it('completo, no pide nada', async () => {
+    Object.assign(fakeDb, { public_profiles: [{ tenant_id: TENANT_ID, is_published: false, about: 'Hola', show_prices: true, show_whatsapp: true, doctors: [], treatments: ['t-1'] }] })
+    await renderApp(PATH, { tenant: fakeTenant({ logo_path: `${TENANT_ID}/logo-0123456789ab.png`, whatsapp_e164: '+525500000001' }), branch: { address: 'Calle Ficticia 1' } })
+    expect(await screen.findByLabelText('Presentación')).toHaveValue('Hola')
+    expect(screen.queryByText('A tu perfil le falta')).not.toBeInTheDocument()
   })
 
   it('publicar guarda antes lo pendiente; publicado muestra el enlace y ya no deja cambiar la dirección', async () => {

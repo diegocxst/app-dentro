@@ -1823,7 +1823,7 @@ function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult 
     return Promise.resolve({ data: slug, error: null })
   }
   if (fn !== 'get_public_profile' && !p) {
-    p = { tenant_id: t.id, is_published: false, about: '', show_prices: false, show_whatsapp: true, doctors: [], treatments: [] }
+    p = { tenant_id: t.id, is_published: false, about: '', show_prices: true, show_whatsapp: true, doctors: [], treatments: [] }
     fakeDb.public_profiles.push(p)
   }
   if (fn === 'save_public_profile') {
@@ -1835,7 +1835,7 @@ function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult 
   const has = (list: unknown, id: unknown) => Array.isArray(list) && list.includes(id)
   return Promise.resolve({
     data: {
-      slug: t.slug, is_published: p?.is_published ?? false, about: p?.about ?? '', show_prices: p?.show_prices ?? false, show_whatsapp: p?.show_whatsapp ?? true,
+      slug: t.slug, is_published: p?.is_published ?? false, about: p?.about ?? '', show_prices: p?.show_prices ?? true, show_whatsapp: p?.show_whatsapp ?? true,
       doctors: doctors.map((m) => ({ id: m.id, name: nameOf(m), specialty: '', license: null, selected: has(p?.doctors, m.id) })),
       treatments: treatments.map((x) => ({ id: x.id, name: x.name, category: x.category, price: x.price_mxn, selected: has(p?.treatments, x.id) })),
       view: {

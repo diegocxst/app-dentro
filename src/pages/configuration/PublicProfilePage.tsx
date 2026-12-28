@@ -11,7 +11,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Switch } from '@/components/ui/Switch'
 import { fetchPublicProfile, savePublicProfile, setClinicSlug, setProfilePublished } from '@/data/publicProfile'
 import { rpcErrorMessage } from '@/lib/errors'
-import { ABOUT_MAX, draftOf, previewView, sameDraft, type ProfileDraft, type ProfileSettings } from '@/lib/publicProfile'
+import { ABOUT_MAX, draftOf, previewView, profileGaps, sameDraft, type ProfileDraft, type ProfileSettings } from '@/lib/publicProfile'
 import { money } from '@/lib/quotes'
 import { slugProblem, SLUG_PROBLEM_MESSAGES } from '@/lib/slug'
 import { TREATMENT_CATEGORIES } from '@/lib/treatments'
@@ -86,6 +86,7 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
 
   const groups = TREATMENT_CATEGORIES.map((c) => ({ ...c, items: saved.treatments.filter((t) => t.category === c.id) })).filter((g) => g.items.length > 0)
   const all = saved.treatments.map((t) => t.id)
+  const gaps = profileGaps(saved, draft, whatsapp, Boolean(tenant?.logo_path))
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,6 +121,19 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
           )
         )}
       </Card>
+
+      {canEdit && gaps.length > 0 && (
+        <Alert tone="warning" title="A tu perfil le falta">
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+            {gaps.map((g) => (
+              <li key={g.text}>
+                {g.text}
+                {g.to && <> · <Link to={g.to} className="font-semibold text-violet">{g.cta}</Link></>}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
         <fieldset disabled={!canEdit || busy} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
@@ -173,11 +187,6 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
           <section aria-labelledby="contacto" className="flex flex-col gap-2">
             <h2 id="contacto" className="m-0 text-subtitle">Contacto</h2>
             <Checkbox label="Mostrar el botón de WhatsApp" checked={draft.showWhatsapp} onChange={(e) => change({ showWhatsapp: e.target.checked })} />
-            {draft.showWhatsapp && !whatsapp && (
-              <p className="m-0 text-caption text-ink-muted">
-                Falta el WhatsApp de tu clínica. <Link to="/configuracion/identidad" className="font-semibold text-violet">Agregarlo</Link>
-              </p>
-            )}
             <p className="m-0 text-caption text-ink-muted">Quien deje sus datos llega a Leads y te avisamos. El logo, el color, las direcciones y los horarios salen de tu Configuración.</p>
           </section>
           <Button type="button" size="lg" loading={busy} disabled={!dirty} onClick={() => void save()}>Guardar cambios</Button>

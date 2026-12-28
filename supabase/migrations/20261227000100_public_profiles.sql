@@ -4,8 +4,8 @@
 -- Reglas (aprobadas por Diego el 2026-12-27, ver docs/decisiones.md):
 --   * dentro.mx/<slug>: el visitante deja sus datos y entra como lead con origen «Perfil
 --     público». Sin reservar horario en línea.
---   * La gerencia elige qué doctores y tratamientos aparecen. Precios ocultos por omisión;
---     si los enciende, van como «desde $…».
+--   * La gerencia elige qué doctores y tratamientos aparecen. Precios a la vista por
+--     omisión, como «desde $…»; los puede ocultar.
 --   * Empieza apagado; la gerencia lo publica y lo apaga cuando quiera.
 -- Valores por omisión (Claude; Diego los confirma en la prueba guiada):
 --   * Aviso en la campana (y en el celular) a gerencia y recepción por cada lead del perfil.
@@ -52,7 +52,7 @@ create table public.public_profiles (
   tenant_id uuid primary key references public.tenants (id) on delete cascade,
   is_published boolean not null default false,
   about text not null default '' check (char_length(about) <= 600),
-  show_prices boolean not null default false,
+  show_prices boolean not null default true,
   show_whatsapp boolean not null default true,
   published_at timestamptz,
   created_at timestamptz not null default now(),
@@ -190,7 +190,7 @@ begin
     'slug', t.slug,
     'is_published', coalesce(p.is_published, false),
     'about', coalesce(p.about, ''),
-    'show_prices', coalesce(p.show_prices, false),
+    'show_prices', coalesce(p.show_prices, true),
     'show_whatsapp', coalesce(p.show_whatsapp, true),
     'doctors', coalesce((
       select jsonb_agg(jsonb_build_object(

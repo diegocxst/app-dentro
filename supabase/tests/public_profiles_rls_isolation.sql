@@ -133,8 +133,8 @@ select set_config('m13p.d1', (select id::text from public.memberships where tena
        set_config('m13p.tb', (select id::text from public.treatments where tenant_id = pg_temp.v('b') and name = 'M13 De B'), true);
 
 -- ----------------------------------------------------- apagado por omisión ----
-select pg_temp.assert_true((select not (j ->> 'is_published')::boolean and not (j ->> 'show_prices')::boolean and j ->> 'slug' = 'm13p-test-a'
-  from pg_temp.as_json('owner_a', format('select public.get_public_profile(%L)', pg_temp.v('a'))) j), 'empieza apagado y sin precios');
+select pg_temp.assert_true((select not (j ->> 'is_published')::boolean and (j ->> 'show_prices')::boolean and j ->> 'slug' = 'm13p-test-a'
+  from pg_temp.as_json('owner_a', format('select public.get_public_profile(%L)', pg_temp.v('a'))) j), 'empieza apagado y con precios');
 select pg_temp.bad_visitor($$select public.public_profile_read('m13p-test-a')$$, 'P0002', 'apagado no se ve');
 select pg_temp.bad_visitor(pg_temp.submit_sql('m13p-test-a', 'Ana Ficticia', '+525500000001', null), 'P0002', 'apagado no recibe datos');
 
@@ -159,7 +159,7 @@ select pg_temp.assert_true((select j -> 'profile' ->> 'about' = 'Sonrisas sanas'
     and j -> 'profile' -> 'treatments' -> 0 ->> 'price' is null
     and j -> 'profile' ->> 'whatsapp' = '+525500000099'
     and j::text not like '%M13 Oculto%' and j::text not like '%Doctor Dos%' and j::text not like '%example.test%' and j::text not like '%800%'
-  from pg_temp.as_visitor($$select public.public_profile_read('m13p-test-a')$$) j), 'el visitante ve solo lo elegido, sin precios');
+  from pg_temp.as_visitor($$select public.public_profile_read('m13p-test-a')$$) j), 'el visitante ve solo lo elegido, sin precios si la gerencia los oculta');
 select pg_temp.bad_visitor($$select public.public_profile_read('m13p-test-b')$$, 'P0002', 'el de B sigue apagado');
 select pg_temp.as_json('owner_a', pg_temp.save_sql('a', array[pg_temp.v('d1')], array[pg_temp.v('t1')], true, false));
 select pg_temp.assert_true((select (j -> 'profile' -> 'treatments' -> 0 ->> 'price')::numeric = 800 and j -> 'profile' ->> 'whatsapp' is null

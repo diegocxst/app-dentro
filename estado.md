@@ -13,8 +13,8 @@
 - **Números:** 61 migraciones aplicadas, 849 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
 
 ## E6-A · Perfil público (M13) — EN PRUEBAS (2026-12-27, rama `feature/e6-perfil-publico`, sin integrar)
-- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde Configuración → «Perfil público»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Decisiones en `docs/decisiones.md`.
-- **Hecho en local:** migración **0062** `public_profiles` (**sin aplicar**), Edge Function `public-profile` (**sin desplegar**), aviso `lead_new` (también en `send-push`, por desplegar), pantalla en Configuración y `site/perfil.php`. 875 pruebas ×3, base TODO OK, 3 mutaciones detectadas.
+- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde Configuración → «Perfil público»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Precios visibles por omisión y lista de lo que falta para salir completo. Decisiones en `docs/decisiones.md`.
+- **Hecho en local:** migración **0062** `public_profiles` (**sin aplicar**), Edge Function `public-profile` (**sin desplegar**), aviso `lead_new` (también en `send-push`, por desplegar), pantalla en Configuración y `site/perfil.php`. 877 pruebas ×3, base TODO OK, 3 mutaciones detectadas.
 - **Sin verificar:** el PHP en el hosting y la pantalla de Configuración con la base real. `src/lib/database.types.ts` está ⚠️ PROVISIONAL.
 - **Sigue:** «Sí, apruébalo y aplica» → 0062, desplegar las dos funciones, tipos, revisión visual y pruebas guiadas. Localhost y app.dentro.mx comparten la base: la versión publicada sigue funcionando con 0062. Antes, revisar que ninguna clínica use `brand`, `contacto` o `planes` (la migración se detiene si hay una).
 

@@ -48,3 +48,19 @@ export function previewView(s: ProfileSettings, d: ProfileDraft, whatsapp: strin
       .map(({ id, name, category, price }) => ({ id, name, category, price: d.showPrices && price > 0 ? price : null })),
   }
 }
+
+export type ProfileGap = { text: string; to?: string; cta?: string }
+
+/** Lo que le falta a la página para salir completa (Diego, 2026-12-27). No impide publicarla. */
+export function profileGaps(s: ProfileSettings, d: ProfileDraft, whatsapp: string | null, hasLogo: boolean): ProfileGap[] {
+  const chosen = s.treatments.filter((t) => d.treatments.includes(t.id))
+  const gaps: (ProfileGap | false)[] = [
+    !hasLogo && { text: 'Tu logo', to: '/configuracion/identidad', cta: 'Subirlo' },
+    !d.about.trim() && { text: 'La presentación de tu clínica' },
+    chosen.length === 0 && { text: 'Los tratamientos que ofreces' },
+    d.showPrices && chosen.some((t) => t.price <= 0) && { text: 'El precio de algunos tratamientos', to: '/configuracion/tratamientos', cta: 'Agregarlo' },
+    !s.view.branches.some((b) => b.address.trim()) && { text: 'La dirección de tu sucursal', to: '/configuracion/sucursales', cta: 'Agregarla' },
+    d.showWhatsapp && !whatsapp && { text: 'El WhatsApp de tu clínica', to: '/configuracion/identidad', cta: 'Agregarlo' },
+  ]
+  return gaps.filter((g): g is ProfileGap => g !== false)
+}
