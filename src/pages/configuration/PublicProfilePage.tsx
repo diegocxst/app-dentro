@@ -20,6 +20,12 @@ import { useWorkspace } from '@/workspace/workspace-context'
 import { renderProfile } from '../../../supabase/functions/_shared/profilePage.ts'
 
 const back = <Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>
+/** Lo que la página toma de otras pantallas: siempre a la mano para editarlo (Diego, 2026-12-27). */
+const SOURCES = [
+  { text: 'Nombre, logo, color y WhatsApp', to: '/configuracion/identidad', cta: 'Editar identidad' },
+  { text: 'Direcciones, teléfonos y horarios', to: '/configuracion/sucursales', cta: 'Editar sucursales' },
+  { text: 'Nombres y precios de tus tratamientos', to: '/configuracion/tratamientos', cta: 'Editar tratamientos' },
+]
 const toggle = (list: string[], id: string, on: boolean) => (on ? [...list, id] : list.filter((x) => x !== id))
 
 /** E6-A · M13: la gerencia arma, ve y publica la página de su clínica en dentro.mx. */
@@ -187,7 +193,18 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
           <section aria-labelledby="contacto" className="flex flex-col gap-2">
             <h2 id="contacto" className="m-0 text-subtitle">Contacto</h2>
             <Checkbox label="Mostrar el botón de WhatsApp" checked={draft.showWhatsapp} onChange={(e) => change({ showWhatsapp: e.target.checked })} />
-            <p className="m-0 text-caption text-ink-muted">Quien deje sus datos llega a Leads y te avisamos. El logo, el color, las direcciones y los horarios salen de tu Configuración.</p>
+            <p className="m-0 text-caption text-ink-muted">Quien deje sus datos llega a Leads y te avisamos.</p>
+          </section>
+
+          <section aria-labelledby="datos" className="flex flex-col gap-2">
+            <h2 id="datos" className="m-0 text-subtitle">Datos de tu clínica</h2>
+            <p className="m-0 text-caption text-ink-muted">Se cambian una sola vez y se actualizan también en tu perfil.{dirty && ' Guarda tus cambios antes de salir de esta pantalla.'}</p>
+            {SOURCES.map((s) => (
+              <div key={s.to} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border py-2">
+                <span className="text-ui">{s.text}</span>
+                <Link to={s.to} className="inline-flex min-h-11 items-center text-ui font-semibold text-violet">{s.cta}</Link>
+              </div>
+            ))}
           </section>
           <Button type="button" size="lg" loading={busy} disabled={!dirty} onClick={() => void save()}>Guardar cambios</Button>
         </fieldset>

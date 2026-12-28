@@ -57,6 +57,22 @@ describe('E6-A · Perfil público', () => {
     expect(screen.queryByText('A tu perfil le falta')).not.toBeInTheDocument()
   })
 
+  it('ya publicado, la gerencia lo sigue editando y tiene a la mano los datos de su clínica', async () => {
+    Object.assign(fakeDb, { public_profiles: [{ tenant_id: TENANT_ID, is_published: true, about: 'Hola', show_prices: true, show_whatsapp: true, doctors: [], treatments: ['t-1'] }] })
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    const about = await screen.findByLabelText('Presentación')
+    expect(screen.getByRole('link', { name: 'Editar identidad' })).toHaveAttribute('href', '/configuracion/identidad')
+    expect(screen.getByRole('link', { name: 'Editar sucursales' })).toHaveAttribute('href', '/configuracion/sucursales')
+    expect(screen.getByRole('link', { name: 'Editar tratamientos' })).toHaveAttribute('href', '/configuracion/tratamientos')
+    await user.clear(about)
+    await user.type(about, 'Texto nuevo')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
+    expect(screen.getByText('Publicado')).toBeInTheDocument()
+    expect(screen.getByLabelText('Presentación')).toHaveValue('Texto nuevo')
+  })
+
   it('publicar guarda antes lo pendiente; publicado muestra el enlace y ya no deja cambiar la dirección', async () => {
     const user = userEvent.setup()
     await renderApp(PATH)
