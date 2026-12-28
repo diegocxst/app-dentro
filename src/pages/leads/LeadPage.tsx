@@ -148,7 +148,7 @@ export function LeadPage() {
                   <span className="text-ui">{describe(a)}</span>
                   {a.body && a.kind === 'note' && <p className="m-0 text-ui whitespace-pre-line">{a.body}</p>}
                   <span className="text-caption text-ink-muted">
-                    {a.actorName} · {dateTimeFmt.format(new Date(a.created_at))}
+                    {!a.actor_id && a.kind === 'created' && lead.source === 'perfil' ? 'Perfil público' : a.actorName} · {dateTimeFmt.format(new Date(a.created_at))}
                   </span>
                 </li>
               ))}

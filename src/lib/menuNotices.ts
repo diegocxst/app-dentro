@@ -28,6 +28,7 @@ const CLINIC_PAGE: Record<NotificationKind, ClinicMenuKey> = {
   ticket_reply: 'soporte',
   ticket_status: 'soporte',
   announcement: 'anuncios',
+  lead_new: 'leads',
 }
 
 const ADMIN_PAGE: Record<PlatformNoticeKind, AdminMenuKey> = {
@@ -62,6 +63,7 @@ export const isPlatformMessage = (n: PlatformNotice) => ADMIN_PAGE[n.kind] === '
 
 /** El aviso de algo que ya tienes abierto en pantalla (un presupuesto, o una cita o un evento de la agenda). */
 export function isOnScreen(n: NotificationItem, pathname: string, search: string): boolean {
+  if (n.kind === 'lead_new') return Boolean(n.lead_id) && pathname === `/leads/${n.lead_id}`
   if (n.kind === 'quote_no_reply') return Boolean(n.quote_id) && pathname === `/presupuestos/${n.quote_id}`
   if (n.kind === 'appointment_reminder' || n.kind === 'appointment_new') return Boolean(n.appointment_id) && pathname === '/agenda' && new URLSearchParams(search).get('cita') === n.appointment_id
   if (n.kind === 'event' || n.kind === 'event_reminder') return Boolean(n.event_id) && pathname === '/agenda' && new URLSearchParams(search).get('evento') === n.event_id

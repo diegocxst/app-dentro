@@ -4,6 +4,7 @@ import { addDays, addMonths, DEFAULT_TZ, todayIn, weekStart, zonedParts, zonedTo
 import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
+import { slugProblem } from '@/lib/slug'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
@@ -75,9 +76,9 @@ export const fakeSupabase = {
 
 // ── Base en memoria (solo lo que usa la app; la RLS real se prueba en npm run test:db) ──
 type Row = Record<string, unknown>
-type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[]; announcements: Row[]; announcement_reads: Row[]; visitor_chats: Row[]; visitor_messages: Row[] }
+type Db = { tenants: Row[]; memberships: Row[]; profiles: Row[]; branches: Row[]; privacy_notices: Row[]; account_consents: Row[]; invitations: Row[]; chairs: Row[]; treatments: Row[]; patients: Row[]; patient_notes: Row[]; patient_access_log: Row[]; patient_documents: Row[]; document_access_log: Row[]; arco_requests: Row[]; appointments: Row[]; leads: Row[]; lead_activity: Row[]; quotes: Row[]; quote_items: Row[]; payments: Row[]; payment_allocations: Row[]; commission_schemes: Row[]; commission_entries: Row[]; commission_payouts: Row[]; commission_treatment_rules: Row[]; doctor_settings: Row[]; clinical_history_versions: Row[]; odontogram_entries: Row[]; quote_plan_entries: Row[]; perio_entries: Row[]; clinical_exam_versions: Row[]; signatures: Row[]; clinical_history_signatures: Row[]; evolution_notes: Row[]; evolution_note_addenda: Row[]; tasks: Row[]; notifications: Row[]; calendar_events: Row[]; quote_followups: Row[]; platform_notifications: Row[]; support_tickets: Row[]; support_messages: Row[]; support_attachments: Row[]; announcements: Row[]; announcement_reads: Row[]; visitor_chats: Row[]; visitor_messages: Row[]; public_profiles: Row[] }
 export const fakeStorage: { bucket: string; path: string; type: string }[] = []
-export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [], announcements: [], announcement_reads: [], visitor_chats: [], visitor_messages: [] }
+export const fakeDb: Db = { tenants: [], memberships: [], profiles: [], branches: [], privacy_notices: [], account_consents: [], invitations: [], chairs: [], treatments: [], patients: [], patient_notes: [], patient_access_log: [], patient_documents: [], document_access_log: [], arco_requests: [], appointments: [], leads: [], lead_activity: [], quotes: [], quote_items: [], payments: [], payment_allocations: [], commission_schemes: [], commission_entries: [], commission_payouts: [], commission_treatment_rules: [], doctor_settings: [], clinical_history_versions: [], odontogram_entries: [], quote_plan_entries: [], perio_entries: [], clinical_exam_versions: [], signatures: [], clinical_history_signatures: [], evolution_notes: [], evolution_note_addenda: [], tasks: [], notifications: [], calendar_events: [], quote_followups: [], platform_notifications: [], support_tickets: [], support_messages: [], support_attachments: [], announcements: [], announcement_reads: [], visitor_chats: [], visitor_messages: [], public_profiles: [] }
 
 export const NOTICE_ID = '30000000-0000-4000-8000-000000000001'
 export const NOTICE_VERSION = 'borrador-2026-11-15'
@@ -1580,6 +1581,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
         const a = fakeDb.appointments.find((x) => x.id === n.appointment_id)
         if (!a || !apptUp(a) || Date.parse(String(a.ends_at)) <= now) return false
       }
+      if (n.lead_id && !['owner', 'admin', 'reception'].includes(String(me.role))) return false
       if (n.ticket_id) {
         const st = fakeDb.support_tickets.find((x) => x.id === n.ticket_id)
         if (!st || !ticketSeen(st)) return false
@@ -1644,7 +1646,7 @@ function taskRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
       const q = fakeDb.quotes.find((x) => x.id === qid)
       const ap1 = fakeDb.appointments.find((x) => x.id === n.appointment_id)
       const pid = t?.patient_id ?? q?.patient_id ?? ap1?.patient_id ?? null
-      const lid = t?.lead_id ?? ap1?.lead_id ?? null
+      const lid = n.lead_id ?? t?.lead_id ?? ap1?.lead_id ?? null
       const am = fakeDb.memberships.find((m) => m.id === n.actor)
       const ap = fakeDb.profiles.find((p) => p.id === am?.user_id)
       return {
@@ -1798,6 +1800,52 @@ function pushRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
     return Promise.resolve({ data: null, error: null })
   }
   return null
+}
+
+/** 0062: solo gerencia; escribir exige clínica activa con su prueba vigente. */
+function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult {
+  const bad = (code: string, message = 'no') => Promise.resolve({ data: null, error: { code, message } })
+  const t = fakeDb.tenants.find((x) => x.id === args.p_tenant)
+  const me = fakeDb.memberships.find((m) => m.tenant_id === args.p_tenant && m.user_id === current?.user.id && m.status === 'active')
+  if (!t || !me || (me.role !== 'owner' && me.role !== 'admin')) return bad('42501')
+  const expired = Boolean(t.trial_ends_at) && new Date(String(t.trial_ends_at)).getTime() <= Date.now()
+  if (fn !== 'get_public_profile' && (t.status !== 'active' || expired)) return bad('42501')
+  let p = fakeDb.public_profiles.find((x) => x.tenant_id === t.id)
+  const nameOf = (m: Row) => String(m.display_name || fakeDb.profiles.find((x) => x.id === m.user_id)?.full_name || '')
+  const doctors = fakeDb.memberships.filter((m) => m.tenant_id === t.id && m.status === 'active' && nameOf(m) && (m.role === 'doctor' || m.role === 'doctor_collab' || ((m.role === 'owner' || m.role === 'admin') && m.attends)))
+  const treatments = fakeDb.treatments.filter((x) => x.tenant_id === t.id && x.is_active)
+  if (fn === 'set_tenant_slug') {
+    const slug = String(args.p_slug).trim().toLowerCase()
+    if (p?.is_published) return bad('22023')
+    if (slugProblem(slug)) return bad('23514')
+    if (fakeDb.tenants.some((x) => x !== t && x.slug === slug)) return bad('23505')
+    t.slug = slug
+    return Promise.resolve({ data: slug, error: null })
+  }
+  if (fn !== 'get_public_profile' && !p) {
+    p = { tenant_id: t.id, is_published: false, about: '', show_prices: false, show_whatsapp: true, doctors: [], treatments: [] }
+    fakeDb.public_profiles.push(p)
+  }
+  if (fn === 'save_public_profile') {
+    const [d, x] = [args.p_doctors as string[], args.p_treatments as string[]]
+    if (String(args.p_about).trim().length > 600 || d.some((id) => !doctors.some((m) => m.id === id)) || x.some((id) => !treatments.some((y) => y.id === id))) return bad('22023')
+    Object.assign(p!, { about: String(args.p_about).trim(), show_prices: args.p_show_prices, show_whatsapp: args.p_show_whatsapp, doctors: d, treatments: x })
+  }
+  if (fn === 'set_public_profile_published') p!.is_published = args.p_published
+  const has = (list: unknown, id: unknown) => Array.isArray(list) && list.includes(id)
+  return Promise.resolve({
+    data: {
+      slug: t.slug, is_published: p?.is_published ?? false, about: p?.about ?? '', show_prices: p?.show_prices ?? false, show_whatsapp: p?.show_whatsapp ?? true,
+      doctors: doctors.map((m) => ({ id: m.id, name: nameOf(m), specialty: '', license: null, selected: has(p?.doctors, m.id) })),
+      treatments: treatments.map((x) => ({ id: x.id, name: x.name, category: x.category, price: x.price_mxn, selected: has(p?.treatments, x.id) })),
+      view: {
+        slug: t.slug, name: t.display_name, kind: t.kind, city: t.city, brand_color: t.brand_color, has_logo: Boolean(t.logo_path), about: p?.about ?? '',
+        whatsapp: t.whatsapp_e164, doctors: [], treatments: [],
+        branches: fakeDb.branches.filter((b) => b.tenant_id === t.id && b.is_active).map((b) => ({ name: b.name, address: b.address, hours: b.opening_hours })),
+      },
+    },
+    error: null,
+  })
 }
 
 function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
@@ -1969,6 +2017,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const doubt = fakeDb.quotes.filter((q) => q.status === 'en_duda').reduce((t, q) => t + Number(q.total), 0)
     return Promise.resolve({ data: { won: won.length, decided, in_doubt_total: doubt, avg_ticket: won.length ? won.reduce((t, q) => t + Number(q.total), 0) / won.length : 0 }, error: null })
   }
+  if (fn === 'get_public_profile' || fn === 'save_public_profile' || fn === 'set_public_profile_published' || fn === 'set_tenant_slug') return publicProfileRpc(fn, args)
   if (fn === 'create_lead') {
     if (args.p_notice_shared !== true) return Promise.resolve({ data: null, error: { code: '22023', message: 'aviso' } })
     const row = {

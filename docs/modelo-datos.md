@@ -61,7 +61,8 @@ Restricción: no se traslapan citas del mismo sillón o del mismo doctor (constr
 | Tabla | Módulo | Campos clave |
 |---|---|---|
 | `integrations` | M11 | tipo (meta / formulario), estado, referencia al secreto en Vault (nunca el token) |
-| `public_profiles` | M13 | `slug` único global, publicado, secciones visibles, SEO |
+| `public_profiles` | M13 | una por clínica: publicado, presentación, mostrar precios, mostrar WhatsApp (la dirección es `tenants.slug`) |
+| `public_profile_doctors`, `public_profile_treatments` | M13 | qué doctores y tratamientos eligió mostrar la gerencia |
 | `service_catalog` | M12 | **global (plataforma)**: servicio, descripción, desde-precio, activo |
 | `service_requests` | M12 | `tenant_id`, `service_id`, mensaje, `status` (recibida / cotizada / en producción / entregada) |
 

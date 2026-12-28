@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv, runnerImport, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -28,19 +29,43 @@ function staticPage(appUrl: string): Plugin {
   }
 }
 
-/** Dirección pública de la Edge Function del chat, con la misma variable que usa la app. */
-function chatUrl(mode: string): string {
+/** Perfiles de clínica (E6-A): `perfil.php` en el build y, al desarrollar, lo mismo que hace él. */
+function clinicProfiles(profileUrl: string): Plugin {
+  return {
+    name: 'dentro-clinic-profiles',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const slug = /^\/([a-z0-9][a-z0-9-]{1,46}[a-z0-9])\/?(\?.*)?$/.exec(req.url ?? '')?.[1]
+        if (!slug || req.method !== 'GET') return next()
+        fetch(`${profileUrl}?slug=${slug}`)
+          .then(async (r) => {
+            res.statusCode = r.status
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(await r.text())
+          })
+          .catch(next)
+      })
+    },
+    generateBundle() {
+      const source = readFileSync(path('./site/perfil.php'), 'utf8').replace('__PROFILE_URL__', () => profileUrl)
+      this.emitFile({ type: 'asset', fileName: 'perfil.php', source })
+    },
+  }
+}
+
+/** Dirección pública de una Edge Function, con la misma variable que usa la app. */
+function functionUrl(mode: string, name: string): string {
   const base = loadEnv(mode, path('.'), 'VITE_SUPABASE_URL')['VITE_SUPABASE_URL']?.replace(/\/+$/, '')
-  if (!base) throw new Error('Falta VITE_SUPABASE_URL: sin ella la página se publicaría sin chat.')
-  return `${base}/functions/v1/visitor-chat`
+  if (!base) throw new Error('Falta VITE_SUPABASE_URL: sin ella la página se publicaría sin chat ni perfiles.')
+  return `${base}/functions/v1/${name}`
 }
 
 export default defineConfig(({ command, mode }) => ({
   root: path('./site'),
-  // Lo único que sale del entorno es la dirección del chat.
+  // Lo único que sale del entorno son las direcciones de las Edge Functions.
   envDir: false,
-  define: { __CHAT_URL__: JSON.stringify(chatUrl(mode)) },
-  plugins: [staticPage(command === 'serve' ? 'http://localhost:5173' : 'https://app.dentro.mx'), tailwindcss()],
+  define: { __CHAT_URL__: JSON.stringify(functionUrl(mode, 'visitor-chat')) },
+  plugins: [staticPage(command === 'serve' ? 'http://localhost:5173' : 'https://app.dentro.mx'), clinicProfiles(functionUrl(mode, 'public-profile')), tailwindcss()],
   resolve: { alias },
   build: { outDir: path('./dist-site'), emptyOutDir: true },
 }))

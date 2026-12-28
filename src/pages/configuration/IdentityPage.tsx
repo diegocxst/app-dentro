@@ -158,7 +158,7 @@ export function IdentityPage() {
               <Input label="WhatsApp de la clínica" type="tel" inputMode="tel" placeholder="55 1234 5678" error={errors.whatsapp?.message} {...register('whatsapp')} />
               <Input label="Ciudad" error={errors.city?.message} {...register('city')} />
             </div>
-            <p className="m-0 text-caption text-ink-muted">Dirección de tu perfil público: dentro.mx/{tenant.slug}</p>
+            <p className="m-0 text-caption text-ink-muted">Dirección de tu perfil público: dentro.mx/{tenant.slug}. Se cambia en <Link to="/configuracion/perfil-publico" className="font-semibold text-violet">Perfil público</Link>.</p>
           </fieldset>
           <IdentityPreview
             logoUrl={shownLogo}

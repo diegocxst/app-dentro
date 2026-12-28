@@ -21,6 +21,7 @@ export type PushItem = {
   quote_id?: string | null
   quote_folio?: number | null
   patient_name?: string | null
+  lead_id?: string | null
   lead_name?: string | null
   event_id?: string | null
   event_title?: string | null
@@ -136,6 +137,8 @@ export function textOf(n: PushItem): { label: string; title: string; detail: str
         detail: null,
         path: n.announcement_id ? `/anuncios/${n.announcement_id}` : '/anuncios',
       }
+    case 'lead_new':
+      return { label: 'Lead de tu perfil público', title: n.lead_name ?? 'Lead nuevo', detail: null, path: n.lead_id ? `/leads/${n.lead_id}` : '/leads' }
     case 'tenant_new':
       return { label: 'Registro nuevo', ...tenant }
     case 'tenant_trial_ending':

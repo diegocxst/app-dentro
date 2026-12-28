@@ -6,9 +6,9 @@ export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/
 
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'admin', 'administrador', 'agenda', 'api', 'app', 'assets', 'auth', 'ayuda',
-  'blog', 'clinica', 'clinicas', 'configuracion', 'consultorio', 'consultorios',
+  'blog', 'brand', 'clinica', 'clinicas', 'configuracion', 'consultorio', 'consultorios', 'contacto',
   'cuenta', 'dashboard', 'dentistas', 'dentro', 'doctores', 'guia', 'ingresar',
-  'login', 'pacientes', 'perfil', 'precios', 'privacidad', 'registro', 'soporte',
+  'login', 'pacientes', 'perfil', 'planes', 'precios', 'privacidad', 'registro', 'soporte',
   'static', 'superadmin', 'terminos', 'www',
 ])
 

@@ -56,6 +56,7 @@ import { LeadsPage } from '@/pages/leads/LeadsPage'
 import { NewLeadPage } from '@/pages/leads/NewLeadPage'
 import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
+import { PublicProfilePage } from '@/pages/configuration/PublicProfilePage'
 import { PRIVACY_PATH } from '@/lib/privacy'
 import { LightTheme } from '@/components/LightTheme'
 import { PlatformPage } from '@/pages/platform/PlatformPage'
@@ -186,6 +187,7 @@ export const routes: RouteObject[] = [
           { path: 'configuracion/sucursales', element: <Allow when={(r) => canSeeConfig(r, 'sucursales')} to="/configuracion"><BranchesConfigPage /></Allow> },
           { path: 'configuracion/tratamientos', element: <TreatmentsConfigPage /> },
           { path: 'configuracion/identidad', element: <Allow when={(r) => canSeeConfig(r, 'identidad')} to="/configuracion"><IdentityPage /></Allow> },
+          { path: 'configuracion/perfil-publico', element: <Allow when={(r) => canSeeConfig(r, 'publico')} to="/configuracion"><PublicProfilePage /></Allow> },
           { path: 'configuracion/perfil', element: <ProfilePage /> },
           { path: GUIDE_PATH.slice(1), element: <Allow when={canSeeGuide}><GuidePage /></Allow> },
           { path: '*', element: <NotFoundPage /> },

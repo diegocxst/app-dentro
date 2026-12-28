@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-21 · Por: Diego (con Claude)
+Última actualización: 2026-12-27 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -11,6 +11,12 @@
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0061 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 61 migraciones aplicadas, 849 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat` y `send-push` desplegadas.
+
+## E6-A · Perfil público (M13) — EN PRUEBAS (2026-12-27, rama `feature/e6-perfil-publico`, sin integrar)
+- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde Configuración → «Perfil público»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Decisiones en `docs/decisiones.md`.
+- **Hecho en local:** migración **0062** `public_profiles` (**sin aplicar**), Edge Function `public-profile` (**sin desplegar**), aviso `lead_new` (también en `send-push`, por desplegar), pantalla en Configuración y `site/perfil.php`. 875 pruebas ×3, base TODO OK, 3 mutaciones detectadas.
+- **Sin verificar:** el PHP en el hosting y la pantalla de Configuración con la base real. `src/lib/database.types.ts` está ⚠️ PROVISIONAL.
+- **Sigue:** «Sí, apruébalo y aplica» → 0062, desplegar las dos funciones, tipos, revisión visual y pruebas guiadas. Localhost y app.dentro.mx comparten la base: la versión publicada sigue funcionando con 0062. Antes, revisar que ninguna clínica use `brand`, `contacto` o `planes` (la migración se detiene si hay una).
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -75,7 +81,7 @@
 
 ## Lo próximo, en orden
 1. **Pruebas de Diego de M16-B y M16-B2** en su celular.
-2. **E6:** E6-A perfil público (M13), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
+2. **E6:** E6-A perfil público (M13, en pruebas), Google Calendar; Meta (B5) y link de pago (B6) cuando estén listos. Referidos con premio, finanzas ligeras y portal del paciente quedan en Fase 2+ (`docs/roadmap.md`).
 3. **Al final (decisión de Diego):** guía de pruebas por módulo para Diego y su cuñada.
 
 ## Pendientes de Diego (no bloquean E3)

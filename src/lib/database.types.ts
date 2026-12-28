@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0061 · 2026-12-21. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: lo de 0062 (perfil público) se escribió a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -1573,6 +1574,7 @@ export type Database = {
           event_id: string | null
           id: string
           kind: string
+          lead_id: string | null
           notice_days: number | null
           opened_at: string | null
           pushed_at: string | null
@@ -1592,6 +1594,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           kind: string
+          lead_id?: string | null
           notice_days?: number | null
           opened_at?: string | null
           pushed_at?: string | null
@@ -1610,6 +1613,7 @@ export type Database = {
           event_id?: string | null
           id?: string
           kind?: string
+          lead_id?: string | null
           notice_days?: number | null
           opened_at?: string | null
           pushed_at?: string | null
@@ -3177,6 +3181,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_profile: { Args: { p_tenant: string }; Returns: Json }
+      save_public_profile: {
+        Args: {
+          p_about: string
+          p_doctors: string[]
+          p_show_prices: boolean
+          p_show_whatsapp: boolean
+          p_tenant: string
+          p_treatments: string[]
+        }
+        Returns: Json
+      }
+      set_public_profile_published: {
+        Args: { p_published: boolean; p_tenant: string }
+        Returns: Json
+      }
+      set_tenant_slug: {
+        Args: { p_slug: string; p_tenant: string }
+        Returns: string
+      }
       accept_my_invitations: {
         Args: Record<PropertyKey, never>
         Returns: number

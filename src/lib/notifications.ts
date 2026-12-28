@@ -16,6 +16,8 @@ export type NotificationKind =
   | 'ticket_reply' | 'ticket_status'
   // M15-B3: anuncio de la clínica o de la plataforma.
   | 'announcement'
+  // E6-A: alguien dejó sus datos en el perfil público (gerencia y recepción).
+  | 'lead_new'
 export type NotificationScope = 'recent' | 'all'
 
 /** Una notificación (lo que devuelve `list_notifications`). */
@@ -90,6 +92,7 @@ export const KIND_LABEL: Record<NotificationKind, string> = {
   ticket_reply: 'Soporte te contestó',
   ticket_status: 'Tu ticket cambió',
   announcement: 'Nuevo anuncio',
+  lead_new: 'Lead de tu perfil público',
 }
 
 const TICKET_STATUS = { abierto: 'Abierto', en_proceso: 'En proceso', resuelto: 'Resuelto' } as const
@@ -145,6 +148,9 @@ export function describe(n: NotificationItem, today: string) {
       detail: '',
       href: n.announcement_id ? `/anuncios/${n.announcement_id}` : '/anuncios',
     }
+  }
+  if (n.kind === 'lead_new') {
+    return { label: KIND_LABEL.lead_new, title: n.lead_name ?? 'Lead nuevo', detail: '', href: n.lead_id ? `/leads/${n.lead_id}` : '/leads' }
   }
   const who = n.actor_name ?? undefined
   const about = n.patient_name ?? (n.lead_name ? `Lead · ${n.lead_name}` : null)

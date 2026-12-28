@@ -440,6 +440,11 @@ verify_jwt = true
 enabled = true
 verify_jwt = false
 
+# Edge Function del perfil público de cada clínica (E6-A). Pública: el visitante no tiene cuenta.
+[functions.public-profile]
+enabled = true
+verify_jwt = false
+
 # Edge Function de notificaciones al celular (M16-B). La llama la base con su propia clave.
 [functions.send-push]
 enabled = true

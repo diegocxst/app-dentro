@@ -66,6 +66,7 @@ describe('textos', () => {
     { kind: 'appointment_new', appointment_id: 'c1', appointment_starts_at: '2026-12-19T16:30:00Z', patient_name: 'Ana Ficticia', actor_name: 'Rosa' },
     { kind: 'appointment_new', appointment_id: 'c1', appointment_starts_at: '2026-12-19T16:30:00Z', lead_name: 'Luis Ficticio' },
     { kind: 'event_reminder', event_id: 'e1', event_title: 'Junta', event_starts_at: '2026-12-19T06:30:00Z', event_for_team: true, branch_tz: 'America/Tijuana' },
+    { kind: 'lead_new', lead_id: 'l1', lead_name: 'Luis Ficticio' },
     { kind: 'trial_ending', notice_days: 1 },
     { kind: 'trial_ending', notice_days: 7 },
     { kind: 'trial_expired' },

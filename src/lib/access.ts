@@ -25,7 +25,7 @@ export function canSeeSection(role: TenantRole | undefined, id: SectionId): bool
 /** Guía de inicio: solo quien arma la clínica. */
 export const canSeeGuide = (role: TenantRole | undefined) => isManager(role)
 
-export type ConfigArea = 'identidad' | 'sucursales' | 'tratamientos' | 'perfil'
+export type ConfigArea = 'identidad' | 'sucursales' | 'tratamientos' | 'perfil' | 'publico'
 
 /** Sin gerencia: solo «Mi perfil» y «Tratamientos y precios» («Tu equipo» ya es sección del menú). */
 export function canSeeConfig(role: TenantRole | undefined, area: ConfigArea): boolean {
