@@ -251,7 +251,7 @@ function SignForm(props: { patientId: string; state: SignatureState; onCancel: (
               <span className="block text-caption text-ink-muted">
                 Es opcional. Puedes agregarla en{' '}
                 <Link to="/configuracion/perfil" className="font-semibold text-violet">
-                  Mi perfil
+                  Mis datos
                 </Link>
                 .
               </span>

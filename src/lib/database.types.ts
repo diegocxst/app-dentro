@@ -1,5 +1,6 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
 // Proyecto dev dentro-dentistas-app · migraciones 0001–0062 · 2026-12-27. NO editar a mano: regenerar tras cada migración.
+// ⚠️ PROVISIONAL: lo de 0063 (redes, encabezado y estadísticas del perfil) se escribió a mano hasta aplicar la migración.
 export type Json =
   | string
   | number
@@ -2528,10 +2529,12 @@ export type Database = {
         Row: {
           about: string
           created_at: string
+          header_branch_id: string | null
           is_published: boolean
           published_at: string | null
           show_prices: boolean
           show_whatsapp: boolean
+          social: Json
           tenant_id: string
           updated_at: string
         }
@@ -2539,20 +2542,24 @@ export type Database = {
         Insert: {
           about?: string
           created_at?: string
+          header_branch_id?: string | null
           is_published?: boolean
           published_at?: string | null
           show_prices?: boolean
           show_whatsapp?: boolean
+          social?: Json
           tenant_id: string
           updated_at?: string
         }
         Update: {
           about?: string
           created_at?: string
+          header_branch_id?: string | null
           is_published?: boolean
           published_at?: string | null
           show_prices?: boolean
           show_whatsapp?: boolean
+          social?: Json
           tenant_id?: string
           updated_at?: string
         }
@@ -4489,12 +4496,15 @@ export type Database = {
         }
         Returns: Json
       }
+      public_profile_stats: { Args: { p_days: number; p_tenant: string }; Returns: Json }
       save_public_profile: {
         Args: {
           p_about: string
           p_doctors: string[]
+          p_header_branch: string
           p_show_prices: boolean
           p_show_whatsapp: boolean
+          p_social: Json
           p_tenant: string
           p_treatments: string[]
         }

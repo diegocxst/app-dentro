@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import type { Section } from '@/app/navigation'
-import { GUIDE_PATH } from '@/app/navigation'
+import { GUIDE_PATH, PUBLIC_PROFILE_PATH } from '@/app/navigation'
 import { useAuth } from '@/auth/auth-context'
 import { canSeeGuide, menuTreeFor } from '@/lib/access'
 import { memberName } from '@/lib/doctors'
@@ -75,7 +75,7 @@ export function Sidebar({ label = 'Menú principal' }: { label?: string }) {
             </li>
           ) : (
             <li key={e.id}>
-              <MenuGroup label={e.label} icon={e.icon} sections={e.sections} />
+              <MenuGroup groupId={e.id} label={e.label} icon={e.icon} sections={e.sections} />
             </li>
           ),
         )}
@@ -165,25 +165,24 @@ function AdminLink({ to, end = false, icon, label, count }: { to: string; end?: 
 function SectionLink({ section: s, nested = false }: { section: Section; nested?: boolean }) {
   const { menu } = useNotices()
   return (
-    <NavLink to={s.path} end={s.path === '/'} className={({ isActive }) => cn(linkClass(isActive, s.id === 'crece'), nested && 'pl-6')}>
+    <NavLink to={s.path} end={s.path === '/' || s.path === PUBLIC_PROFILE_PATH} className={({ isActive }) => cn(linkClass(isActive, s.id === 'crece'), nested && 'pl-6')}>
       <Icon name={s.icon} size={nested ? 18 : 20} className="shrink-0" />
       <MenuLabel label={s.label} count={menu[s.id]} />
     </NavLink>
   )
 }
 
-const GROUP_KEY = 'dentro.menu.crm'
-
-/** Submenú plegable (CRM, Diego 2026-12-17). Abierto de inicio; recuerda la elección en este equipo. */
-function MenuGroup({ label, icon, sections }: { label: string; icon: Section['icon']; sections: Section[] }) {
+/** Submenú plegable (CRM y Mi perfil). Abierto de inicio; recuerda la elección en este equipo. */
+function MenuGroup({ groupId, label, icon, sections }: { groupId: string; label: string; icon: Section['icon']; sections: Section[] }) {
   const id = useId()
+  const storageKey = `dentro.menu.${groupId}`
   const { pathname } = useLocation()
   const { menu } = useNotices()
   // Plegado, el grupo suma los avisos de sus páginas para que no se pierdan.
   const hidden = sections.reduce((sum, s) => sum + (menu[s.id] ?? 0), 0)
   const [open, setOpen] = useState(() => {
     try {
-      return localStorage.getItem(GROUP_KEY) !== 'closed'
+      return localStorage.getItem(storageKey) !== 'closed'
     } catch {
       return true
     }
@@ -193,7 +192,7 @@ function MenuGroup({ label, icon, sections }: { label: string; icon: Section['ic
     const next = !open
     setOpen(next)
     try {
-      localStorage.setItem(GROUP_KEY, next ? 'open' : 'closed')
+      localStorage.setItem(storageKey, next ? 'open' : 'closed')
     } catch {
       // Sin almacenamiento (modo privado): solo se pliega en esta visita.
     }

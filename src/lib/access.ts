@@ -1,4 +1,4 @@
-import { CRM_GROUP, SECTIONS, type Section, type SectionId } from '@/app/navigation'
+import { MENU_GROUPS, SECTIONS, type Section, type SectionId } from '@/app/navigation'
 import type { TenantRole } from './db'
 import { isManager } from './roles'
 
@@ -16,7 +16,7 @@ export const seesMoney = (role: TenantRole | undefined) => Boolean(role) && role
 export function canSeeSection(role: TenantRole | undefined, id: SectionId): boolean {
   if (!role) return false
   if (isManager(role)) return true
-  if (id === 'crece') return false
+  if (id === 'crece' || id === 'perfil-publico' || id === 'estadisticas') return false
   if (id === 'leads') return role === 'reception'
   if (id === 'presupuestos' || id === 'cobros') return seesMoney(role)
   return true
@@ -25,9 +25,9 @@ export function canSeeSection(role: TenantRole | undefined, id: SectionId): bool
 /** Guía de inicio: solo quien arma la clínica. */
 export const canSeeGuide = (role: TenantRole | undefined) => isManager(role)
 
-export type ConfigArea = 'identidad' | 'sucursales' | 'tratamientos' | 'perfil' | 'publico'
+export type ConfigArea = 'identidad' | 'sucursales' | 'tratamientos' | 'perfil'
 
-/** Sin gerencia: solo «Mi perfil» y «Tratamientos y precios» («Tu equipo» ya es sección del menú). */
+/** Sin gerencia: solo «Mis datos» y «Tratamientos y precios» («Tu equipo» ya es sección del menú). */
 export function canSeeConfig(role: TenantRole | undefined, area: ConfigArea): boolean {
   if (isManager(role)) return true
   return Boolean(role) && (area === 'tratamientos' || area === 'perfil')
@@ -46,18 +46,18 @@ export function menuFor(role: TenantRole | undefined): Section[] {
 export type MenuEntry = { kind: 'section'; section: Section } | { kind: 'group'; id: string; label: string; icon: Section['icon']; sections: Section[] }
 
 /**
- * Menú lateral con el submenú «CRM» (Diego, 2026-12-17): va donde estaría su primera sección
- * visible para el rol y lleva solo las que el rol ve.
+ * Menú lateral con sus submenús: cada uno va donde estaría su primera sección visible para el rol
+ * y lleva solo las que el rol ve, en el orden del submenú.
  */
 export function menuTreeFor(role: TenantRole | undefined): MenuEntry[] {
-  const crm = new Set<SectionId>(CRM_GROUP.sections)
   const visible = menuFor(role)
-  // En el orden del submenú: Leads, Pacientes, Seguimientos, Cobros.
-  const inGroup = CRM_GROUP.sections.flatMap((id) => visible.filter((s) => s.id === id))
   const out: MenuEntry[] = []
   for (const s of visible) {
-    if (!crm.has(s.id)) out.push({ kind: 'section', section: s })
-    else if (!out.some((e) => e.kind === 'group')) out.push({ kind: 'group', id: CRM_GROUP.id, label: CRM_GROUP.label, icon: CRM_GROUP.icon, sections: inGroup })
+    const group = MENU_GROUPS.find((g) => g.sections.includes(s.id))
+    if (!group) out.push({ kind: 'section', section: s })
+    else if (!out.some((e) => e.kind === 'group' && e.id === group.id)) {
+      out.push({ kind: 'group', id: group.id, label: group.label, icon: group.icon, sections: group.sections.flatMap((id) => visible.filter((x) => x.id === id)) })
+    }
   }
   return out
 }

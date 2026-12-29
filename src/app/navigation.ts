@@ -11,6 +11,8 @@ export type SectionId =
   | 'notificaciones'
   | 'anuncios'
   | 'doctores'
+  | 'perfil-publico'
+  | 'estadisticas'
   | 'crece'
   | 'configuracion'
 
@@ -22,6 +24,9 @@ export type Section = {
   /** Texto del estado vacío de la página. */
   empty: { title: string; description: string }
 }
+
+export const PUBLIC_PROFILE_PATH = '/mi-perfil'
+export const PROFILE_STATS_PATH = '/mi-perfil/estadisticas'
 
 /** Las secciones del menú, en el orden del mockup `Menu.dc.html` (más «Anuncios», M15-B3). */
 export const SECTIONS: readonly Section[] = [
@@ -126,6 +131,20 @@ export const SECTIONS: readonly Section[] = [
     },
   },
   {
+    id: 'perfil-publico',
+    label: 'Perfil público',
+    path: PUBLIC_PROFILE_PATH,
+    icon: 'mundo',
+    empty: { title: 'Tu perfil público', description: 'Tu página en dentro.mx, para que te encuentren y te dejen sus datos.' },
+  },
+  {
+    id: 'estadisticas',
+    label: 'Estadísticas',
+    path: PROFILE_STATS_PATH,
+    icon: 'estadisticas',
+    empty: { title: 'Aún no hay visitas', description: 'Aquí verás cuántas personas ven tu perfil público y cuántas te contactan.' },
+  },
+  {
     id: 'crece',
     label: 'Crece tu clínica',
     path: '/crece',
@@ -147,13 +166,15 @@ export const SECTIONS: readonly Section[] = [
   },
 ]
 
-/** Submenú «CRM» del menú lateral (Diego, 2026-12-17). La barra inferior del móvil no cambia. */
-export const CRM_GROUP = { id: 'crm', label: 'CRM', icon: 'crm', sections: ['leads', 'pacientes', 'seguimientos', 'cobros'] } as const satisfies {
-  id: string
-  label: string
-  icon: IconName
-  sections: readonly SectionId[]
-}
+type MenuGroupDef = { id: string; label: string; icon: IconName; sections: readonly SectionId[] }
+/**
+ * Submenús del menú lateral: «CRM» (Diego, 2026-12-17) y «Mi perfil» (Diego, 2026-12-29).
+ * La barra inferior del móvil no cambia.
+ */
+export const MENU_GROUPS: readonly MenuGroupDef[] = [
+  { id: 'crm', label: 'CRM', icon: 'crm', sections: ['leads', 'pacientes', 'seguimientos', 'cobros'] },
+  { id: 'mi-perfil', label: 'Mi perfil', icon: 'perfil', sections: ['perfil-publico', 'estadisticas'] },
+]
 
 export const GUIDE_PATH = '/guia'
 

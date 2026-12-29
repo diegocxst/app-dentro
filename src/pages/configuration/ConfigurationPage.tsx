@@ -13,8 +13,7 @@ const LINKS: { area: ConfigArea; to: string; title: string; text: string; icon: 
   { area: 'identidad', to: '/configuracion/identidad', title: 'Identidad de tu clínica', text: 'Nombre, logo, color, responsable y WhatsApp.', icon: 'inicio' },
   { area: 'sucursales', to: '/configuracion/sucursales', title: 'Sucursales y unidades dentales', text: 'Dónde atiendes, en qué horario y con cuántas unidades dentales.', icon: 'sucursal' },
   { area: 'tratamientos', to: '/configuracion/tratamientos', title: 'Tratamientos y precios', text: 'Tu catálogo para armar presupuestos en segundos.', icon: 'presupuestos' },
-  { area: 'publico', to: '/configuracion/perfil-publico', title: 'Perfil público', text: 'Tu página en dentro.mx, para que te encuentren y te dejen sus datos.', icon: 'leads' },
-  { area: 'perfil', to: '/configuracion/perfil', title: 'Mi perfil', text: 'Tu nombre y tu teléfono.', icon: 'pacientes' },
+  { area: 'perfil', to: '/configuracion/perfil', title: 'Mis datos', text: 'Tu nombre, tu teléfono y tu cédula.', icon: 'pacientes' },
 ]
 
 /** Configuración (M10 · P31–P33). Las integraciones (P34) llegan con E6. */

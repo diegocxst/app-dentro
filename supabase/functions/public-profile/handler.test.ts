@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizePhone } from '../../../src/lib/phone.ts'
 import { summarizeHours } from '../../../src/lib/hours.ts'
 import { hoursLines, PROFILE_NOTICE_VERSION, renderProfile, type ProfileView } from '../_shared/profilePage.ts'
@@ -18,6 +18,7 @@ function deps(over: Partial<Deps> = {}) {
     url: URL_FN, salt: 'sal',
     read: vi.fn<Deps['read']>(async () => ({ data: { profile, logo_path: 'interno/logo-1.png' }, error: null })),
     submit: vi.fn<Deps['submit']>(async () => ({ error: null })),
+    track: vi.fn<Deps['track']>(async () => null),
     logo: vi.fn<Deps['logo']>(async () => new Blob(['x'], { type: 'image/png' })),
   }
   return Object.assign(base, over) as typeof base
@@ -41,8 +42,23 @@ describe('la página', () => {
     expect(doc.body.textContent).toContain('Lun a Mar 09:00–18:00')
     expect(doc.body.textContent).not.toContain('desde')
     expect(doc.documentElement.outerHTML).not.toContain('interno/logo')
-    expect(doc.querySelector('form')?.dataset.url).toBe(URL_FN)
+    expect(doc.querySelector<HTMLElement>('[data-api]')?.dataset.api).toBe(URL_FN)
     expect(doc.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/525500000001"]')).not.toBeNull()
+  })
+
+  it('la dirección va debajo del nombre, con las redes y el botón de compartir', () => {
+    const two = [...profile.branches, { name: 'Norte', address: 'Calle 2', hours: {} }]
+    const page = (over: Partial<ProfileView>) => new DOMParser().parseFromString(renderProfile({ ...profile, ...over }, { logoUrl: null, submitUrl: null }), 'text/html')
+    const doc = page({ header_branch: { name: 'Norte', address: 'Calle 2' }, branches: two, social: { instagram: 'https://www.instagram.com/ficticia', sitio: 'https://ficticia.test' } })
+    const next = doc.querySelector('h1')!.nextElementSibling!
+    expect(next.textContent).toBe('Calle 2 · Puebla')
+    expect(next.querySelector('a')!.getAttribute('href')).toContain('google.com/maps')
+    expect(doc.querySelector('a[href="#ubicacion"]')?.textContent).toBe('Ver las 2 sucursales')
+    expect([...doc.querySelectorAll('.social a')].map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([['Instagram', 'https://www.instagram.com/ficticia'], ['Sitio web', 'https://ficticia.test']])
+    expect(doc.querySelector('[data-share]')?.textContent).toBe('Compartir')
+    expect(page({ header_branch: { name: 'Centro', address: 'Calle 1, Puebla' } }).querySelector('h1')!.nextElementSibling!.textContent).toBe('Calle 1, Puebla')
+    expect(page({}).querySelector('h1')!.nextElementSibling!.textContent).toBe('Puebla')
+    expect(page({ social: { sitio: 'javascript:alert(1)', x: 'https://x.com/"onclick="a' } }).querySelector('.social')).toBeNull()
   })
 
   it('apagado, inexistente o mal escrito: la misma página de «no disponible»', async () => {
@@ -64,7 +80,7 @@ describe('la página', () => {
 
   it('nada de lo que escribe la clínica se vuelve código', () => {
     const x = `"><img src=x onerror=alert(1)></title><script>alert(2)</script>'`
-    const html = renderProfile({ ...profile, name: x, city: x, about: x, brand_color: 'red;}</style>', doctors: [{ name: x, specialty: x, license: x }], treatments: [{ id: x, name: x, category: x, price: 5 }], branches: [{ name: x, address: x, hours: { mon: [[x, x]] } }] }, { logoUrl: x, submitUrl: null })
+    const html = renderProfile({ ...profile, name: x, city: x, about: x, brand_color: 'red;}</style>', doctors: [{ name: x, specialty: x, license: x }], treatments: [{ id: x, name: x, category: x, price: 5 }], header_branch: { name: x, address: x }, social: { sitio: x }, branches: [{ name: x, address: x, hours: { mon: [[x, x]] } }] }, { logoUrl: x, submitUrl: null })
     const doc = new DOMParser().parseFromString(html, 'text/html')
     expect(doc.querySelectorAll('script')).toHaveLength(0)
     expect(doc.querySelectorAll('[onerror]')).toHaveLength(0)
@@ -116,9 +132,42 @@ describe('los datos del visitante', () => {
   })
 })
 
+describe('la medición', () => {
+  const V = '20000000-0000-4000-8000-0000000000b2'
+  const hit = { event: 'visit', slug: 'clinica-ficticia', source: 'instagram', network: '', visitor: V }
+  it('llega a la base sin nada de la conexión y no crea leads', async () => {
+    const d = deps()
+    expect((await handlePublicProfile(post(hit), d)).status).toBe(200)
+    expect(d.track).toHaveBeenCalledWith({ p_slug: 'clinica-ficticia', p_kind: 'visit', p_source: 'instagram', p_network: null, p_visitor: V })
+    expect(d.submit).not.toHaveBeenCalled()
+  })
+  it.each([['tipo inventado', { event: 'borrar' }], ['visitante inventado', { visitor: 'yo' }], ['dirección inválida', { slug: '../app' }], ['tipo que no es texto', { event: 5 }]])('no pasa %s', async (_, over) => {
+    const d = deps()
+    expect((await handlePublicProfile(post({ ...hit, ...over }), d)).status).toBe(400)
+    expect(d.track).not.toHaveBeenCalled()
+    expect(d.submit).not.toHaveBeenCalled()
+  })
+})
+
 describe('el formulario en el navegador', () => {
+  // Cada página montada escucha los clics del documento: se quitan entre pruebas.
+  const added: [string, EventListenerOrEventListenerObject][] = []
+  beforeEach(() => {
+    localStorage.clear()
+    const add = document.addEventListener.bind(document)
+    vi.spyOn(document, 'addEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject) => {
+      added.push([type, fn])
+      add(type, fn)
+    })
+  })
+  afterEach(() => {
+    for (const [type, fn] of added.splice(0)) document.removeEventListener(type, fn)
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    window.history.replaceState(null, '', '/')
+  })
   const mount = () => {
-    const doc = new DOMParser().parseFromString(renderProfile(profile, { logoUrl: null, submitUrl: URL_FN }), 'text/html')
+    const doc = new DOMParser().parseFromString(renderProfile({ ...profile, social: { instagram: 'https://www.instagram.com/ficticia' } }, { logoUrl: null, submitUrl: URL_FN }), 'text/html')
     document.body.innerHTML = doc.body.innerHTML
     new Function(doc.querySelector('script')!.textContent!)()
     const form = document.querySelector('form')!
@@ -146,5 +195,31 @@ describe('el formulario en el navegador', () => {
     await vi.waitFor(() => expect(form.querySelector('[data-error]')!.textContent).toMatch(/muchos envíos/))
     expect(form.querySelector('button')!.disabled).toBe(false)
     vi.unstubAllGlobals()
+  })
+  const events = (d: ReturnType<typeof deps>) => d.track.mock.calls.map(([a]) => [a.p_kind, a.p_network, a.p_source])
+  const server = (d: ReturnType<typeof deps>) => vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => handlePublicProfile(post(JSON.parse(String(init.body))), d)))
+
+  it('mide la visita, los toques y lo compartido con el mismo número al azar', async () => {
+    const d = deps()
+    server(d)
+    window.history.replaceState(null, '', '/clinica-ficticia?de=whatsapp')
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { userAgent: 'prueba', clipboard: { writeText } })
+    mount()
+    for (const q of ['[data-ev=whatsapp]', '[data-ev=social] path', '[data-share]']) document.querySelector(q)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(events(d)).toEqual([['visit', null, 'whatsapp'], ['whatsapp', null, 'whatsapp'], ['social', 'instagram', 'whatsapp'], ['share', null, 'whatsapp']]))
+    expect(new Set(d.track.mock.calls.map(([a]) => a.p_visitor)).size).toBe(1)
+    expect(writeText).toHaveBeenCalledWith('https://dentro.mx/clinica-ficticia')
+    await vi.waitFor(() => expect(document.querySelector('[data-share]')!.textContent).toBe('Enlace copiado'))
+  })
+  it('la clínica que abre su perfil desde dentro no cuenta, ni al volver', async () => {
+    const d = deps()
+    server(d)
+    window.history.replaceState(null, '', '/clinica-ficticia#equipo')
+    mount()
+    expect(window.location.hash).toBe('')
+    mount()
+    document.querySelector('[data-ev=whatsapp]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    expect(d.track).not.toHaveBeenCalled()
   })
 })

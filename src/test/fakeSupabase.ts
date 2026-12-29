@@ -5,6 +5,7 @@ import { examProblem, type ExamContent } from '@/lib/clinicalExam'
 import { canSeeNotes, noteProblem, signProblem, type NoteContent, type NotesAccess } from '@/lib/evolutionNotes'
 import { alertsFrom, isMinor, missingForValidation, type HistoryContent, type IdentityForCheck } from '@/lib/clinicalHistory'
 import { slugProblem } from '@/lib/slug'
+import { socialUrl, type SocialNetwork } from '@/lib/publicProfile'
 import { CONDITIONS, currentFrom, isValidSurface, isValidTooth, validPerio, type Condition, type Layer, type Surface } from '@/lib/odontogram'
 
 // Supabase simulado para las pruebas (sin red). Se instala en src/test/setup.ts.
@@ -1809,11 +1810,19 @@ function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult 
   const me = fakeDb.memberships.find((m) => m.tenant_id === args.p_tenant && m.user_id === current?.user.id && m.status === 'active')
   if (!t || !me || (me.role !== 'owner' && me.role !== 'admin')) return bad('42501')
   const expired = Boolean(t.trial_ends_at) && new Date(String(t.trial_ends_at)).getTime() <= Date.now()
-  if (fn !== 'get_public_profile' && (t.status !== 'active' || expired)) return bad('42501')
+  if (fn !== 'get_public_profile' && fn !== 'public_profile_stats' && (t.status !== 'active' || expired)) return bad('42501')
   let p = fakeDb.public_profiles.find((x) => x.tenant_id === t.id)
   const nameOf = (m: Row) => String(m.display_name || fakeDb.profiles.find((x) => x.id === m.user_id)?.full_name || '')
   const doctors = fakeDb.memberships.filter((m) => m.tenant_id === t.id && m.status === 'active' && nameOf(m) && (m.role === 'doctor' || m.role === 'doctor_collab' || ((m.role === 'owner' || m.role === 'admin') && m.attends)))
   const treatments = fakeDb.treatments.filter((x) => x.tenant_id === t.id && x.is_active)
+  const branches = fakeDb.branches.filter((b) => b.tenant_id === t.id && b.is_active)
+  if (fn === 'public_profile_stats') {
+    // La cuenta real se prueba en la suite; aquí, un periodo sin visitas.
+    if (![7, 30, 90].includes(Number(args.p_days))) return bad('22023')
+    const none = { visits: 0, visitors: 0, whatsapp: 0, map: 0, social: 0, share: 0, leads: 0 }
+    const days = Array.from({ length: Number(args.p_days) }, (_, i) => ({ day: new Date(Date.UTC(2026, 11, 29 - Number(args.p_days) + 1 + i)).toISOString().slice(0, 10), visits: 0, contact: 0 }))
+    return Promise.resolve({ data: { from: days[0]!.day, to: '2026-12-29', since: null, current: none, previous: null, days, sources: {}, networks: {} }, error: null })
+  }
   if (fn === 'set_tenant_slug') {
     const slug = String(args.p_slug).trim().toLowerCase()
     if (p?.is_published) return bad('22023')
@@ -1823,12 +1832,17 @@ function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult 
     return Promise.resolve({ data: slug, error: null })
   }
   if (fn !== 'get_public_profile' && !p) {
-    p = { tenant_id: t.id, is_published: false, about: '', show_prices: true, show_whatsapp: true, doctors: [], treatments: [] }
+    p = { tenant_id: t.id, is_published: false, about: '', show_prices: true, show_whatsapp: true, doctors: [], treatments: [], social: {}, header_branch_id: null }
     fakeDb.public_profiles.push(p)
   }
   if (fn === 'save_public_profile') {
     const [d, x] = [args.p_doctors as string[], args.p_treatments as string[]]
     if (String(args.p_about).trim().length > 600 || d.some((id) => !doctors.some((m) => m.id === id)) || x.some((id) => !treatments.some((y) => y.id === id))) return bad('22023')
+    // Como la base: enlaces ya completos y una sucursal activa de la clínica.
+    const social = args.p_social as Record<string, string>
+    if (Object.entries(social).some(([n, url]) => socialUrl(n as SocialNetwork, url) !== url)) return bad('22023')
+    if (args.p_header_branch && !branches.some((b) => b.id === args.p_header_branch)) return bad('22023')
+    Object.assign(p!, { social, header_branch_id: args.p_header_branch })
     Object.assign(p!, { about: String(args.p_about).trim(), show_prices: args.p_show_prices, show_whatsapp: args.p_show_whatsapp, doctors: d, treatments: x })
   }
   if (fn === 'set_public_profile_published') p!.is_published = args.p_published
@@ -1836,12 +1850,13 @@ function publicProfileRpc(fn: string, args: Record<string, unknown>): RpcResult 
   return Promise.resolve({
     data: {
       slug: t.slug, is_published: p?.is_published ?? false, about: p?.about ?? '', show_prices: p?.show_prices ?? true, show_whatsapp: p?.show_whatsapp ?? true,
+      social: p?.social ?? {}, header_branch_id: p?.header_branch_id ?? null, branches: branches.map((b) => ({ id: b.id, name: b.name, address: b.address })),
       doctors: doctors.map((m) => ({ id: m.id, name: nameOf(m), specialty: '', license: null, selected: has(p?.doctors, m.id) })),
       treatments: treatments.map((x) => ({ id: x.id, name: x.name, category: x.category, price: x.price_mxn, selected: has(p?.treatments, x.id) })),
       view: {
         slug: t.slug, name: t.display_name, kind: t.kind, city: t.city, brand_color: t.brand_color, has_logo: Boolean(t.logo_path), about: p?.about ?? '',
         whatsapp: t.whatsapp_e164, doctors: [], treatments: [],
-        branches: fakeDb.branches.filter((b) => b.tenant_id === t.id && b.is_active).map((b) => ({ name: b.name, address: b.address, hours: b.opening_hours })),
+        branches: branches.map((b) => ({ name: b.name, address: b.address, hours: b.opening_hours })),
       },
     },
     error: null,
@@ -2017,7 +2032,7 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     const doubt = fakeDb.quotes.filter((q) => q.status === 'en_duda').reduce((t, q) => t + Number(q.total), 0)
     return Promise.resolve({ data: { won: won.length, decided, in_doubt_total: doubt, avg_ticket: won.length ? won.reduce((t, q) => t + Number(q.total), 0) / won.length : 0 }, error: null })
   }
-  if (fn === 'get_public_profile' || fn === 'save_public_profile' || fn === 'set_public_profile_published' || fn === 'set_tenant_slug') return publicProfileRpc(fn, args)
+  if (fn === 'public_profile_stats' || fn === 'get_public_profile' || fn === 'save_public_profile' || fn === 'set_public_profile_published' || fn === 'set_tenant_slug') return publicProfileRpc(fn, args)
   if (fn === 'create_lead') {
     if (args.p_notice_shared !== true) return Promise.resolve({ data: null, error: { code: '22023', message: 'aviso' } })
     const row = {

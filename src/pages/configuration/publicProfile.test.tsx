@@ -1,14 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { fakeDb, fakeSupabase, fakeTenant, TENANT_ID } from '@/test/fakeSupabase'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readSocial, socialUrl, type SocialNetwork } from '@/lib/publicProfile'
+import { fakeDb, fakeSupabase, fakeTenant, rpcOverrides, TENANT_ID } from '@/test/fakeSupabase'
 import { renderApp } from '@/test/renderApp'
 
-const PATH = '/configuracion/perfil-publico'
+const PATH = '/mi-perfil'
+const profile = (over = {}) => ({ tenant_id: TENANT_ID, is_published: false, about: 'Hola', show_prices: true, show_whatsapp: true, doctors: [], treatments: ['t-1'], social: {}, header_branch_id: null, ...over })
 const preview = async () => {
   const frame = await screen.findByTitle<HTMLIFrameElement>('Vista previa de tu perfil')
   return new DOMParser().parseFromString(frame.srcdoc, 'text/html').body.textContent ?? ''
 }
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, 'share')
+  delete rpcOverrides.public_profile_stats
+})
 
 beforeEach(() => {
   fakeDb.treatments.push(
@@ -34,7 +41,7 @@ describe('E6-A · Perfil público', () => {
     await waitFor(async () => expect(await preview()).not.toContain('desde'))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
-    expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_public_profile', { p_tenant: TENANT_ID, p_about: 'Cuidamos tu sonrisa', p_show_prices: false, p_show_whatsapp: true, p_doctors: [`m-${TENANT_ID}`], p_treatments: ['t-1'] })
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_public_profile', { p_tenant: TENANT_ID, p_about: 'Cuidamos tu sonrisa', p_show_prices: false, p_show_whatsapp: true, p_doctors: [`m-${TENANT_ID}`], p_treatments: ['t-1'], p_social: {}, p_header_branch: null })
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
   })
 
@@ -60,14 +67,14 @@ describe('E6-A · Perfil público', () => {
   })
 
   it('completo, no pide nada', async () => {
-    Object.assign(fakeDb, { public_profiles: [{ tenant_id: TENANT_ID, is_published: false, about: 'Hola', show_prices: true, show_whatsapp: true, doctors: [], treatments: ['t-1'] }] })
+    Object.assign(fakeDb, { public_profiles: [profile({ social: { instagram: 'https://www.instagram.com/ficticia' } })] })
     await renderApp(PATH, { tenant: fakeTenant({ logo_path: `${TENANT_ID}/logo-0123456789ab.png`, whatsapp_e164: '+525500000001' }), branch: { address: 'Calle Ficticia 1' } })
     expect(await screen.findByLabelText('Presentación')).toHaveValue('Hola')
     expect(screen.queryByText('A tu perfil le falta')).not.toBeInTheDocument()
   })
 
   it('ya publicado, la gerencia lo sigue editando y tiene a la mano los datos de su clínica', async () => {
-    Object.assign(fakeDb, { public_profiles: [{ tenant_id: TENANT_ID, is_published: true, about: 'Hola', show_prices: true, show_whatsapp: true, doctors: [], treatments: ['t-1'] }] })
+    Object.assign(fakeDb, { public_profiles: [profile({ is_published: true })] })
     const user = userEvent.setup()
     await renderApp(PATH)
     const about = await screen.findByLabelText('Presentación')
@@ -89,7 +96,7 @@ describe('E6-A · Perfil público', () => {
     await user.click(screen.getByRole('switch', { name: 'Mostrar mi perfil' }))
     expect(await screen.findByText('Publicado')).toBeInTheDocument()
     expect(fakeDb.public_profiles[0]).toMatchObject({ is_published: true, treatments: ['t-1', 't-2'] })
-    expect(screen.getByRole('link', { name: 'Abrir mi perfil' })).toHaveAttribute('href', 'https://dentro.mx/clinica-prueba')
+    expect(screen.getByRole('link', { name: 'Abrir mi perfil' })).toHaveAttribute('href', 'https://dentro.mx/clinica-prueba#equipo')
     expect(screen.queryByRole('button', { name: 'Cambiar dirección' })).not.toBeInTheDocument()
   })
 
@@ -120,9 +127,80 @@ describe('E6-A · Perfil público', () => {
 
   it.each(['reception', 'doctor'])('no es para %s', async (role) => {
     const { router } = await renderApp(PATH, { role })
-    await waitFor(() => expect(router.state.location.pathname).toBe('/configuracion'))
-    expect(await screen.findByRole('link', { name: /Mi perfil/ })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Perfil público/ })).not.toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(screen.queryByRole('link', { name: 'Perfil público' })).not.toBeInTheDocument()
+    await router.navigate('/mi-perfil/estadisticas')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('el enlace anterior lleva a la pantalla nueva y Configuración ya no lo repite', async () => {
+    const { router } = await renderApp('/configuracion/perfil-publico')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mi-perfil'))
+    await router.navigate('/configuracion')
+    const main = await screen.findByRole('main')
+    expect(await within(main).findByRole('link', { name: /Mis datos/ })).toBeInTheDocument()
+    expect(within(main).queryByRole('link', { name: /Perfil público/ })).not.toBeInTheDocument()
+  })
+
+  it('las redes aceptan el usuario, se ven en la vista previa y no se guardan mal escritas', async () => {
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    await user.type(await screen.findByLabelText('Instagram'), '@ficticia')
+    await user.type(screen.getByLabelText('Facebook'), 'https://otro.test/ficticia')
+    expect(screen.getByText('Escribe un enlace de Facebook o tu usuario.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Revisa el enlace de Facebook.')).toBeInTheDocument()
+    expect(fakeSupabase.rpc).not.toHaveBeenCalledWith('save_public_profile', expect.anything())
+    await user.clear(screen.getByLabelText('Facebook'))
+    await waitFor(() => expect(screen.getByTitle<HTMLIFrameElement>('Vista previa de tu perfil').srcdoc).toContain('https://www.instagram.com/ficticia'))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
+    expect(fakeDb.public_profiles[0]).toMatchObject({ social: { instagram: 'https://www.instagram.com/ficticia' } })
+    expect(screen.getByLabelText('Instagram')).toHaveValue('https://www.instagram.com/ficticia')
+  })
+
+  it('con varias sucursales, la gerencia elige qué dirección va debajo del nombre', async () => {
+    const user = userEvent.setup()
+    const rows = fakeDb.branches
+    await renderApp(PATH, { branch: { address: 'Calle Ficticia 1' } })
+    await screen.findByLabelText('Presentación')
+    expect(screen.queryByLabelText('Dirección debajo del nombre')).not.toBeInTheDocument()
+    rows.push({ ...rows[0]!, id: 'b-norte', name: 'Zona Norte', address: 'Calle Ficticia 2' })
+    await user.click(screen.getByRole('link', { name: 'Estadísticas' }))
+    await user.click(await screen.findByRole('link', { name: 'Perfil público' }))
+    await user.selectOptions(await screen.findByLabelText('Dirección debajo del nombre'), 'b-norte')
+    await waitFor(() => {
+      const doc = new DOMParser().parseFromString(screen.getByTitle<HTMLIFrameElement>('Vista previa de tu perfil').srcdoc, 'text/html')
+      expect(doc.querySelector('h1')!.nextElementSibling!.textContent).toContain('Calle Ficticia 2')
+    })
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
+    expect(fakeDb.public_profiles[0]).toMatchObject({ header_branch_id: 'b-norte' })
+  })
+
+  it('apagarlo no borra ni guarda lo que está a medias', async () => {
+    Object.assign(fakeDb, { public_profiles: [profile({ is_published: true })] })
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    await user.type(await screen.findByLabelText('Presentación'), ' a todos')
+    await user.click(screen.getByRole('switch', { name: 'Mostrar mi perfil' }))
+    expect(await screen.findByText('Apagado')).toBeInTheDocument()
+    expect(screen.getByLabelText('Presentación')).toHaveValue('Hola a todos')
+    expect(fakeDb.public_profiles[0]).toMatchObject({ about: 'Hola', is_published: false })
+  })
+
+  it('compartir: copia el enlace, o abre el menú del celular', async () => {
+    Object.assign(fakeDb, { public_profiles: [profile({ is_published: true })] })
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    await user.click(await screen.findByRole('button', { name: 'Compartir' }))
+    expect(await screen.findByText('Enlace copiado.')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe('https://dentro.mx/clinica-prueba')
+    expect(decodeURIComponent(screen.getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href')!)).toContain('https://dentro.mx/clinica-prueba?de=whatsapp')
+    const share = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    await user.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://dentro.mx/clinica-prueba' }))
   })
 
   it('el aviso de un lead del perfil abre su ficha, que dice de dónde llegó', async () => {
@@ -135,5 +213,80 @@ describe('E6-A · Perfil público', () => {
     await userEvent.click(await within(main).findByText('Luis Ficticio'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/leads/lead-1'))
     expect(await screen.findByText(/^Perfil público · /)).toBeInTheDocument()
+  })
+})
+
+describe('E6-A2 · enlaces de redes', () => {
+  it.each<[SocialNetwork, string, string | null]>([
+    ['instagram', '@ficticia', 'https://www.instagram.com/ficticia'],
+    ['instagram', ' instagram.com/ficticia?igsh=abc ', 'https://instagram.com/ficticia'],
+    ['instagram', 'http://www.instagram.com/ficticia', 'https://www.instagram.com/ficticia'],
+    ['instagram', 'https://facebook.com/ficticia', null],
+    ['instagram', 'https://instagram.com.otro.test/a', null],
+    ['instagram', 'instagram.com', null],
+    ['facebook', 'https://www.facebook.com/profile.php?id=123', 'https://www.facebook.com/profile.php?id=123'],
+    ['tiktok', '@fic.ticia', 'https://www.tiktok.com/@fic.ticia'],
+    ['youtube', 'https://youtu.be/abc', 'https://youtu.be/abc'],
+    ['x', 'https://twitter.com/ficticia', 'https://twitter.com/ficticia'],
+    ['sitio', 'ficticia.test', 'https://ficticia.test/'],
+    ['sitio', 'ficticia', null],
+    ['sitio', 'javascript:alert(1)', null],
+    ['sitio', 'https://a@ficticia.test', null],
+  ])('%s: «%s»', (network, text, url) => expect(socialUrl(network, text)).toBe(url))
+  it('separa lo que se guarda de lo que hay que corregir', () => {
+    expect(readSocial({ instagram: '@a', facebook: ' ', sitio: 'mal' })).toEqual({ links: { instagram: 'https://www.instagram.com/a' }, wrong: ['sitio'] })
+  })
+})
+
+describe('E6-A2 · Estadísticas', () => {
+  const totals = { visits: 12, visitors: 9, whatsapp: 4, map: 1, social: 3, share: 2, leads: 2 }
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: `2026-12-${23 + i}`, visits: i, contact: i === 6 ? 1 : 0 }))
+  const stats = (over = {}) => ({ from: '2026-12-23', to: '2026-12-29', since: '2026-12-01', current: totals, previous: { ...totals, visits: 10, leads: 2, whatsapp: 5 }, days, sources: { whatsapp: 8, directo: 4 }, networks: { instagram: 2, tiktok: 1 }, ...over })
+  const answer = (data: unknown) => {
+    rpcOverrides.public_profile_stats = () => Promise.resolve({ data, error: null })
+  }
+
+  it('sin visitas explica qué hacer', async () => {
+    await renderApp('/mi-perfil/estadisticas')
+    expect(await screen.findByText(/Aún no hay visitas/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Publica y comparte tu perfil' })).toHaveAttribute('href', '/mi-perfil')
+    expect(fakeSupabase.rpc).toHaveBeenCalledWith('public_profile_stats', { p_tenant: TENANT_ID, p_days: 30 })
+  })
+
+  it('totales, comparación, gráfica con lectura por día, tabla y origen', async () => {
+    answer(stats())
+    const user = userEvent.setup()
+    await renderApp('/mi-perfil/estadisticas')
+    await user.click(await screen.findByRole('button', { name: '7 días' }))
+    const main = screen.getByRole('main')
+    const tile = async (label: string) => (await within(main).findByText(label)).closest('li')!
+    expect(await tile('Visitantes distintos')).toHaveTextContent('9')
+    expect(within(main).getByText('2 más que en los 7 días anteriores')).toBeInTheDocument()
+    expect(await tile('Clics a WhatsApp')).toHaveTextContent('1 menos que en los 7 días anteriores')
+    expect(await tile('Solicitudes')).toHaveTextContent('Igual que en los 7 días anteriores')
+    expect(await tile('Clics en redes')).toHaveTextContent('Instagram 2 · TikTok 1')
+    expect(within(main).getByText('21 visitas en el periodo')).toBeInTheDocument()
+    within(main).getByRole('group', { name: /Gráfica por día/ }).focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(within(main).getByText(/29 de diciembre: 6 visitas/)).toBeInTheDocument()
+    await user.keyboard('{ArrowLeft}')
+    expect(within(main).getByText(/28 de diciembre: 5 visitas/)).toBeInTheDocument()
+    await user.click(within(main).getByRole('button', { name: 'Contacto' }))
+    await user.click(within(main).getByRole('button', { name: 'Ver como tabla' }))
+    expect(within(main).getAllByRole('row')).toHaveLength(8)
+    const origin = within(main).getByRole('region', { name: 'De dónde llegan' })
+    expect(within(origin).getByText('WhatsApp').closest('li')).toHaveTextContent('WhatsApp8')
+    expect(within(origin).getByText('Google').closest('li')).toHaveTextContent('Google0')
+  })
+
+  it('no compara con un periodo que no se medía y avisa si algo falla', async () => {
+    answer(stats({ previous: null }))
+    const user = userEvent.setup()
+    await renderApp('/mi-perfil/estadisticas')
+    expect(await screen.findByText(/^Medimos desde el/)).toBeInTheDocument()
+    expect(screen.queryByText(/anteriores$/)).not.toBeInTheDocument()
+    rpcOverrides.public_profile_stats = () => Promise.resolve({ data: null, error: { code: 'XX000', message: 'x' } })
+    await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(await screen.findByText(/No pudimos cargar tus estadísticas/)).toBeInTheDocument()
   })
 })

@@ -3,6 +3,7 @@
 // Perfil público de una clínica (E6-A · M13). Es pública: el visitante no tiene cuenta.
 //   GET  ?slug=…         → la página en HTML (la entrega perfil.php desde dentro.mx)
 //   GET  ?slug=…&logo=1  → el logo, solo de perfiles a la vista (el bucket es privado)
+//   POST { event, … }    → una visita o un toque, sin datos de la persona ni de su conexión
 //   POST { slug, … }     → los datos del visitante, que entran como lead
 // La base decide qué se ve y aplica los límites. De la conexión solo se manda una huella con
 // clave, nunca la IP. Nunca registra nombres ni contactos.
@@ -15,12 +16,14 @@ export const PROFILE_SITES = ['https://dentro.mx', 'https://www.dentro.mx', 'htt
 const REQUEST_MAX = 4_000
 const SLUG = /^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+const EVENTS = new Set(['visit', 'whatsapp', 'map', 'social', 'share'])
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type DbError = { code?: string | undefined } | null
 export type Deps = {
   read: (slug: string) => Promise<{ data: { profile: ProfileView; logo_path: string | null } | null; error: DbError }>
   submit: (args: Record<string, string | null>) => Promise<{ error: DbError }>
+  track: (args: { p_slug: string; p_kind: string; p_source: string; p_network: string | null; p_visitor: string }) => Promise<unknown>
   logo: (path: string) => Promise<Blob | null>
   /** Dirección pública de esta función. */
   url: string
@@ -89,6 +92,13 @@ export async function handlePublicProfile(req: Request, deps: Deps): Promise<Res
     return fail(400, 'Solicitud inválida.')
   }
   const text = (key: string) => (typeof body[key] === 'string' ? body[key].trim() : '')
+
+  // Medición: contesta igual aunque la base la ignore.
+  if (body.event !== undefined) {
+    if (!EVENTS.has(text('event')) || !SLUG.test(text('slug')) || !UUID.test(text('visitor'))) return fail(400, 'Solicitud inválida.')
+    await deps.track({ p_slug: text('slug'), p_kind: text('event'), p_source: text('source'), p_network: text('network') || null, p_visitor: text('visitor') })
+    return json(200, { status: 'ok' })
+  }
 
   // Campo trampa: una persona no lo ve. Al robot se le contesta que todo salió bien.
   if (text('website')) return json(200, { status: 'ok' })

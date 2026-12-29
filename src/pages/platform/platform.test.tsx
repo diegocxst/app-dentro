@@ -183,7 +183,7 @@ describe('M15-A · límites del plan', () => {
 
   it('un doctor no ve «Atiendo pacientes»', async () => {
     await renderApp('/configuracion/perfil', { role: 'doctor' })
-    await screen.findByRole('heading', { name: 'Mi perfil' })
+    await screen.findByRole('heading', { name: 'Mis datos' })
     expect(screen.queryByRole('region', { name: 'Atiendo pacientes' })).not.toBeInTheDocument()
   })
 })

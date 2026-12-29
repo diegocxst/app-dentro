@@ -19,7 +19,7 @@ import { profileSchema, type ProfileValues } from '@/lib/schemas'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
 
-/** Mi perfil: título, nombre, teléfono y cédula profesional de la persona (cuenta global, no de la clínica). */
+/** Mis datos (antes «Mi perfil»; Diego, 2026-12-29): título, nombre, teléfono y cédula profesional de la persona (cuenta global, no de la clínica). */
 export function ProfilePage() {
   const { user } = useAuth()
   const { state, active, refresh } = useWorkspace()
@@ -49,7 +49,7 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader eyebrow="Configuración" title="Mi perfil" actions={<Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>} />
+      <PageHeader eyebrow="Configuración" title="Mis datos" actions={<Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>} />
       <Card className="flex flex-col gap-5">
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}

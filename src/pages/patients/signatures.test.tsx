@@ -65,7 +65,7 @@ describe('HC-B2a · declaración y firmas de la historia', () => {
     const form = screen.getByRole('region', { name: 'Firmar la historia clínica' })
     expect(within(form).getByText(/Declaro que la información/)).toBeInTheDocument()
     expect(within(form).getByText(/Sin cédula profesional/)).toBeInTheDocument()
-    expect(within(form).getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/configuracion/perfil')
+    expect(within(form).getByRole('link', { name: 'Mis datos' })).toHaveAttribute('href', '/configuracion/perfil')
 
     await user.click(within(form).getByRole('button', { name: 'Guardar firmas' }))
     expect(within(form).getByText(/Faltan firmas/)).toBeInTheDocument()

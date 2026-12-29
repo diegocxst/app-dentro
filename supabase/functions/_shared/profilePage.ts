@@ -12,10 +12,29 @@ export type ProfileView = {
   has_logo: boolean
   about: string
   whatsapp: string | null
+  /** Desde 0063. Solo enlaces https de cada red. */
+  social?: Partial<Record<SocialNetwork, string>>
+  /** Sucursal que sale debajo del nombre (0063). */
+  header_branch?: { name: string; address: string } | null
   doctors: { name: string; specialty: string; license: string | null }[]
   treatments: { id: string; name: string; category: string; price: number | null }[]
   branches: { name: string; address: string; hours: unknown }[]
 }
+
+/** Redes que admite el perfil: las mismas que `private.valid_social`. Trazos de 24×24. */
+export const SOCIAL_NETWORKS = {
+  instagram: { label: 'Instagram', icon: 'M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0M16.5 7.5v.01' },
+  facebook: { label: 'Facebook', icon: 'M7 10v4h3v7h4v-7h3l1-4h-4V8a1 1 0 0 1 1-1h3V3h-3a5 5 0 0 0-5 5v2z' },
+  tiktok: { label: 'TikTok', icon: 'M21 7.9v4a9.9 9.9 0 0 1-5-1.9v4.5a6.5 6.5 0 1 1-8-6.3v4.3a2.5 2.5 0 1 0 4 2V3h4.1A6 6 0 0 0 21 7.9z' },
+  youtube: { label: 'YouTube', icon: 'M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM10 9l5 3l-5 3z' },
+  linkedin: { label: 'LinkedIn', icon: 'M8 11v5M8 8v.01M12 16v-5M16 16v-3a2 2 0 1 0-4 0M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z' },
+  x: { label: 'X', icon: 'M4 4l11.7 16H20L8.3 4zM4 20l6.8-6.8M13.2 10.8L20 4' },
+  sitio: { label: 'Sitio web', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18' },
+} as const
+export type SocialNetwork = keyof typeof SOCIAL_NETWORKS
+
+/** Al abrir su propio perfil desde dentro, la clínica no cuenta como visita en ese navegador. */
+export const TEAM_HASH = '#equipo'
 
 export type PageOptions = {
   logoUrl: string | null
@@ -24,7 +43,7 @@ export type PageOptions = {
 }
 
 /** Versión del aviso que acepta el visitante. ⚠️ Borrador: el definitivo lo revisa un abogado (P5). */
-export const PROFILE_NOTICE_VERSION = 'perfil-borrador-2026-12'
+export const PROFILE_NOTICE_VERSION = 'perfil-borrador-2026-12-29'
 export const PROFILE_SITE = 'https://dentro.mx'
 
 export const WHEN_OPTIONS = [
@@ -86,6 +105,13 @@ h3{font-size:16px;line-height:24px;font-weight:600}
 .logo{width:96px;height:96px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font:800 32px/1 "Plus Jakarta Sans",system-ui,sans-serif;flex:none}
 .logo img{width:100%;height:100%;object-fit:cover}
 .hero-text{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.where{font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.where a{color:#fff}
+.social{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0 -10px}
+.social a{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff}
+.social a:hover{background:rgba(255,255,255,.14)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button.btn-line{background:transparent;gap:8px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;flex:1 1 100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;font:600 16px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 .btn-light{background:#fff;color:#1E1240}
@@ -95,6 +121,7 @@ h3{font-size:16px;line-height:24px;font-weight:600}
 .btn[disabled]{opacity:.6;cursor:default}
 :focus-visible{outline:3px solid #7C4DFF;outline-offset:2px}
 .hero :focus-visible{outline-color:#fff}
+.places,section{scroll-margin-top:20px}
 .cols{display:grid;gap:40px;padding-top:40px;padding-bottom:56px}
 .solo{max-width:520px}
 .cols>div{display:flex;flex-direction:column;gap:40px;min-width:0}
@@ -120,27 +147,53 @@ label.check input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-
 .done{background:#E3F4EC;color:#12553A;border-radius:12px;padding:16px}
 details{font-size:14px;line-height:20px;color:#5E5869}
 summary{cursor:pointer;color:#6A35F0;font-weight:500;min-height:24px}
-details p{margin-top:8px}
+details p+p,details p{margin-top:8px}
 footer{border-top:1px solid #E6E2EC;padding:20px 0 28px;font-size:14px;color:#5E5869}
 @media(min-width:900px){.cols:not(.solo){grid-template-columns:minmax(0,1fr) 380px;gap:56px}.side .card{position:sticky;top:24px}.actions{flex:0 0 auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 `
 
-// Único JavaScript de la página: manda el formulario y muestra la respuesta.
+// Único JavaScript de la página: mide sin datos personales, comparte y manda el formulario.
+// De quien visita solo usa un número al azar que guarda su navegador, para no contar doble.
 const SCRIPT = `
 (function(){
-var f=document.querySelector('form[data-url]');if(!f)return;
-var e=f.querySelector('[data-error]'),b=f.querySelector('button'),d=document.querySelector('[data-done]');
+var root=document.querySelector('[data-api]');if(!root)return;
+var api=root.dataset.api,slug=root.dataset.slug,link=root.dataset.link;
+function keep(k,v){try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(_){return null}}
+if(location.hash==='${TEAM_HASH}'){keep('dentro.equipo','1');history.replaceState(null,'',location.pathname+location.search)}
+function id(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16)})}
+var who=keep('dentro.visitante')||id();keep('dentro.visitante',who);
+function origin(){
+var m=/[?&]de=(whatsapp|facebook|instagram)(&|$)/.exec(location.search),u=navigator.userAgent,h='';if(m)return m[1];
+if(/Instagram/.test(u))return 'instagram';if(/FBAN|FBAV/.test(u))return 'facebook';
+try{h=document.referrer?new URL(document.referrer).hostname:''}catch(_){}
+if(!h||h===location.hostname)return 'directo';
+if(/(^|\\.)instagram\\.com$/.test(h))return 'instagram';if(/(^|\\.)(facebook|fb)\\.com$/.test(h))return 'facebook';
+if(/(^|\\.)(whatsapp\\.com|wa\\.me)$/.test(h))return 'whatsapp';if(/(^|\\.)google\\.[a-z.]+$/.test(h))return 'google';return 'otro'}
+var from=origin();
+function track(kind,network){if(keep('dentro.equipo')==='1')return;
+try{fetch(api,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({event:kind,slug:slug,source:from,network:network||'',visitor:who})}).catch(function(){})}catch(_){}}
+track('visit');
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('[data-ev]');if(a)track(a.dataset.ev,a.dataset.network)});
+var s=document.querySelector('[data-share]');
+if(s)s.addEventListener('click',function(){
+var label=s.querySelector('span'),say=function(t){label.textContent=t;setTimeout(function(){label.textContent='Compartir'},2500)};
+if(navigator.share){navigator.share({title:document.title,url:link}).then(function(){track('share')},function(){});return}
+(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(function(){track('share');say('Enlace copiado')},function(){window.prompt('Copia el enlace',link)})});
+var f=document.querySelector('form'),e=f.querySelector('[data-error]'),b=f.querySelector('button'),d=document.querySelector('[data-done]');
 f.addEventListener('submit',function(ev){
 ev.preventDefault();e.hidden=true;b.disabled=true;
 var v=new FormData(f);
-fetch(f.dataset.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:f.dataset.slug,name:v.get('name'),contact:v.get('contact'),treatment:v.get('treatment')||'',when:v.get('when'),website:v.get('website'),accepted:v.get('accepted')==='si',notice:f.dataset.notice})})
+fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug,name:v.get('name'),contact:v.get('contact'),treatment:v.get('treatment')||'',when:v.get('when'),website:v.get('website'),accepted:v.get('accepted')==='si',notice:f.dataset.notice})})
 .then(function(r){return r.json()})
 .then(function(r){if(r.status==='ok'){f.hidden=true;d.hidden=false;d.focus()}else{throw {text:r.message}}})
 .catch(function(x){e.textContent=x&&x.text||'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.';e.hidden=false;b.disabled=false});
 });
 })();
 `
+
+const icon = (path: string, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${path}"/></svg>`
+const mapUrl = (name: string, address: string) => `https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${name}, ${address}`)}`
 
 function shell(head: string, body: string): string {
   return `<!doctype html>
@@ -201,7 +254,7 @@ ${logoUrl ? `<meta property="og:image" content="${esc(logoUrl)}">\n<link rel="ic
     .map((b) => ({ ...b, lines: hoursLines(b.hours) }))
     .filter((b) => b.address.trim() || b.lines.length)
     .map((b) => `<li><h3>${esc(b.name)}</h3>${b.address.trim()
-      ? `<p>${esc(b.address)}</p><p><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${p.name}, ${b.address}`)}" target="_blank" rel="noopener">Cómo llegar</a></p>`
+      ? `<p>${esc(b.address)}</p><p><a href="${mapUrl(p.name, b.address)}" data-ev="map" target="_blank" rel="noopener">Cómo llegar</a></p>`
       : ''}${b.lines.map((l) => `<p class="muted">${esc(l)}</p>`).join('')}</li>`)
   const branches = places.length ? `<section aria-labelledby="ubicacion"><h2 id="ubicacion">Dónde y cuándo</h2><ul class="places">${places.join('')}</ul></section>` : ''
   const about = p.about.trim() ? `<section aria-labelledby="nosotros"><h2 id="nosotros">Sobre ${p.kind === 'clinic' ? 'la clínica' : 'el consultorio'}</h2><p class="about">${esc(p.about.trim())}</p></section>` : ''
@@ -211,24 +264,32 @@ ${logoUrl ? `<meta property="og:image" content="${esc(logoUrl)}">\n<link rel="ic
   const form = `<div class="card" id="agenda">
 <h2>Agenda tu valoración</h2>
 <p class="muted">Déjanos tus datos y te escribimos para acordar día y hora.</p>
-<form${submitUrl ? ` data-url="${esc(submitUrl)}"` : ''} data-slug="${esc(p.slug)}" data-notice="${PROFILE_NOTICE_VERSION}">
+<form data-notice="${PROFILE_NOTICE_VERSION}">
 <label>Tu nombre<input name="name" required minlength="2" maxlength="120" autocomplete="name"></label>
 <label>Tu WhatsApp o correo<input name="contact" required maxlength="254" autocapitalize="none"></label>
 ${p.treatments.length ? `<label>Qué te interesa<select name="treatment"><option value="">Aún no lo sé</option>${p.treatments.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}
 <label>Cuándo te acomoda<select name="when">${WHEN_OPTIONS.map((w) => `<option value="${w.value}">${w.label}</option>`).join('')}</select></label>
 <label class="trap" aria-hidden="true">No llenes este campo<input name="website" tabindex="-1" autocomplete="off"></label>
 <label class="check"><input type="checkbox" name="accepted" value="si" required><span>Leí el aviso de privacidad y acepto que me contacten.</span></label>
-<details><summary>Aviso de privacidad</summary><p>${esc(p.name)} es responsable de tus datos: nombre, contacto, tratamiento que te interesa y horario. Los usa solo para responderte y agendar tu valoración, y los guarda en dentro, su sistema de gestión. Para consultarlos, corregirlos, eliminarlos u oponerte a su uso, escribe a la clínica${wa ? ' por WhatsApp' : ''}. Aviso en preparación (versión ${PROFILE_NOTICE_VERSION}).</p></details>
+<details><summary>Aviso de privacidad</summary><p>${esc(p.name)} es responsable de tus datos: nombre, contacto, tratamiento que te interesa y horario. Los usa solo para responderte y agendar tu valoración, y los guarda en dentro, su sistema de gestión. Para consultarlos, corregirlos, eliminarlos u oponerte a su uso, escribe a la clínica${wa ? ' por WhatsApp' : ''}. Aviso en preparación (versión ${PROFILE_NOTICE_VERSION}).</p><p>Contamos las visitas y los toques en los botones de esta página con un número al azar que guarda tu navegador. No incluye tu nombre, tu contacto ni tu conexión.</p></details>
 <p class="error" data-error role="alert" hidden></p>
 <button class="btn btn-main"${submitUrl ? '' : ' type="button"'}>Enviar mis datos</button>
 </form>
 <div class="done" data-done role="status" tabindex="-1" hidden><strong>Listo, recibimos tus datos.</strong><p>Te escribiremos pronto para acordar tu valoración.</p></div>
 </div>`
 
-  return shell(head, `<header class="hero" style="background:${color}"><div class="wrap">
+  const where = p.header_branch?.address.trim() ?? ''
+  const city = p.city && !where.toLocaleLowerCase('es-MX').includes(p.city.toLocaleLowerCase('es-MX')) ? p.city : ''
+  const place = `${where ? `<p class="where"><a href="${mapUrl(p.name, where)}" data-ev="map" target="_blank" rel="noopener">${esc(where)}</a>${city ? ` · ${esc(city)}` : ''}</p>` : city ? `<p>${esc(city)}</p>` : ''}${where && places.length > 1 ? `<p class="where"><a href="#ubicacion">Ver las ${places.length} sucursales</a></p>` : ''}`
+  const networks = (Object.keys(SOCIAL_NETWORKS) as SocialNetwork[]).filter((n) => /^https:\/\/[^\s<>"'\\]+$/.test(p.social?.[n] ?? ''))
+  const social = networks.length
+    ? `<ul class="social">${networks.map((n) => `<li><a href="${esc(p.social![n]!)}" data-ev="social" data-network="${n}" target="_blank" rel="noopener" aria-label="${SOCIAL_NETWORKS[n].label}">${icon(SOCIAL_NETWORKS[n].icon)}</a></li>`).join('')}</ul>`
+    : ''
+
+  return shell(head, `<header class="hero" style="background:${color}"${submitUrl ? ` data-api="${esc(submitUrl)}"` : ''} data-slug="${esc(p.slug)}" data-link="${esc(url)}"><div class="wrap">
 <div class="logo" style="color:${color}">${logoUrl ? `<img src="${esc(logoUrl)}" alt="" width="96" height="96">` : esc(initials(p.name))}</div>
-<div class="hero-text"><h1>${esc(p.name)}</h1>${p.city ? `<p>${esc(p.city)}</p>` : ''}</div>
-<div class="actions"><a class="btn btn-light" href="#agenda">Agenda tu valoración</a>${wa ? `<a class="btn btn-line" href="${esc(wa)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}</div>
+<div class="hero-text"><h1>${esc(p.name)}</h1>${place}${social}</div>
+<div class="actions"><a class="btn btn-light" href="#agenda">Agenda tu valoración</a>${wa ? `<a class="btn btn-line" href="${esc(wa)}" data-ev="whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}<button class="btn btn-line" type="button" data-share>${icon('M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2', 20)}<span aria-live="polite">Compartir</span></button></div>
 </div></header>
 <main class="wrap cols${info ? '' : ' solo'}">${info ? `<div>${info}</div>` : ''}<div class="side">${form}</div></main>
 ${footer}${submitUrl ? `<script>${SCRIPT}</script>` : ''}`)

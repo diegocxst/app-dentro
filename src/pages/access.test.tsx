@@ -42,11 +42,13 @@ describe('Ajustes-D · menú y rutas por rol', () => {
     expect(links).toContain('Tu equipo')
     expect(links).not.toContain('Leads')
     expect(links).not.toContain('Crece tu clínica')
+    expect(links).not.toContain('Perfil público')
+    expect(links).not.toContain('Estadísticas')
     expect(links).not.toContain('Guía de inicio')
     const main = screen.getByRole('main')
     expect(within(main).getAllByRole('link').map((l) => l.textContent)).toEqual([
       expect.stringContaining('Tratamientos y precios'),
-      expect.stringContaining('Mi perfil'),
+      expect.stringContaining('Mis datos'),
     ])
     await user.click(screen.getAllByRole('button', { name: /Nuevo/ })[0]!)
     expect(screen.queryByRole('menuitem', { name: /Lead/ })).not.toBeInTheDocument()
@@ -78,6 +80,8 @@ describe('Ajustes-D · menú y rutas por rol', () => {
     expect(links).toContain('Leads')
     expect(links).toContain('Tu equipo')
     expect(links).not.toContain('Crece tu clínica')
+    expect(links).not.toContain('Perfil público')
+    expect(links).not.toContain('Estadísticas')
     expect(links).not.toContain('Guía de inicio')
   })
 

@@ -19,6 +19,7 @@ Deno.serve((req) =>
       const { error } = await admin.rpc('public_profile_submit', args)
       return { error }
     },
+    track: async (args) => await admin.rpc('public_profile_track', args),
     logo: async (path) => (await admin.storage.from('tenant-branding').download(path)).data,
   }),
 )

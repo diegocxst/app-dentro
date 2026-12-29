@@ -57,6 +57,7 @@ import { NewLeadPage } from '@/pages/leads/NewLeadPage'
 import { AppointmentFormPage } from '@/pages/agenda/AppointmentFormPage'
 import { EventFormPage } from '@/pages/agenda/EventFormPage'
 import { PublicProfilePage } from '@/pages/configuration/PublicProfilePage'
+import { ProfileStatsPage } from '@/pages/configuration/ProfileStatsPage'
 import { PRIVACY_PATH } from '@/lib/privacy'
 import { LightTheme } from '@/components/LightTheme'
 import { PlatformPage } from '@/pages/platform/PlatformPage'
@@ -70,7 +71,7 @@ import { AnnouncementsPage } from '@/pages/announcements/AnnouncementsPage'
 import { canPublish } from '@/lib/announcements'
 import { OpenNoticePage } from '@/push/OpenNoticePage'
 import { PushProvider } from '@/push/PushProvider'
-import { GUIDE_PATH, SECTIONS } from './navigation'
+import { GUIDE_PATH, PROFILE_STATS_PATH, PUBLIC_PROFILE_PATH, SECTIONS } from './navigation'
 
 const guest = (page: ReactNode) => <GuestOnly>{page}</GuestOnly>
 
@@ -134,7 +135,7 @@ export const routes: RouteObject[] = [
           </RequireClinic>
         ),
         children: [
-          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores' && s.id !== 'seguimientos' && s.id !== 'notificaciones' && s.id !== 'anuncios').map((s): RouteObject =>
+          ...SECTIONS.filter((s) => s.id !== 'configuracion' && s.id !== 'pacientes' && s.id !== 'agenda' && s.id !== 'leads' && s.id !== 'presupuestos' && s.id !== 'cobros' && s.id !== 'doctores' && s.id !== 'seguimientos' && s.id !== 'notificaciones' && s.id !== 'anuncios' && s.id !== 'perfil-publico' && s.id !== 'estadisticas').map((s): RouteObject =>
             s.path === '/'
               ? { index: true, element: <HomePage /> }
               : { path: s.path.slice(1), element: <Allow when={(r) => canSeeSection(r, s.id)}><SectionPage id={s.id} /></Allow> },
@@ -187,7 +188,9 @@ export const routes: RouteObject[] = [
           { path: 'configuracion/sucursales', element: <Allow when={(r) => canSeeConfig(r, 'sucursales')} to="/configuracion"><BranchesConfigPage /></Allow> },
           { path: 'configuracion/tratamientos', element: <TreatmentsConfigPage /> },
           { path: 'configuracion/identidad', element: <Allow when={(r) => canSeeConfig(r, 'identidad')} to="/configuracion"><IdentityPage /></Allow> },
-          { path: 'configuracion/perfil-publico', element: <Allow when={(r) => canSeeConfig(r, 'publico')} to="/configuracion"><PublicProfilePage /></Allow> },
+          { path: 'configuracion/perfil-publico', element: <Navigate to={PUBLIC_PROFILE_PATH} replace /> },
+          { path: PUBLIC_PROFILE_PATH.slice(1), element: <Allow when={(r) => canSeeSection(r, 'perfil-publico')}><PublicProfilePage /></Allow> },
+          { path: PROFILE_STATS_PATH.slice(1), element: <Allow when={(r) => canSeeSection(r, 'estadisticas')}><ProfileStatsPage /></Allow> },
           { path: 'configuracion/perfil', element: <ProfilePage /> },
           { path: GUIDE_PATH.slice(1), element: <Allow when={canSeeGuide}><GuidePage /></Allow> },
           { path: '*', element: <NotFoundPage /> },

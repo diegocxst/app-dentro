@@ -19,13 +19,16 @@ describe('AppLayout', () => {
     const links = within(within(menu).getAllByRole('list')[0]!).getAllByRole('link')
     // Diego, 2026-12-17: «CRM» agrupa Leads, Pacientes, Seguimientos y Cobros; Presupuestos queda aparte.
     expect(links.map((l) => l.textContent)).toEqual([
-      'Inicio', 'Agenda', 'Leads', 'Pacientes', 'Seguimientos', 'Cobros', 'Presupuestos', 'Notificaciones', 'Anuncios', 'Tu equipo', 'Crece tu clínica', 'Configuración',
+      'Inicio', 'Agenda', 'Leads', 'Pacientes', 'Seguimientos', 'Cobros', 'Presupuestos', 'Notificaciones', 'Anuncios', 'Tu equipo', 'Perfil público', 'Estadísticas', 'Crece tu clínica', 'Configuración',
     ])
     expect(links[0]).toHaveAttribute('aria-current', 'page')
     const crm = within(menu).getByRole('button', { name: 'CRM' })
     expect(crm).toHaveAttribute('aria-expanded', 'true')
     expect(within(within(menu).getByRole('list', { name: 'CRM' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Leads', 'Pacientes', 'Seguimientos', 'Cobros'])
+    // Diego, 2026-12-29: «Mi perfil» agrupa el perfil público y sus estadísticas. Cada submenú se pliega aparte.
+    expect(within(within(menu).getByRole('list', { name: 'Mi perfil' })).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Perfil público', '/mi-perfil'], ['Estadísticas', '/mi-perfil/estadisticas']])
     await user.click(crm)
+    expect(within(menu).getByRole('button', { name: 'Mi perfil' })).toHaveAttribute('aria-expanded', 'true')
     expect(crm).toHaveAttribute('aria-expanded', 'false')
     expect(within(menu).queryByRole('link', { name: 'Pacientes' })).not.toBeInTheDocument()
     expect(localStorage.getItem('dentro.menu.crm')).toBe('closed')
@@ -146,7 +149,7 @@ describe('navegación', () => {
   it('cada sección tiene su página vacía con estado explicativo', async () => {
     // Inicio muestra la guía de primer uso (ver pages/home.test.tsx).
     // Las demás secciones (Configuración, Pacientes, Agenda, Leads, Presupuestos, Cobros, Doctores, Seguimientos) ya tienen contenido propio.
-    for (const s of SECTIONS.filter((x) => !['inicio', 'configuracion', 'pacientes', 'agenda', 'leads', 'presupuestos', 'cobros', 'doctores', 'seguimientos', 'notificaciones', 'anuncios'].includes(x.id))) {
+    for (const s of SECTIONS.filter((x) => !['inicio', 'configuracion', 'pacientes', 'agenda', 'leads', 'presupuestos', 'cobros', 'doctores', 'seguimientos', 'notificaciones', 'anuncios', 'perfil-publico', 'estadisticas'].includes(x.id))) {
       const { unmount } = await renderApp(s.path)
       expect(screen.getByRole('heading', { level: 1, name: s.label })).toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 2, name: s.empty.title })).toBeInTheDocument()

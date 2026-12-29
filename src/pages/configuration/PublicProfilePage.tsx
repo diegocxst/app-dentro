@@ -6,20 +6,21 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
+import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Switch } from '@/components/ui/Switch'
 import { fetchPublicProfile, savePublicProfile, setClinicSlug, setProfilePublished } from '@/data/publicProfile'
 import { rpcErrorMessage } from '@/lib/errors'
-import { ABOUT_MAX, draftOf, previewView, profileGaps, sameDraft, type ProfileDraft, type ProfileSettings } from '@/lib/publicProfile'
+import { ABOUT_MAX, draftOf, previewView, profileGaps, readSocial, sameDraft, SOCIAL_NETWORKS, type SocialNetwork, type ProfileDraft, type ProfileSettings } from '@/lib/publicProfile'
 import { money } from '@/lib/quotes'
 import { slugProblem, SLUG_PROBLEM_MESSAGES } from '@/lib/slug'
 import { TREATMENT_CATEGORIES } from '@/lib/treatments'
 import { PageHeader } from '@/pages/PageHeader'
 import { useWorkspace } from '@/workspace/workspace-context'
-import { renderProfile } from '../../../supabase/functions/_shared/profilePage.ts'
+import { PROFILE_SITE, renderProfile, TEAM_HASH } from '../../../supabase/functions/_shared/profilePage.ts'
 
-const back = <Link to="/configuracion" className="text-ui font-semibold text-violet">Volver</Link>
 /** Lo que la página toma de otras pantallas: siempre a la mano para editarlo (Diego, 2026-12-27). */
 const SOURCES = [
   { text: 'Nombre, logo, color y WhatsApp', to: '/configuracion/identidad', cta: 'Editar identidad' },
@@ -48,7 +49,7 @@ export function PublicProfilePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Configuración" title="Perfil público" actions={back} />
+      <PageHeader eyebrow="Mi perfil" title="Perfil público" />
       {failed ? <Alert tone="error">No pudimos cargar tu perfil. Vuelve a intentarlo en unos minutos.</Alert> : settings && tenantId ? <Editor key={tenantId} tenantId={tenantId} initial={settings} /> : <Spinner />}
     </>
   )
@@ -69,13 +70,13 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
   const change = (patch: Partial<ProfileDraft>) => setDraft((d) => ({ ...d, ...patch }))
   const preview = useMemo(() => renderProfile(previewView(saved, draft, whatsapp), { logoUrl: logoUrl ?? null, submitUrl: null }), [saved, draft, whatsapp, logoUrl])
 
-  async function run(action: () => Promise<ProfileSettings>, done: string) {
+  async function run(action: () => Promise<ProfileSettings>, done: string, keepDraft = false) {
     setNotice(null)
     setBusy(true)
     try {
       const next = await action()
       setSaved(next)
-      setDraft(draftOf(next))
+      if (!keepDraft) setDraft(draftOf(next))
       setNotice({ tone: 'success', text: done })
     } catch (e) {
       setNotice({ tone: 'error', text: rpcErrorMessage(e as { code?: string }, { invalid: 'Revisa la presentación y lo que elegiste. Si alguien cambió tu equipo o tu catálogo, recarga la página.' }) })
@@ -83,15 +84,25 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
       setBusy(false)
     }
   }
-  const save = () => run(() => savePublicProfile(tenantId, draft), 'Listo. Guardamos tu perfil.')
+  /** Con una red mal escrita no se guarda: se perdería sin avisar. */
+  const socialReady = () => {
+    const bad = readSocial(draft.social).wrong[0]
+    if (!bad) return true
+    setNotice({ tone: 'error', text: `Revisa el enlace de ${SOCIAL_NETWORKS[bad].label}.` })
+    return false
+  }
+  const save = () => socialReady() && run(() => savePublicProfile(tenantId, draft), 'Listo. Guardamos tu perfil.')
   const publish = (on: boolean) =>
+    (!on || socialReady()) &&
     run(async () => {
-      if (dirty) await savePublicProfile(tenantId, draft)
+      if (on && dirty) await savePublicProfile(tenantId, draft)
       return setProfilePublished(tenantId, on)
-    }, on ? 'Tu perfil está publicado. Ya puedes compartir el enlace.' : 'Tu perfil está apagado. Nadie más lo ve.')
+    }, on ? 'Tu perfil está publicado. Ya puedes compartir el enlace.' : 'Tu perfil está apagado. Nadie más lo ve.', !on)
 
   const groups = TREATMENT_CATEGORIES.map((c) => ({ ...c, items: saved.treatments.filter((t) => t.category === c.id) })).filter((g) => g.items.length > 0)
   const all = saved.treatments.map((t) => t.id)
+  const { wrong } = readSocial(draft.social)
+  const withAddress = saved.branches.filter((b) => b.address.trim())
   const gaps = profileGaps(saved, draft, whatsapp, Boolean(tenant?.logo_path))
 
   return (
@@ -111,7 +122,7 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
           <Switch checked={saved.is_published} onChange={(on) => void publish(on)} disabled={busy || !canEdit} aria-labelledby="publicado" />
         </div>
         {saved.is_published ? (
-          <a href={`https://dentro.mx/${saved.slug}`} target="_blank" rel="noopener" className="text-ui font-semibold text-violet">Abrir mi perfil</a>
+          <ShareProfile slug={saved.slug} name={tenant?.display_name ?? ''} />
         ) : (
           canEdit && (
             <SlugForm
@@ -156,13 +167,23 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
             />
           </Field>
 
+          {withAddress.length > 1 && (
+            <Select
+              label="Dirección debajo del nombre"
+              hint="Las demás sucursales salen más abajo, con su horario."
+              value={withAddress.some((b) => b.id === draft.headerBranch) ? (draft.headerBranch ?? '') : withAddress[0]!.id}
+              options={withAddress.map((b) => ({ value: b.id, label: `${b.name} · ${b.address.trim()}` }))}
+              onChange={(e) => change({ headerBranch: e.target.value })}
+            />
+          )}
+
           <section aria-labelledby="doctores" className="flex flex-col gap-2">
             <h2 id="doctores" className="m-0 text-subtitle">Doctores</h2>
             {saved.doctors.length === 0 && <p className="m-0 text-ui text-ink-muted">Aún no tienes doctores en tu equipo.</p>}
             {saved.doctors.map((d) => (
               <Checkbox key={d.id} label={[d.name, d.specialty].filter(Boolean).join(' · ')} checked={draft.doctors.includes(d.id)} onChange={(e) => change({ doctors: toggle(draft.doctors, d.id, e.target.checked) })} />
             ))}
-            {saved.doctors.length > 0 && <p className="m-0 text-caption text-ink-muted">Se muestran su nombre, su especialidad y su cédula, si la escribieron en «Mi perfil».</p>}
+            {saved.doctors.length > 0 && <p className="m-0 text-caption text-ink-muted">Se muestran su nombre, su especialidad y su cédula, si la escribieron en «Mis datos».</p>}
           </section>
 
           <section aria-labelledby="tratamientos" className="flex flex-col gap-2">
@@ -206,6 +227,26 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
               </div>
             ))}
           </section>
+
+          <section aria-labelledby="redes" className="flex flex-col gap-3">
+            <h2 id="redes" className="m-0 text-subtitle">Redes sociales</h2>
+            <p className="m-0 text-caption text-ink-muted">Escribe tu usuario o pega el enlace. Las que dejes vacías no aparecen.</p>
+            {(Object.keys(SOCIAL_NETWORKS) as SocialNetwork[]).map((n) => (
+              <Input
+                key={n}
+                label={SOCIAL_NETWORKS[n].label}
+                value={draft.social[n] ?? ''}
+                maxLength={200}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode={n === 'sitio' ? 'url' : 'text'}
+                placeholder={n === 'sitio' ? 'tuclinica.com' : n === 'linkedin' ? 'Enlace de tu página' : '@tuclinica'}
+                error={wrong.includes(n) ? `Escribe un enlace de ${SOCIAL_NETWORKS[n].label}${n === 'sitio' ? '' : ' o tu usuario'}.` : undefined}
+                onChange={(e) => change({ social: { ...draft.social, [n]: e.target.value } })}
+              />
+            ))}
+          </section>
           <Button type="button" size="lg" loading={busy} disabled={!dirty} onClick={() => void save()}>Guardar cambios</Button>
         </fieldset>
 
@@ -214,6 +255,31 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
           <Preview html={preview} />
         </section>
       </div>
+    </div>
+  )
+}
+
+/** Abrir, compartir y mandar por WhatsApp. El enlace de WhatsApp va marcado para reconocer esas visitas. */
+function ShareProfile({ slug, name }: { slug: string; name: string }) {
+  const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
+  const url = `${PROFILE_SITE}/${slug}`
+  const share = async () => {
+    try {
+      if (typeof navigator.share === 'function') return await navigator.share({ title: name, url })
+      await navigator.clipboard.writeText(url)
+      setCopied('yes')
+    } catch (e) {
+      // Cerrar el menú de compartir no es una falla.
+      if ((e as { name?: string }).name !== 'AbortError') setCopied('no')
+    }
+  }
+  const link = 'inline-flex min-h-11 items-center text-ui font-semibold text-violet'
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+      <Button type="button" onClick={() => void share()}><Icon name="compartir" size={18} /> Compartir</Button>
+      <a href={`https://wa.me/?text=${encodeURIComponent(`${name}: ${url}?de=whatsapp`)}`} target="_blank" rel="noopener" className={link}>Enviar por WhatsApp</a>
+      <a href={`${url}${TEAM_HASH}`} target="_blank" rel="noopener" className={link}>Abrir mi perfil</a>
+      <span role="status" className="text-caption text-ink-muted">{copied === 'yes' ? 'Enlace copiado.' : copied === 'no' ? `Copia este enlace: ${url}` : ''}</span>
     </div>
   )
 }
