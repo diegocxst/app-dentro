@@ -26,16 +26,25 @@ describe('E6-A · Perfil público', () => {
     await user.type(screen.getByLabelText('Presentación'), 'Cuidamos tu sonrisa')
     await user.click(screen.getByRole('checkbox', { name: 'Dueña Prueba' }))
     await user.click(screen.getByRole('checkbox', { name: 'Limpieza dental · desde $800' }))
-    expect(await preview()).toContain('Limpieza dental')
+    await waitFor(async () => expect(await preview()).toContain('Limpieza dental'))
     expect(await preview()).toContain('Dueña Prueba')
     expect(await preview()).not.toContain('Carillas')
     expect(await preview()).toContain('desde $800')
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar precios como «desde $…»' }))
-    expect(await preview()).not.toContain('desde')
+    await waitFor(async () => expect(await preview()).not.toContain('desde'))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Listo. Guardamos tu perfil.')).toBeInTheDocument()
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('save_public_profile', { p_tenant: TENANT_ID, p_about: 'Cuidamos tu sonrisa', p_show_prices: false, p_show_whatsapp: true, p_doctors: [`m-${TENANT_ID}`], p_treatments: ['t-1'] })
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
+  })
+
+  it('la vista previa monta un marco nuevo en cada cambio: si se reutiliza, el navegador lo deja en blanco', async () => {
+    const user = userEvent.setup()
+    await renderApp(PATH)
+    const before = await screen.findByTitle('Vista previa de tu perfil')
+    await user.click(screen.getByRole('checkbox', { name: 'Limpieza dental · desde $800' }))
+    await waitFor(async () => expect(await preview()).toContain('Limpieza dental'))
+    expect(screen.getByTitle('Vista previa de tu perfil')).not.toBe(before)
   })
 
   it('dice qué le falta para salir completo y deja de decirlo al completarlo', async () => {

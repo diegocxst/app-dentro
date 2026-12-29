@@ -211,12 +211,25 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
 
         <section aria-labelledby="vista" className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-6">
           <h2 id="vista" className="m-0 text-subtitle">Vista previa</h2>
-          {/* Sin permisos: la página se ve, pero no ejecuta nada ni abre enlaces. */}
-          <iframe title="Vista previa de tu perfil" sandbox="" srcDoc={preview} className="h-[640px] w-full rounded-lg border border-border bg-white" />
+          <Preview html={preview} />
         </section>
       </div>
     </div>
   )
+}
+
+/**
+ * Sin permisos: la página se ve, pero no ejecuta nada ni abre enlaces.
+ * Al cambiar `srcDoc` en un marco aislado ya cargado, el navegador puede dejarlo en blanco o con lo
+ * anterior: cada cambio monta un marco nuevo (`key`), tras una pausa para no recargar con cada letra.
+ */
+function Preview({ html }: { html: string }) {
+  const [shown, setShown] = useState(html)
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(html), 400)
+    return () => clearTimeout(timer)
+  }, [html])
+  return <iframe key={shown} title="Vista previa de tu perfil" sandbox="" srcDoc={shown} className="h-[640px] w-full rounded-lg border border-border bg-white" />
 }
 
 function SlugForm({ slug, onSave }: { slug: string; onSave: (slug: string) => Promise<void> }) {
