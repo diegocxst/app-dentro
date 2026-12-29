@@ -82,7 +82,7 @@ create function pg_temp.leads_a() returns integer language sql as $$
   select count(*)::integer from public.leads where tenant_id = pg_temp.v('a');
 $$;
 create function pg_temp.save_sql(k text, p_doctors uuid[], p_treatments uuid[], p_prices boolean default false, p_wa boolean default true) returns text language sql as $$
-  select format('select public.save_public_profile(%L, %L, %L, %L, %L, %L)', pg_temp.v(k), ' Sonrisas sanas ', p_prices, p_wa, p_doctors, p_treatments);
+  select format('select public.save_public_profile(%L, %L, %L, %L, %L, %L, ''{}'', null)', pg_temp.v(k), ' Sonrisas sanas ', p_prices, p_wa, p_doctors, p_treatments);
 $$;
 
 -- ---------------------------------------------------------------- permisos ----
@@ -92,7 +92,7 @@ select pg_temp.assert_true(
   'las funciones del visitante son solo para la Edge Function');
 select pg_temp.assert_true(
   (select bool_and(not has_function_privilege('anon', f, 'EXECUTE') and has_function_privilege('authenticated', f, 'EXECUTE'))
-   from unnest(array['public.get_public_profile(uuid)', 'public.save_public_profile(uuid,text,boolean,boolean,uuid[],uuid[])',
+   from unnest(array['public.get_public_profile(uuid)', 'public.save_public_profile(uuid,text,boolean,boolean,uuid[],uuid[],jsonb,uuid)',
                      'public.set_public_profile_published(uuid,boolean)', 'public.set_tenant_slug(uuid,text)']) f),
   'las de la gerencia, solo con sesión');
 select pg_temp.assert_true(
@@ -148,7 +148,7 @@ from unnest(array['reception_a', 'doctor_a', 'doctor2_a', 'owner_b', 'super']) k
 select pg_temp.bad('owner_a', pg_temp.save_sql('a', array[pg_temp.v('pas')], '{}'), '22023', 'un pasante no aparece');
 select pg_temp.bad('owner_a', pg_temp.save_sql('a', array[pg_temp.v('rec')], '{}'), '22023', 'recepción no aparece como doctor');
 select pg_temp.bad('owner_a', pg_temp.save_sql('a', '{}', array[pg_temp.v('tb')]), '22023', 'tratamiento de otra clínica');
-select pg_temp.bad('owner_a', format('select public.save_public_profile(%L, %L, false, true, %L, %L)', pg_temp.v('a'), repeat('x', 601), '{}', '{}'), '22023', 'presentación muy larga');
+select pg_temp.bad('owner_a', format('select public.save_public_profile(%L, %L, false, true, %L, %L, ''{}'', null)', pg_temp.v('a'), repeat('x', 601), '{}', '{}'), '22023', 'presentación muy larga');
 
 -- ---------------------------------------------------------------- publicar ----
 select pg_temp.as_json('owner_a', pg_temp.save_sql('a', array[pg_temp.v('d1')], array[pg_temp.v('t1')]));
