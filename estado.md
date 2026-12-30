@@ -12,11 +12,12 @@
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0064 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 64 migraciones aplicadas, 911 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
-## E6-A · Perfil público (M13) — PUBLICADA, esperando la prueba en línea de Diego (2026-12-29, `7513d6d`)
+## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
 - **Comprobado en línea:** Hostinger ejecuta PHP; un perfil publicado abre en `dentro.mx/<clínica>`, uno inexistente da 404, y la página de inicio y la app siguen bien. Archivos comparados con los del build.
 - **Falla en línea (Diego, 2026-12-29):** un segundo envío con el mismo contacto en 24 horas se descartaba sin lead ni aviso. **Corregido y aplicado** (rama `fix/e6-solicitudes-repetidas`, sin integrar): migración 0064 `profile_repeat_leads`; las 61 suites sin error en el proyecto real. Falta publicar un texto en la ficha del lead. 911 pruebas ×3, base TODO OK, 3 mutaciones. Un envío de prueba de las 19:16 (hora de México) no se puede recuperar.
-- **Sigue:** prueba de Diego en línea («Ver como cliente», formulario y estadísticas).
+- **Prueba en línea de Diego: «Todo bien» (2026-12-29)**, con el lead y la notificación después de 0064.
+- **Sigue:** «Sí, integra y sube» para la corrección y publicar el texto de la ficha del lead.
 - **Antes de encender perfiles de clínicas reales:** el aviso de privacidad es un borrador y falta revisar las reglas de publicidad en salud (cédulas, COFEPRIS).
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
