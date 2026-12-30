@@ -1,6 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0062 · 2026-12-27. NO editar a mano: regenerar tras cada migración.
-// ⚠️ PROVISIONAL: lo de 0063 (redes, encabezado y estadísticas del perfil) se escribió a mano hasta aplicar la migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0063 · 2026-12-29. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -2534,7 +2533,7 @@ export type Database = {
           published_at: string | null
           show_prices: boolean
           show_whatsapp: boolean
-          social: Json
+          social: NonNullable<Json>
           tenant_id: string
           updated_at: string
         }
@@ -2547,7 +2546,7 @@ export type Database = {
           published_at?: string | null
           show_prices?: boolean
           show_whatsapp?: boolean
-          social?: Json
+          social?: NonNullable<Json>
           tenant_id: string
           updated_at?: string
         }
@@ -2559,11 +2558,18 @@ export type Database = {
           published_at?: string | null
           show_prices?: boolean
           show_whatsapp?: boolean
-          social?: Json
+          social?: NonNullable<Json>
           tenant_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "public_profiles_header_branch_fk"
+            columns: ["tenant_id", "header_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "public_profiles_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -4318,6 +4324,10 @@ export type Database = {
         Returns: Json
       }
       public_profile_read: { Args: { p_slug: string }; Returns: Json }
+      public_profile_stats: {
+        Args: { p_days: number; p_tenant: string }
+        Returns: Json
+      }
       public_profile_submit: {
         Args: {
           p_email: string
@@ -4330,6 +4340,16 @@ export type Database = {
           p_when: string
         }
         Returns: Json
+      }
+      public_profile_track: {
+        Args: {
+          p_kind: string
+          p_network: string
+          p_slug: string
+          p_source: string
+          p_visitor: string
+        }
+        Returns: undefined
       }
       push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
       quote_stats: {
@@ -4496,7 +4516,6 @@ export type Database = {
         }
         Returns: Json
       }
-      public_profile_stats: { Args: { p_days: number; p_tenant: string }; Returns: Json }
       save_public_profile: {
         Args: {
           p_about: string

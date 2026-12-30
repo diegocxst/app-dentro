@@ -9,17 +9,17 @@
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del logo (2026-12-21).
 - **En línea** (`app.dentro.mx`): publicado **`0dafefc`** (ajuste del logo, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
-- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0062 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 62 migraciones aplicadas, 849 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
+- **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0063 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
+- **Números:** 63 migraciones aplicadas, 849 pruebas en `main` (910 en la rama de E6-A), Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
 ## E6-A · Perfil público (M13) — EN PRUEBAS (2026-12-27, rama `feature/e6-perfil-publico`, sin integrar)
-- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde Configuración → «Perfil público»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Precios visibles por omisión y lista de lo que falta para salir completo. Decisiones en `docs/decisiones.md`.
+- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde «Mi perfil»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Precios visibles por omisión y lista de lo que falta para salir completo. Decisiones en `docs/decisiones.md`.
 - **Aplicado (2026-12-27):** migración **0062** `public_profiles`, Edge Functions `public-profile` v1 y `send-push` v4 (aviso `lead_new`). Pantalla en Configuración y `site/perfil.php`, sin publicar. 879 pruebas ×3, base TODO OK, 3 mutaciones, las 60 suites en el proyecto real OK, tipos definitivos; Supabase solo suma el aviso de siempre por las RPC `security definer`.
 - **Revisado en pantalla (2026-12-29)** con la sesión de Diego, sin guardar ni publicar, en computadora y a 375 px. Corregido: la vista previa quedaba en blanco al editar (un marco aislado no se vuelve a pintar al cambiar `srcDoc`; ahora se monta uno nuevo).
-- **E6-A2 (2026-12-29), construido en local, SIN APLICAR:** menú «Mi perfil» (Perfil público y Estadísticas), «Mis datos» en Configuración, dirección debajo del nombre, redes, compartir y estadísticas. Migración **0063** `profile_stats` con su suite y 3 mutaciones detectadas; `public-profile` cambia (hay que volver a desplegarla). 910 pruebas ×3, base TODO OK, tipos, lint y build OK; tipos provisionales. Revisado en pantalla con datos simulados (computadora, 375 px y modo nocturno).
-- **Ojo:** mientras no se aplique 0063, «Mi perfil» falla en `localhost` con esta rama. `app.dentro.mx` no se afecta.
+- **E6-A2 (2026-12-29), APLICADO:** menú «Mi perfil» (Perfil público y Estadísticas), «Mis datos» en Configuración, dirección debajo del nombre, redes, compartir y estadísticas. Migración **0063** `profile_stats` con su suite y 3 mutaciones detectadas; `public-profile` v2 desplegada. 910 pruebas ×3, base TODO OK, tipos, lint y build OK; tipos definitivos y las 61 suites sin error en el proyecto real. Revisado en pantalla con datos simulados (computadora, 375 px y modo nocturno).
+- **Ojo:** los enlaces de compartir apuntan a `dentro.mx/<clínica>`, que no funciona hasta publicar `site/perfil.php`. Mientras, el perfil se prueba en `localhost:5174/<clínica>`.
 - **Sin verificar:** el PHP en el hosting y un perfil publicado con la base real, con su lead (va en las pruebas guiadas).
-- **Sigue:** «Sí, apruébalo y aplica» para 0063 y `public-profile`; después, pruebas guiadas de Diego y «Sí, integra y sube».
+- **Sigue:** pruebas guiadas de Diego y «Sí, integra y sube».
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
