@@ -15,9 +15,9 @@
 ## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
 - **Comprobado en línea:** Hostinger ejecuta PHP; un perfil publicado abre en `dentro.mx/<clínica>`, uno inexistente da 404, y la página de inicio y la app siguen bien. Archivos comparados con los del build.
-- **Falla en línea (Diego, 2026-12-29):** un segundo envío con el mismo contacto en 24 horas se descartaba sin lead ni aviso. **Corregido y aplicado** (rama `fix/e6-solicitudes-repetidas`, sin integrar): migración 0064 `profile_repeat_leads`; las 61 suites sin error en el proyecto real. Falta publicar un texto en la ficha del lead. 911 pruebas ×3, base TODO OK, 3 mutaciones. Un envío de prueba de las 19:16 (hora de México) no se puede recuperar.
+- **Falla en línea (Diego, 2026-12-29):** un segundo envío con el mismo contacto en 24 horas se descartaba sin lead ni aviso. **Corregido y aplicado** (integrado en `main`): migración 0064 `profile_repeat_leads`; las 61 suites sin error en el proyecto real. Falta publicar un texto en la ficha del lead. 911 pruebas ×3, base TODO OK, 3 mutaciones. Un envío de prueba de las 19:16 (hora de México) no se puede recuperar.
 - **Prueba en línea de Diego: «Todo bien» (2026-12-29)**, con el lead y la notificación después de 0064.
-- **Sigue:** «Sí, integra y sube» para la corrección y publicar el texto de la ficha del lead.
+- **Sigue:** Diego elige el siguiente módulo. El texto de la ficha del lead sale con la próxima publicación.
 - **Antes de encender perfiles de clínicas reales:** el aviso de privacidad es un borrador y falta revisar las reglas de publicidad en salud (cédulas, COFEPRIS).
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
@@ -130,6 +130,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-29: **Solicitudes repetidas del perfil** (0064, ya aplicada) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK.
 - 2026-12-29: **E6-A · Perfil público** (M13: página de la clínica, menú «Mi perfil», redes, compartir y estadísticas; 0062 y 0063) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK. Publicada el 2026-12-29.
 - 2026-12-21: **Ajuste del logo** (M10, sin migraciones) integrado en `main` y subido con «Sí, integra y sube». 849 pruebas, base TODO OK.
 - 2026-12-21: **Alta de paciente desde el presupuesto** integrada en `main` con «Sí, integra y publica». 838 pruebas, base TODO OK.
