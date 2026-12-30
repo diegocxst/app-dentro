@@ -75,7 +75,7 @@ auth.users + profiles (cuenta global)
   1. Páginas públicas pre-renderizadas en el build (sirve si se regeneran al publicar cambios).
   2. Un PHP mínimo que entregue meta-etiquetas por clínica (como Realt-In).
   3. Plan de Hostinger con Node.js / VPS para renderizar en servidor.
-- **Decidido (2026-12-27, E6-A):** opción 2. `perfil.php` entrega la página que arma la Edge Function `public-profile` (plantilla en `supabase/functions/_shared/profilePage.ts`). Falta comprobar en el hosting que PHP con cURL funcione.
+- **Decidido (2026-12-27, E6-A):** opción 2. `perfil.php` entrega la página que arma la Edge Function `public-profile` (plantilla en `supabase/functions/_shared/profilePage.ts`). Comprobado en el hosting el 2026-12-29.
 - **Medición (2026-12-29, E6-A2):** la página manda cada visita o clic a la misma función `public-profile` (`event`), que lo pasa a `public_profile_track`. Lo que no cuadra se ignora y la página nunca falla por medir. La gerencia lee solo totales, con `public_profile_stats`.
 
 ## 9. Entornos
