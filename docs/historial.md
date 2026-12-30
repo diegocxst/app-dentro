@@ -833,3 +833,14 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **«Ajustar»** reabre el encuadre del logo recién elegido, o descarga el guardado. Si el fondo es el de la marca y cambia el color antes de guardar, se vuelve a pintar.
 - El menú, la vista previa y el selector ya no le ponen margen blanco al logo.
 - 849 pruebas ×3 en la rama y en `main`, base TODO OK, tipos, lint y build OK. Revisado en pantalla en computadora y a 375 px.
+
+## E6-A · Perfil público (M13) — INTEGRADA (2026-12-29)
+- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde «Mi perfil»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Precios visibles por omisión y lista de lo que falta para salir completo. Decisiones en `docs/decisiones.md`.
+- **Aplicado (2026-12-27):** migración **0062** `public_profiles`, Edge Functions `public-profile` v1 y `send-push` v4 (aviso `lead_new`). Pantalla en Configuración y `site/perfil.php`, sin publicar. 879 pruebas ×3, base TODO OK, 3 mutaciones, las 60 suites en el proyecto real OK, tipos definitivos; Supabase solo suma el aviso de siempre por las RPC `security definer`.
+- **Revisado en pantalla (2026-12-29)** con la sesión de Diego, sin guardar ni publicar, en computadora y a 375 px. Corregido: la vista previa quedaba en blanco al editar (un marco aislado no se vuelve a pintar al cambiar `srcDoc`; ahora se monta uno nuevo).
+- **E6-A2 (2026-12-29), APLICADO:** menú «Mi perfil» (Perfil público y Estadísticas), «Mis datos» en Configuración, dirección debajo del nombre, redes, compartir y estadísticas. Migración **0063** `profile_stats` con su suite y 3 mutaciones detectadas; `public-profile` v2 desplegada. 910 pruebas ×3, base TODO OK, tipos, lint y build OK; tipos definitivos y las 61 suites sin error en el proyecto real. Revisado en pantalla con datos simulados (computadora, 375 px y modo nocturno).
+- **Ajustes de Diego (2026-12-29):** «Ver estadísticas» en la edición del perfil, «Ver como cliente» y «Mis datos» primero en Configuración y «Regresar al perfil público» en Estadísticas. Sin migraciones. 911 pruebas ×3.
+- **Ojo:** los enlaces de compartir apuntan a `dentro.mx/<clínica>`, que no funciona hasta publicar `site/perfil.php`. Mientras, el perfil se prueba en `localhost:5174/<clínica>`.
+- **Sin verificar:** el PHP en el hosting.
+- **Pruebas guiadas de Diego: terminadas (2026-12-29).**
+- **Lección:** «Clics en la dirección» se comprobó con la página desplegada y `fetch` simulado, sin registrar datos.

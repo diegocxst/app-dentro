@@ -6,22 +6,17 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta el ajuste del logo (2026-12-21).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta E6-A · Perfil público (2026-12-29).
 - **En línea** (`app.dentro.mx`): publicado **`0dafefc`** (ajuste del logo, 2026-12-21).
 - **Página de inicio** (`dentro.mx`): publicado **`f5a0e91`** (chat «Escríbenos», M14-B2, 2026-12-18), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0063 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
-- **Números:** 63 migraciones aplicadas, 849 pruebas en `main` (910 en la rama de E6-A), Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
+- **Números:** 63 migraciones aplicadas, 911 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
-## E6-A · Perfil público (M13) — EN PRUEBAS (2026-12-27, rama `feature/e6-perfil-publico`, sin integrar)
-- **Qué hace:** cada clínica arma, ve y publica su página en `dentro.mx/<clínica>` desde «Mi perfil»; quien deja sus datos entra a Leads y avisa a gerencia y recepción. Precios visibles por omisión y lista de lo que falta para salir completo. Decisiones en `docs/decisiones.md`.
-- **Aplicado (2026-12-27):** migración **0062** `public_profiles`, Edge Functions `public-profile` v1 y `send-push` v4 (aviso `lead_new`). Pantalla en Configuración y `site/perfil.php`, sin publicar. 879 pruebas ×3, base TODO OK, 3 mutaciones, las 60 suites en el proyecto real OK, tipos definitivos; Supabase solo suma el aviso de siempre por las RPC `security definer`.
-- **Revisado en pantalla (2026-12-29)** con la sesión de Diego, sin guardar ni publicar, en computadora y a 375 px. Corregido: la vista previa quedaba en blanco al editar (un marco aislado no se vuelve a pintar al cambiar `srcDoc`; ahora se monta uno nuevo).
-- **E6-A2 (2026-12-29), APLICADO:** menú «Mi perfil» (Perfil público y Estadísticas), «Mis datos» en Configuración, dirección debajo del nombre, redes, compartir y estadísticas. Migración **0063** `profile_stats` con su suite y 3 mutaciones detectadas; `public-profile` v2 desplegada. 910 pruebas ×3, base TODO OK, tipos, lint y build OK; tipos definitivos y las 61 suites sin error en el proyecto real. Revisado en pantalla con datos simulados (computadora, 375 px y modo nocturno).
-- **Ajustes de Diego (2026-12-29):** «Ver estadísticas» en la edición del perfil, «Ver como cliente» y «Mis datos» primero en Configuración y «Regresar al perfil público» en Estadísticas. Sin migraciones. 911 pruebas ×3.
-- **Ojo:** los enlaces de compartir apuntan a `dentro.mx/<clínica>`, que no funciona hasta publicar `site/perfil.php`. Mientras, el perfil se prueba en `localhost:5174/<clínica>`.
-- **Sin verificar:** el PHP en el hosting.
-- **Pruebas guiadas de Diego: terminadas (2026-12-29).**
-- **Sigue:** «Sí, integra y sube» y, después, publicar la app y el sitio.
+## E6-A · Perfil público (M13) — INTEGRADA y subida (2026-12-29), sin publicar
+- **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
+- **Los enlaces `dentro.mx/<clínica>` no funcionan** hasta publicar `site/perfil.php`. Mientras, `localhost:5174/<clínica>`.
+- **Sigue:** «Sí, publica»: primero la app; después el sitio, comprobando antes que el hosting ejecute PHP (`docs/despliegue.md`).
+- **Antes de encender perfiles de clínicas reales:** el aviso de privacidad es un borrador y falta revisar las reglas de publicidad en salud (cédulas, COFEPRIS).
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
@@ -133,6 +128,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-29: **E6-A · Perfil público** (M13: página de la clínica, menú «Mi perfil», redes, compartir y estadísticas; 0062 y 0063) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK. Sin publicar.
 - 2026-12-21: **Ajuste del logo** (M10, sin migraciones) integrado en `main` y subido con «Sí, integra y sube». 849 pruebas, base TODO OK.
 - 2026-12-21: **Alta de paciente desde el presupuesto** integrada en `main` con «Sí, integra y publica». 838 pruebas, base TODO OK.
 - 2026-12-21: **Cantidad en el presupuesto** integrada en `main` con «Sí, integra y publica». 837 pruebas, base TODO OK.
