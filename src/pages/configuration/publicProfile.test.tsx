@@ -195,6 +195,12 @@ describe('E6-A · Perfil público', () => {
     expect(await screen.findByText('Apagado')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Ver estadísticas' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/mi-perfil/estadisticas'))
+    await user.click(await screen.findByRole('link', { name: 'Regresar al perfil público' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mi-perfil'))
+    // Desde el menú no aparece.
+    await user.click(screen.getByRole('link', { name: 'Estadísticas' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Estadísticas' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Regresar al perfil público' })).not.toBeInTheDocument()
   })
 
   it('compartir: copia el enlace, o abre el menú del celular', async () => {

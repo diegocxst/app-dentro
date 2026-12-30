@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { PUBLIC_PROFILE_PATH } from '@/app/navigation'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
+import { buttonClasses } from '@/components/ui/button-styles'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { fetchProfileStats } from '@/data/publicProfile'
@@ -27,6 +28,8 @@ const TILES: { id: keyof ProfileTotals; label: string; hint: string }[] = [
 /** E6-A2: qué tanto se ve el perfil público y a cuántos mueve a contactar. Solo gerencia. */
 export function ProfileStatsPage() {
   const tenantId = useWorkspace().active?.tenant_id
+  // Solo al llegar con «Ver estadísticas» del perfil; desde el menú no hace falta.
+  const fromProfile = (useLocation().state as { fromProfile?: boolean } | null)?.fromProfile === true
   const [days, setDays] = useState<StatsPeriod>(30)
   const [round, setRound] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -46,7 +49,7 @@ export function ProfileStatsPage() {
   const ready = loaded?.key === key
   return (
     <>
-      <PageHeader eyebrow="Mi perfil" title="Estadísticas" description="Cuántas personas ven tu perfil público y cuántas te contactan." />
+      <PageHeader eyebrow="Mi perfil" title="Estadísticas" description="Cuántas personas ven tu perfil público y cuántas te contactan." actions={fromProfile && <Link to={PUBLIC_PROFILE_PATH} className={buttonClasses('secondary')}>Regresar al perfil público</Link>} />
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Choices label="Periodo" value={days} options={STATS_PERIODS.map((d) => ({ value: d, label: `${d} días` }))} onChange={setDays} />

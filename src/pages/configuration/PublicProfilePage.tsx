@@ -51,7 +51,7 @@ export function PublicProfilePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Mi perfil" title="Perfil público" actions={<Link to={PROFILE_STATS_PATH} className={buttonClasses('secondary')}><Icon name="estadisticas" size={18} /> Ver estadísticas</Link>} />
+      <PageHeader eyebrow="Mi perfil" title="Perfil público" actions={<Link to={PROFILE_STATS_PATH} state={{ fromProfile: true }} className={buttonClasses('secondary')}><Icon name="estadisticas" size={18} /> Ver estadísticas</Link>} />
       {failed ? <Alert tone="error">No pudimos cargar tu perfil. Vuelve a intentarlo en unos minutos.</Alert> : settings && tenantId ? <Editor key={tenantId} tenantId={tenantId} initial={settings} /> : <Spinner />}
     </>
   )

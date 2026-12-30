@@ -17,10 +17,11 @@
 - **Aplicado (2026-12-27):** migración **0062** `public_profiles`, Edge Functions `public-profile` v1 y `send-push` v4 (aviso `lead_new`). Pantalla en Configuración y `site/perfil.php`, sin publicar. 879 pruebas ×3, base TODO OK, 3 mutaciones, las 60 suites en el proyecto real OK, tipos definitivos; Supabase solo suma el aviso de siempre por las RPC `security definer`.
 - **Revisado en pantalla (2026-12-29)** con la sesión de Diego, sin guardar ni publicar, en computadora y a 375 px. Corregido: la vista previa quedaba en blanco al editar (un marco aislado no se vuelve a pintar al cambiar `srcDoc`; ahora se monta uno nuevo).
 - **E6-A2 (2026-12-29), APLICADO:** menú «Mi perfil» (Perfil público y Estadísticas), «Mis datos» en Configuración, dirección debajo del nombre, redes, compartir y estadísticas. Migración **0063** `profile_stats` con su suite y 3 mutaciones detectadas; `public-profile` v2 desplegada. 910 pruebas ×3, base TODO OK, tipos, lint y build OK; tipos definitivos y las 61 suites sin error en el proyecto real. Revisado en pantalla con datos simulados (computadora, 375 px y modo nocturno).
-- **Ajustes de Diego (2026-12-29):** «Ver estadísticas» en la edición del perfil, «Ver como cliente» y «Mis datos» primero en Configuración. Sin migraciones. 911 pruebas ×3.
+- **Ajustes de Diego (2026-12-29):** «Ver estadísticas» en la edición del perfil, «Ver como cliente» y «Mis datos» primero en Configuración y «Regresar al perfil público» en Estadísticas. Sin migraciones. 911 pruebas ×3.
 - **Ojo:** los enlaces de compartir apuntan a `dentro.mx/<clínica>`, que no funciona hasta publicar `site/perfil.php`. Mientras, el perfil se prueba en `localhost:5174/<clínica>`.
-- **Sin verificar:** el PHP en el hosting y un perfil publicado con la base real, con su lead (va en las pruebas guiadas).
-- **Sigue:** pruebas guiadas de Diego y «Sí, integra y sube».
+- **Sin verificar:** el PHP en el hosting.
+- **Pruebas guiadas de Diego: terminadas (2026-12-29).**
+- **Sigue:** «Sí, integra y sube» y, después, publicar la app y el sitio.
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
 - Anuncios de la clínica y de dentro con imagen de portada (0054 y 0055, aplicadas), Inicio nuevo («Tu negocio, por dentro», Mi día con cobrado o comisiones de hoy, carrusel de anuncios, columnas, «Cómo va tu clínica») y submenú CRM. Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
