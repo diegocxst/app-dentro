@@ -96,7 +96,7 @@ describe('E6-A · Perfil público', () => {
     await user.click(screen.getByRole('switch', { name: 'Mostrar mi perfil' }))
     expect(await screen.findByText('Publicado')).toBeInTheDocument()
     expect(fakeDb.public_profiles[0]).toMatchObject({ is_published: true, treatments: ['t-1', 't-2'] })
-    expect(screen.getByRole('link', { name: 'Abrir mi perfil' })).toHaveAttribute('href', 'https://dentro.mx/clinica-prueba#equipo')
+    expect(screen.getByRole('link', { name: 'Ver como cliente' })).toHaveAttribute('href', 'https://dentro.mx/clinica-prueba#equipo')
     expect(screen.queryByRole('button', { name: 'Cambiar dirección' })).not.toBeInTheDocument()
   })
 
@@ -138,7 +138,7 @@ describe('E6-A · Perfil público', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/mi-perfil'))
     await router.navigate('/configuracion')
     const main = await screen.findByRole('main')
-    expect(await within(main).findByRole('link', { name: /Mis datos/ })).toBeInTheDocument()
+    expect((await within(main).findAllByRole('link'))[0]).toHaveTextContent('Mis datos')
     expect(within(main).queryByRole('link', { name: /Perfil público/ })).not.toBeInTheDocument()
   })
 
@@ -187,6 +187,14 @@ describe('E6-A · Perfil público', () => {
     expect(await screen.findByText('Apagado')).toBeInTheDocument()
     expect(screen.getByLabelText('Presentación')).toHaveValue('Hola a todos')
     expect(fakeDb.public_profiles[0]).toMatchObject({ about: 'Hola', is_published: false })
+  })
+
+  it('desde el perfil se entra a las estadísticas, también con el perfil apagado', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderApp(PATH)
+    expect(await screen.findByText('Apagado')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Ver estadísticas' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mi-perfil/estadisticas'))
   })
 
   it('compartir: copia el enlace, o abre el menú del celular', async () => {

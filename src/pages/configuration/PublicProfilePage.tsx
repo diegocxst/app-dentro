@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { PROFILE_STATS_PATH } from '@/app/navigation'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Field } from '@/components/ui/Field'
+import { buttonClasses } from '@/components/ui/button-styles'
 import { Icon } from '@/components/ui/Icon'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -49,7 +51,7 @@ export function PublicProfilePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Mi perfil" title="Perfil público" />
+      <PageHeader eyebrow="Mi perfil" title="Perfil público" actions={<Link to={PROFILE_STATS_PATH} className={buttonClasses('secondary')}><Icon name="estadisticas" size={18} /> Ver estadísticas</Link>} />
       {failed ? <Alert tone="error">No pudimos cargar tu perfil. Vuelve a intentarlo en unos minutos.</Alert> : settings && tenantId ? <Editor key={tenantId} tenantId={tenantId} initial={settings} /> : <Spinner />}
     </>
   )
@@ -259,7 +261,7 @@ function Editor({ tenantId, initial }: { tenantId: string; initial: ProfileSetti
   )
 }
 
-/** Abrir, compartir y mandar por WhatsApp. El enlace de WhatsApp va marcado para reconocer esas visitas. */
+/** Compartir, ver como cliente y mandar por WhatsApp. El enlace de WhatsApp va marcado para reconocer esas visitas. */
 function ShareProfile({ slug, name }: { slug: string; name: string }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const url = `${PROFILE_SITE}/${slug}`
@@ -275,10 +277,10 @@ function ShareProfile({ slug, name }: { slug: string; name: string }) {
   }
   const link = 'inline-flex min-h-11 items-center text-ui font-semibold text-violet'
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <Button type="button" onClick={() => void share()}><Icon name="compartir" size={18} /> Compartir</Button>
+      <a href={`${url}${TEAM_HASH}`} target="_blank" rel="noopener" className={buttonClasses('secondary')}>Ver como cliente</a>
       <a href={`https://wa.me/?text=${encodeURIComponent(`${name}: ${url}?de=whatsapp`)}`} target="_blank" rel="noopener" className={link}>Enviar por WhatsApp</a>
-      <a href={`${url}${TEAM_HASH}`} target="_blank" rel="noopener" className={link}>Abrir mi perfil</a>
       <span role="status" className="text-caption text-ink-muted">{copied === 'yes' ? 'Enlace copiado.' : copied === 'no' ? `Copia este enlace: ${url}` : ''}</span>
     </div>
   )

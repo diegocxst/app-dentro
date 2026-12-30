@@ -47,8 +47,8 @@ describe('Ajustes-D · menú y rutas por rol', () => {
     expect(links).not.toContain('Guía de inicio')
     const main = screen.getByRole('main')
     expect(within(main).getAllByRole('link').map((l) => l.textContent)).toEqual([
-      expect.stringContaining('Tratamientos y precios'),
       expect.stringContaining('Mis datos'),
+      expect.stringContaining('Tratamientos y precios'),
     ])
     await user.click(screen.getAllByRole('button', { name: /Nuevo/ })[0]!)
     expect(screen.queryByRole('menuitem', { name: /Lead/ })).not.toBeInTheDocument()

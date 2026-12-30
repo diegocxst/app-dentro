@@ -88,7 +88,7 @@ function Stats({ stats, days }: { stats: ProfileStats; days: number }) {
         <ul className="mt-3 mb-0 flex list-disc flex-col gap-2 pl-5 text-ink-muted">
           <li>Si la misma persona vuelve en menos de 30 minutos, cuenta como una visita.</li>
           <li>No guardamos quién visita: ni nombre, ni conexión. Solo un número al azar de su navegador.</li>
-          <li>Tus visitas no cuentan en el navegador donde abriste tu perfil con «Abrir mi perfil».</li>
+          <li>Tus visitas no cuentan en el navegador donde abriste tu perfil con «Ver como cliente».</li>
           <li>Muchas visitas que llegan por WhatsApp aparecen como «Directo». Para reconocerlas, comparte con el botón «WhatsApp» de tu perfil.</li>
         </ul>
       </details>

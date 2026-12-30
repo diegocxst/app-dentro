@@ -10,10 +10,10 @@ import { InstallSetting } from './InstallSetting'
 import { ThemeSetting } from './ThemeSetting'
 
 const LINKS: { area: ConfigArea; to: string; title: string; text: string; icon: IconName }[] = [
+  { area: 'perfil', to: '/configuracion/perfil', title: 'Mis datos', text: 'Tu nombre, tu teléfono y tu cédula.', icon: 'pacientes' },
   { area: 'identidad', to: '/configuracion/identidad', title: 'Identidad de tu clínica', text: 'Nombre, logo, color, responsable y WhatsApp.', icon: 'inicio' },
   { area: 'sucursales', to: '/configuracion/sucursales', title: 'Sucursales y unidades dentales', text: 'Dónde atiendes, en qué horario y con cuántas unidades dentales.', icon: 'sucursal' },
   { area: 'tratamientos', to: '/configuracion/tratamientos', title: 'Tratamientos y precios', text: 'Tu catálogo para armar presupuestos en segundos.', icon: 'presupuestos' },
-  { area: 'perfil', to: '/configuracion/perfil', title: 'Mis datos', text: 'Tu nombre, tu teléfono y tu cédula.', icon: 'pacientes' },
 ]
 
 /** Configuración (M10 · P31–P33). Las integraciones (P34) llegan con E6. */
