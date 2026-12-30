@@ -184,8 +184,16 @@ select pg_temp.assert_true((select not j -> 'items' @> '[{"kind": "lead_new"}]'
   from pg_temp.as_json('reception_a', format('select public.list_notifications(%L)', pg_temp.v('a'))) j), 'si deja recepción, ya no ve el aviso');
 update public.memberships set role = 'reception' where id = pg_temp.v('rec');
 
-select pg_temp.as_visitor(pg_temp.submit_sql('m13p-test-a', 'Ana Otra Vez', '+525500000001', null));
-select pg_temp.assert_true(pg_temp.leads_a() = 1, 'el mismo contacto no se duplica');
+create function pg_temp.lead_news() returns bigint language sql as $$ select count(*) from public.notifications where tenant_id = pg_temp.v('a') and kind = 'lead_new' $$;
+create function pg_temp.ana_notes() returns bigint language sql as $$
+  select count(*) from public.lead_activity a join public.leads l on l.id = a.lead_id where l.tenant_id = pg_temp.v('a') and l.full_name = 'Ana Ficticia' and a.kind = 'note' and a.actor_id is null;
+$$;
+select pg_temp.as_visitor(pg_temp.submit_sql('m13p-test-a', 'Ana Ficticia', '+525500000001', null, pg_temp.v('t1')));
+select pg_temp.assert_true(pg_temp.leads_a() = 1 and pg_temp.lead_news() = 2 and pg_temp.ana_notes() = 0, 'un doble toque no duplica ni avisa dos veces');
+select pg_temp.as_visitor(pg_temp.submit_sql('m13p-test-a', ' ana ficticia', '+525500000001', null, null, 'manana')), pg_temp.as_visitor(pg_temp.submit_sql('m13p-test-a', 'Ana Ficticia', '+525500000001', null, null, 'manana'));
+select pg_temp.assert_true(pg_temp.leads_a() = 1 and pg_temp.lead_news() = 4 and pg_temp.ana_notes() = 1, 'la misma persona con otra solicitud: nota en su lead y otro aviso, una sola vez');
+select pg_temp.as_visitor(pg_temp.submit_sql('m13p-test-a', 'Hijo de Ana', '+525500000001', null));
+select pg_temp.assert_true(pg_temp.leads_a() = 2 and pg_temp.lead_news() = 6, 'mismo teléfono con otro nombre: lead nuevo con su aviso');
 
 select pg_temp.bad_visitor(pg_temp.submit_sql('m13p-test-a', 'X', '+525500000002', null), '22023', 'nombre muy corto');
 select pg_temp.bad_visitor(pg_temp.submit_sql('m13p-test-a', null, '+525500000002', null), '22023', 'sin nombre');
