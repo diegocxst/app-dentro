@@ -77,6 +77,20 @@ export async function addLeadNote(id: string, body: string): Promise<void> {
   if (error) throw error
 }
 
+/** Los motivos que admite `delete_lead`: de una lista, para no dejar datos de la persona en la auditoría. */
+export const DELETE_REASONS = [
+  { value: 'solicitud', label: 'La persona lo pidió' },
+  { value: 'duplicado', label: 'Está duplicado' },
+  { value: 'prueba', label: 'Era una prueba' },
+  { value: 'otro', label: 'Otro motivo' },
+] as const
+
+/** Borra el lead al momento, sin vuelta atrás. Solo gerencia. */
+export async function deleteLead(id: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_lead', { p_lead: id, p_reason: reason })
+  if (error) throw error
+}
+
 export async function leadStats(tenantId: string, since: string): Promise<LeadStats> {
   const { data, error } = await supabase.rpc('lead_stats', { p_tenant: tenantId, p_since: since })
   if (error) throw error

@@ -3898,6 +3898,8 @@ export type Database = {
         Args: { p_event: string; p_scope?: string }
         Returns: number
       }
+      // ⚠️ PROVISIONAL: 0065 sin aplicar.
+      delete_lead: { Args: { p_lead: string; p_reason: string }; Returns: undefined }
       delete_task: { Args: { p_task: string }; Returns: undefined }
       discard_evolution_note: {
         Args: { p_note: string; p_reason: string }

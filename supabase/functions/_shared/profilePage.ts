@@ -43,7 +43,7 @@ export type PageOptions = {
 }
 
 /** Versión del aviso que acepta el visitante. ⚠️ Borrador: el definitivo lo revisa un abogado (P5). */
-export const PROFILE_NOTICE_VERSION = 'perfil-borrador-2026-12-29'
+export const PROFILE_NOTICE_VERSION = 'perfil-borrador-2026-12-30'
 export const PROFILE_SITE = 'https://dentro.mx'
 
 export const WHEN_OPTIONS = [
@@ -148,6 +148,11 @@ label.check input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-
 details{font-size:14px;line-height:20px;color:#5E5869}
 summary{cursor:pointer;color:#6A35F0;font-weight:500;min-height:24px}
 details p+p,details p{margin-top:8px}
+.notice{border-top:1px solid #E6E2EC;padding:24px 0;font-size:14px;line-height:20px;color:#5E5869;overflow-wrap:anywhere}
+.notice .wrap{display:flex;flex-direction:column;gap:12px}
+.notice h2,.notice h3{color:#1C1726}
+.notice h2{font-size:18px;line-height:24px}
+.notice h3{font-size:14px;line-height:20px;margin-bottom:4px}
 footer{border-top:1px solid #E6E2EC;padding:20px 0 28px;font-size:14px;color:#5E5869}
 @media(min-width:900px){.cols:not(.solo){grid-template-columns:minmax(0,1fr) 380px;gap:56px}.side .card{position:sticky;top:24px}.actions{flex:0 0 auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -216,6 +221,42 @@ ${body}
 
 const footer = `<footer><div class="wrap">Página hecha con <a href="${PROFILE_SITE}/">dentro</a></div></footer>`
 
+/** Domicilio de la clínica para el aviso: el que sale debajo del nombre o el primero que haya. */
+export function noticeAddress(p: ProfileView): string {
+  return p.header_branch?.address.trim() || p.branches.map((b) => b.address.trim()).find(Boolean) || ''
+}
+/** Sin medio de contacto propio (Diego, 2026-12-30): las solicitudes se piden en la clínica. */
+const whereToAsk = (p: ProfileView) => (noticeAddress(p) ? `en ${esc(noticeAddress(p))}` : 'directamente en la clínica')
+const NOTICE_ID = 'aviso-de-privacidad'
+
+// Los dos avisos dicen lo que hace el sistema: si cambia qué se guarda, cambian aquí junto con
+// PROFILE_NOTICE_VERSION. El simplificado lleva las fracciones I a IV del artículo 15 de la LFPDPPP
+// y dice dónde está el integral (artículo 16).
+function shortNotice(p: ProfileView): string {
+  const address = noticeAddress(p)
+  const asks = p.treatments.length > 0
+  return `<p>${esc(p.name)}${address ? `, con domicilio en ${esc(address)},` : ''} es responsable de tus datos: nombre, WhatsApp o correo${asks ? ', horario que te acomoda y, si lo eliges, el tratamiento que te interesa' : ' y horario que te acomoda'}. Los usa solo para responderte y agendar tu valoración, y para eso necesita tu consentimiento.</p>${asks
+    ? '<p>El tratamiento que te interesa puede decir algo de tu salud, así que se trata como dato sensible. No es obligatorio: puedes dejarlo en «Aún no lo sé».</p>'
+    : ''}<p>Para limitar el uso de tus datos o retirar tu consentimiento, pídelo ${whereToAsk(p)}. Lee el <a href="#${NOTICE_ID}">aviso completo</a> al final de esta página.</p>`
+}
+
+function fullNotice(p: ProfileView): string {
+  const address = noticeAddress(p)
+  const asks = p.treatments.length > 0
+  const parts: [string, string][] = [
+    ['Quién es responsable', `${esc(p.name)}${address ? `, con domicilio en ${esc(address)}` : ''}.`],
+    ['Qué datos pide', `Tu nombre, tu WhatsApp o correo y el horario que te acomoda.${asks ? ' Si lo eliges, también el tratamiento que te interesa: puede decir algo de tu salud y se trata como dato sensible. No es obligatorio.' : ''}`],
+    ['Para qué los usa', 'Para responderte y agendar tu valoración. Necesita tu consentimiento, que das al marcar la casilla del formulario. Para usarlos en algo distinto tendría que pedírtelo otra vez.'],
+    ['Dónde se guardan', 'En dentro, el sistema de gestión de la clínica, que los guarda por cuenta de ella.'],
+    ['Tus derechos', `Puedes pedir ver tus datos, corregirlos, eliminarlos u oponerte a su uso, y también limitar su uso o retirar tu consentimiento. Pídelo ${whereToAsk(p)}, con tu nombre, un medio para responderte, una identificación y lo que solicitas. No tiene costo, salvo copias o envío. La clínica te responde en un máximo de 20 días y, si procede, lo cumple en los 15 días siguientes; la ley permite ampliar cada plazo una vez.`],
+    ['Tu conexión y tus visitas', 'Al enviar el formulario se guarda una huella de tu conexión, no tu dirección IP, para frenar envíos abusivos. Se usa durante un día y después se borra. Las visitas y los toques en los botones se cuentan con un número al azar que guarda tu navegador, sin tu nombre ni tu contacto. La tipografía de esta página se carga de Google, que recibe la dirección IP de tu conexión.'],
+    ['Cambios a este aviso', 'Se publican en esta misma página, con otra versión.'],
+  ]
+  return `<section class="notice" id="${NOTICE_ID}" aria-labelledby="aviso-titulo"><div class="wrap"><h2 id="aviso-titulo">Aviso de privacidad completo</h2>${parts
+    .map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`)
+    .join('')}<p>Aviso en preparación (versión ${PROFILE_NOTICE_VERSION}).</p></div></section>`
+}
+
 export function renderProfile(p: ProfileView, { logoUrl, submitUrl }: PageOptions): string {
   const url = `${PROFILE_SITE}/${p.slug}`
   const color = /^#[0-9A-Fa-f]{6}$/.test(p.brand_color) ? p.brand_color : '#1E1240'
@@ -270,8 +311,8 @@ ${logoUrl ? `<meta property="og:image" content="${esc(logoUrl)}">\n<link rel="ic
 ${p.treatments.length ? `<label>Qué te interesa<select name="treatment"><option value="">Aún no lo sé</option>${p.treatments.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}
 <label>Cuándo te acomoda<select name="when">${WHEN_OPTIONS.map((w) => `<option value="${w.value}">${w.label}</option>`).join('')}</select></label>
 <label class="trap" aria-hidden="true">No llenes este campo<input name="website" tabindex="-1" autocomplete="off"></label>
-<label class="check"><input type="checkbox" name="accepted" value="si" required><span>Leí el aviso de privacidad y acepto que me contacten.</span></label>
-<details><summary>Aviso de privacidad</summary><p>${esc(p.name)} es responsable de tus datos: nombre, contacto, tratamiento que te interesa y horario. Los usa solo para responderte y agendar tu valoración, y los guarda en dentro, su sistema de gestión. Para consultarlos, corregirlos, eliminarlos u oponerte a su uso, escribe a la clínica${wa ? ' por WhatsApp' : ''}. Aviso en preparación (versión ${PROFILE_NOTICE_VERSION}).</p><p>Contamos las visitas y los toques en los botones de esta página con un número al azar que guarda tu navegador. No incluye tu nombre, tu contacto ni tu conexión.</p></details>
+<label class="check"><input type="checkbox" name="accepted" value="si" required><span>Leí el aviso de privacidad. Acepto que me contacten y que usen los datos que dejo aquí.</span></label>
+<details><summary>Aviso de privacidad</summary>${shortNotice(p)}</details>
 <p class="error" data-error role="alert" hidden></p>
 <button class="btn btn-main"${submitUrl ? '' : ' type="button"'}>Enviar mis datos</button>
 </form>
@@ -292,6 +333,7 @@ ${p.treatments.length ? `<label>Qué te interesa<select name="treatment"><option
 <div class="actions"><a class="btn btn-light" href="#agenda">Agenda tu valoración</a>${wa ? `<a class="btn btn-line" href="${esc(wa)}" data-ev="whatsapp" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}<button class="btn btn-line" type="button" data-share>${icon('M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2', 20)}<span aria-live="polite">Compartir</span></button></div>
 </div></header>
 <main class="wrap cols${info ? '' : ' solo'}">${info ? `<div>${info}</div>` : ''}<div class="side">${form}</div></main>
+${fullNotice(p)}
 ${footer}${submitUrl ? `<script>${SCRIPT}</script>` : ''}`)
 }
 

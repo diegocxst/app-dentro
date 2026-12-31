@@ -131,3 +131,40 @@ describe('M1-A · detalle del lead', () => {
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('update_lead', { p_lead: 'lead-1', p_interest: 'Ortodoncia para su hija' })
   })
 })
+
+describe('E6-A3 · eliminar un lead', () => {
+  it('la gerencia lo elimina con motivo y confirmación, y vuelve a Leads', async () => {
+    seedLead()
+    fakeDb.lead_activity.push({ id: 1, tenant_id: TENANT_ID, lead_id: 'lead-1', actor_id: null, kind: 'created', from_status: null, to_status: 'nuevo', body: null, created_at: '2026-11-15T10:00:00Z' })
+    const user = userEvent.setup()
+    const { router } = await renderApp('/leads/lead-1')
+    await user.click(await screen.findByRole('button', { name: 'Eliminar lead' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminarlo' }))
+    expect(await screen.findByText('Elige el motivo.')).toBeInTheDocument()
+    expect(fakeDb.leads).toHaveLength(1)
+    await user.selectOptions(screen.getByLabelText('Motivo'), 'solicitud')
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminarlo' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/leads'))
+    expect(fakeDb.leads).toHaveLength(0)
+    expect(fakeDb.lead_activity).toHaveLength(0)
+  })
+
+  it('con una valoración pendiente dice por qué no y lo conserva', async () => {
+    seedLead({ status: 'valoracion' })
+    fakeDb.appointments.push({ id: 'cita-x', tenant_id: TENANT_ID, patient_id: null, lead_id: 'lead-1', status: 'programada', kind: 'valoracion', doctor_id: 'm-1', branch_id: 'b-1', chair_id: 'c-1', starts_at: '2026-11-20T16:00:00Z', ends_at: '2026-11-20T17:00:00Z', treatment_id: null, notes: null, cancel_reason: null, created_by: null })
+    const user = userEvent.setup()
+    await renderApp('/leads/lead-1')
+    await user.click(await screen.findByRole('button', { name: 'Eliminar lead' }))
+    await user.selectOptions(screen.getByLabelText('Motivo'), 'solicitud')
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminarlo' }))
+    expect(await screen.findByText(/cancélala primero/)).toBeInTheDocument()
+    expect(fakeDb.leads).toHaveLength(1)
+  })
+
+  it('recepción no ve el botón', async () => {
+    seedLead()
+    await renderApp('/leads/lead-1', { role: 'reception' })
+    await screen.findByRole('heading', { level: 1, name: 'Fernanda Lozano Prueba' })
+    expect(screen.queryByRole('button', { name: 'Eliminar lead' })).not.toBeInTheDocument()
+  })
+})

@@ -115,7 +115,7 @@ export function profileGaps(s: ProfileSettings, d: ProfileDraft, whatsapp: strin
     !d.about.trim() && { text: 'La presentación de tu clínica' },
     chosen.length === 0 && { text: 'Los tratamientos que ofreces' },
     d.showPrices && chosen.some((t) => t.price <= 0) && { text: 'El precio de algunos tratamientos', to: '/configuracion/tratamientos', cta: 'Agregarlo' },
-    !s.view.branches.some((b) => b.address.trim()) && { text: 'La dirección de tu sucursal', to: '/configuracion/sucursales', cta: 'Agregarla' },
+    !s.view.branches.some((b) => b.address.trim()) && { text: 'La dirección de tu sucursal: sin ella tu aviso de privacidad sale incompleto', to: '/configuracion/sucursales', cta: 'Agregarla' },
     Object.keys(readSocial(d.social).links).length === 0 && { text: 'Tus redes sociales' },
     d.showWhatsapp && !whatsapp && { text: 'El WhatsApp de tu clínica', to: '/configuracion/identidad', cta: 'Agregarlo' },
   ]

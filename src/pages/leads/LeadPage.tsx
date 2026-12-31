@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { LoadError } from '@/components/feedback/LoadError'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
@@ -11,13 +11,14 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { listAppointments, type AgendaItem } from '@/data/agenda'
-import { addLeadNote, getLead, listLeadActivity, setLeadStatus, updateLead, type Lead, type LeadActivity } from '@/data/leads'
+import { addLeadNote, DELETE_REASONS, deleteLead, getLead, listLeadActivity, setLeadStatus, updateLead, type Lead, type LeadActivity } from '@/data/leads'
 import { fetchTeam, type TeamMember } from '@/data/team'
 import { DEFAULT_TZ, STATUS, zonedParts } from '@/lib/agenda'
 import type { PatientSource } from '@/lib/db'
 import { rpcErrorMessage } from '@/lib/errors'
 import { isLate, LEAD_COLUMNS, LEAD_SOURCES, leadSource, leadStatusLabel, leadWhatsappUrl, relativeAge, type LeadStatus } from '@/lib/leads'
 import { formatPhone, normalizePhone } from '@/lib/phone'
+import { isManager } from '@/lib/roles'
 import { useWorkspace } from '@/workspace/workspace-context'
 
 const dateTimeFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -155,7 +156,10 @@ export function LeadPage() {
             </ul>
           </Card>
         </div>
-        <EditCard key={lead.updated_at} lead={lead} team={team} canWrite={canWrite} onRun={run} />
+        <div className="flex min-w-0 flex-col gap-6 self-start">
+          <EditCard key={lead.updated_at} lead={lead} team={team} canWrite={canWrite} onRun={run} />
+          {canWrite && isManager(active.role) && lead.status !== 'convertido' && <DeleteLead leadId={lead.id} />}
+        </div>
       </div>
     </div>
   )
@@ -295,6 +299,51 @@ function StatusActions({ lead, onRun }: { lead: Lead; onRun: Run }) {
           </div>
         </div>
       )}
+    </Card>
+  )
+}
+
+/** Eliminar los datos de quien lo pide (gerencia). Es definitivo, así que se confirma con el motivo. */
+function DeleteLead({ leadId }: { leadId: string }) {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const remove = async () => {
+    if (!reason) return setError('Elige el motivo.')
+    setError(null)
+    setBusy(true)
+    try {
+      await deleteLead(leadId, reason)
+      void navigate('/leads', { replace: true })
+    } catch (e) {
+      setError(rpcErrorMessage(e as { code?: string }, { invalid: 'No se puede eliminar: ya es paciente o tiene una valoración pendiente o a la que llegó. Si está pendiente, cancélala primero.' }))
+      setBusy(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <Button variant="ghost" className="self-start" onClick={() => setOpen(true)}>
+        Eliminar lead
+      </Button>
+    )
+  }
+  return (
+    <Card as="section" aria-label="Eliminar lead" className="flex flex-col gap-3">
+      <p className="m-0 text-ui">Se eliminan para siempre sus datos, su historial, sus tareas y sus valoraciones canceladas. No se puede deshacer.</p>
+      <Select label="Motivo" placeholder="Elige el motivo" options={DELETE_REASONS.map((r) => ({ ...r }))} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)} />
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="flex flex-wrap gap-3">
+        <Button variant="danger" loading={busy} onClick={() => void remove()}>
+          Sí, eliminarlo
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+          Cancelar
+        </Button>
+      </div>
     </Card>
   )
 }

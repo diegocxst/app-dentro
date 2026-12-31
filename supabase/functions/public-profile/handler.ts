@@ -9,7 +9,7 @@
 // clave, nunca la IP. Nunca registra nombres ni contactos.
 
 import { pickOrigin } from '../_shared/origins.ts'
-import { renderMissingProfile, renderProfile, WHEN_OPTIONS, type ProfileView } from '../_shared/profilePage.ts'
+import { PROFILE_NOTICE_VERSION, renderMissingProfile, renderProfile, WHEN_OPTIONS, type ProfileView } from '../_shared/profilePage.ts'
 
 /** Sitios que pueden mandar el formulario (el primero es el público). */
 export const PROFILE_SITES = ['https://dentro.mx', 'https://www.dentro.mx', 'http://localhost:5174']
@@ -108,13 +108,16 @@ export async function handlePublicProfile(req: Request, deps: Deps): Promise<Res
   const treatment = text('treatment')
   const when = text('when')
   const notice = text('notice')
-  if (!SLUG.test(slug) || !notice || notice.length > 60 || (treatment && !UUID.test(treatment))) return fail(400, 'Solicitud inválida.')
+  if (!SLUG.test(slug) || !notice || (treatment && !UUID.test(treatment))) return fail(400, 'Solicitud inválida.')
   if (name.length < 2 || name.length > 120) return fail(400, 'Escribe tu nombre.')
   const email = contact.includes('@') ? contact.toLowerCase() : null
   const phone = email ? null : normalizeMxPhone(contact)
   if (email ? email.length > 254 || !EMAIL.test(email) : !phone) return fail(400, 'Revisa tu WhatsApp (10 dígitos) o tu correo.')
   if (!WHEN_OPTIONS.some((w) => w.value === when)) return fail(400, 'Elige cuándo te acomoda.')
   if (body.accepted !== true) return fail(400, 'Acepta el aviso de privacidad para enviarnos tus datos.')
+
+  // Lo que se guarda es lo que la persona leyó: una página abierta desde antes trae otro aviso.
+  if (notice !== PROFILE_NOTICE_VERSION) return fail(409, 'Actualizamos el aviso de privacidad. Recarga la página para leerlo y vuelve a enviar tus datos.')
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim()
   const { error } = await deps.submit({

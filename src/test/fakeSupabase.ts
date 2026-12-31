@@ -2045,6 +2045,18 @@ function rpcHandler(fn: string, args: Record<string, unknown>): RpcResult {
     fakeDb.lead_activity.push({ id: fakeDb.lead_activity.length + 1, tenant_id: row.tenant_id, lead_id: row.id, actor_id: 'u-1', kind: 'created', from_status: null, to_status: 'nuevo', body: null, created_at: '2026-11-16T12:00:00Z' })
     return Promise.resolve({ data: row, error: null })
   }
+  if (fn === 'delete_lead') {
+    const fail = (code: string) => Promise.resolve({ data: null, error: { code, message: 'no' } })
+    const l = fakeDb.leads.find((x) => x.id === args.p_lead)
+    const role = fakeDb.memberships.find((m) => m.tenant_id === l?.tenant_id && m.user_id === current?.user.id)?.role
+    if (!l || !['owner', 'admin', 'reception'].includes(String(role))) return fail('P0002')
+    if (role === 'reception') return fail('42501')
+    if (!['solicitud', 'duplicado', 'prueba', 'otro'].includes(String(args.p_reason)) || l.status === 'convertido') return fail('22023')
+    if (fakeDb.appointments.some((a) => a.lead_id === l.id && !['cancelada', 'no_asistio'].includes(String(a.status)))) return fail('22023')
+    for (const table of ['appointments', 'lead_activity', 'tasks', 'notifications'] as const) fakeDb[table] = fakeDb[table].filter((x) => x.lead_id !== l.id)
+    fakeDb.leads = fakeDb.leads.filter((x) => x.id !== l.id)
+    return Promise.resolve({ data: null, error: null })
+  }
   if (fn === 'set_lead_status' || fn === 'update_lead' || fn === 'add_lead_note') {
     const l = fakeDb.leads.find((x) => x.id === args.p_lead)
     if (!l) return Promise.resolve({ data: null, error: { code: 'P0002', message: 'no' } })

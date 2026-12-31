@@ -61,6 +61,24 @@ describe('la página', () => {
     expect(page({ social: { sitio: 'javascript:alert(1)', x: 'https://x.com/"onclick="a' } }).querySelector('.social')).toBeNull()
   })
 
+  it('el aviso dice quién responde, dónde, qué es sensible y dónde está el completo', () => {
+    const page = (over: Partial<ProfileView>) => new DOMParser().parseFromString(renderProfile({ ...profile, ...over }, { logoUrl: null, submitUrl: null }), 'text/html')
+    const doc = page({})
+    const short = doc.querySelector('details')!.textContent!
+    expect(short).toContain('Clínica Ficticia, con domicilio en Calle 1 #2, es responsable')
+    expect(short).toMatch(/dato sensible/)
+    expect(short).toMatch(/retirar tu consentimiento, pídelo en Calle 1 #2/)
+    const full = doc.querySelector(doc.querySelector('details a')!.getAttribute('href')!)!
+    for (const text of ['con domicilio en Calle 1 #2', 'dato sensible', 'eliminarlos', '20 días', 'huella de tu conexión', 'Google', 'Cambios a este aviso', PROFILE_NOTICE_VERSION]) expect(full.textContent).toContain(text)
+    expect(doc.querySelector<HTMLElement>('form')!.dataset.notice).toBe(PROFILE_NOTICE_VERSION)
+    // Con otra sucursal bajo el nombre, el domicilio es ese.
+    expect(page({ header_branch: { name: 'Norte', address: 'Calle 2' } }).querySelector('details')!.textContent).toContain('con domicilio en Calle 2,')
+    // Sin tratamientos no se pide nada sensible; sin dirección no queda una frase a medias.
+    const bare = page({ treatments: [], branches: [] })
+    expect(bare.body.textContent).not.toMatch(/dato sensible|domicilio/)
+    expect(bare.querySelector('details')!.textContent).toContain('pídelo directamente en la clínica')
+  })
+
   it('apagado, inexistente o mal escrito: la misma página de «no disponible»', async () => {
     const off = deps({ read: async () => ({ data: null, error: { code: 'P0002' } }) })
     const a = await handlePublicProfile(get('slug=clinica-ficticia'), off)
@@ -112,6 +130,14 @@ describe('los datos del visitante', () => {
   ])('no pasa %s', async (_, over) => {
     const d = deps()
     expect((await handlePublicProfile(post({ ...valid, ...over }), d)).status).toBe(400)
+    expect(d.submit).not.toHaveBeenCalled()
+  })
+
+  it('con un aviso que ya cambió pide recargar y no guarda nada', async () => {
+    const d = deps()
+    const r = await handlePublicProfile(post({ ...valid, notice: 'perfil-borrador-2026-12-29' }), d)
+    expect(r.status).toBe(409)
+    expect(((await r.json()) as { message: string }).message).toMatch(/Recarga la página/)
     expect(d.submit).not.toHaveBeenCalled()
   })
 

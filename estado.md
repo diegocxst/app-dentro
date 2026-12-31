@@ -1,5 +1,5 @@
 # estado.md — dentro
-Última actualización: 2026-12-29 · Por: Diego (con Claude)
+Última actualización: 2026-12-30 · Por: Diego (con Claude)
 
 > **Punto de retorno.** Leer esto primero al abrir una conversación. Solo lo vigente.
 > Historia completa (módulos E1–E3, verificaciones, publicaciones e integraciones anteriores, bloqueos, infraestructura): `docs/historial.md`. Leer la sección de un módulo **antes de tocarlo**.
@@ -11,6 +11,13 @@
 - **Página de inicio y perfiles** (`dentro.mx`): publicado **`7513d6d`** (2026-12-29), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0064 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 64 migraciones aplicadas, 911 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
+
+## E6-A3 · Aviso de privacidad del perfil — EN REVISIÓN (rama `feature/e6-aviso-perfil`, sin aplicar ni desplegar)
+- **Aviso:** simplificado en el formulario y completo al final de la página: domicilio, dato sensible, derechos y plazos, huella de la conexión y cambios. Sigue siendo **borrador** (P5). La Edge Function rechaza una versión anterior del aviso y pide recargar.
+- **«Eliminar lead»** en la ficha (gerencia, con motivo): migración **0065 `delete_lead` sin aplicar**; tipos provisionales.
+- **Verificación:** 916 pruebas ×3, base TODO OK, 3 mutaciones detectadas, tipos, lint y los dos builds OK. Aviso revisado en celular y computadora con una clínica ficticia; «Eliminar lead» probado solo con pruebas automáticas.
+- **Orden al salir:** 0065 → desplegar `public-profile` → publicar la app. `dentro.mx` no cambia. 0065 solo agrega una función: no afecta al sitio en línea.
+- **Falta:** «Sí, apruébalo y aplica», pruebas guiadas de Diego y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
 
 ## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
