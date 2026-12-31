@@ -6,20 +6,20 @@
 
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
-- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta E6-A · Perfil público (2026-12-29).
+- **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta E6-A3 · Aviso de privacidad del perfil (2026-12-31).
 - **En línea** (`app.dentro.mx`): publicado **`7513d6d`** (E6-A · Perfil público, 2026-12-29).
 - **Página de inicio y perfiles** (`dentro.mx`): publicado **`7513d6d`** (2026-12-29), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0065 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 65 migraciones aplicadas, 916 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
-## E6-A3 · Aviso de privacidad del perfil — APLICADO y probado (rama `feature/e6-aviso-perfil`, sin integrar ni publicar la app)
+## E6-A3 · Aviso de privacidad del perfil — INTEGRADO en `main` (2026-12-31), falta publicar la app
 - **Aviso:** simplificado en el formulario y completo al final de la página: domicilio, dato sensible, derechos y plazos, huella de la conexión y cambios. Sigue siendo **borrador** (P5). La Edge Function rechaza una versión anterior del aviso y pide recargar.
 - **«Eliminar lead»** en la ficha (gerencia, con motivo): migración **0065 `delete_lead` aplicada** (2026-12-31) y tipos regenerados. El botón llega a `app.dentro.mx` al publicar la app.
 - **Verificación:** 916 pruebas ×3, base TODO OK, 3 mutaciones detectadas, tipos, lint y los dos builds OK. Aviso revisado en celular y computadora con una clínica ficticia; «Eliminar lead» revisado en pantalla con datos ficticios y servidor simulado; recepción no lo ve.
 - **En el proyecto real (2026-12-31):** las 62 suites sin error; advisors sin avisos de otro tipo; `public-profile` desplegada. El perfil publicado en `dentro.mx` ya muestra el aviso nuevo y un envío con la versión anterior recibe 409, sin guardar nada.
 - **Hallazgo:** el aviso usa la dirección tal como la captura la clínica; si solo trae calle y número, el domicilio sale incompleto (sin ciudad).
 - **Pruebas guiadas de Diego: «Todo bien» (2026-12-31).**
-- **Falta:** «Sí, integra y sube», publicar la app y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
+- **Falta:** publicar la app y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
 
 ## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
@@ -139,6 +139,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
+- 2026-12-31: **E6-A3 · Aviso de privacidad del perfil y «Eliminar lead»** (0065, ya aplicada; `public-profile` desplegada) integrada en `main` y subida con «Sí, integra y sube». 916 pruebas ×3, base TODO OK, los dos builds OK. Falta publicar la app.
 - 2026-12-29: **Solicitudes repetidas del perfil** (0064, ya aplicada) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK.
 - 2026-12-29: **E6-A · Perfil público** (M13: página de la clínica, menú «Mi perfil», redes, compartir y estadísticas; 0062 y 0063) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK. Publicada el 2026-12-29.
 - 2026-12-21: **Ajuste del logo** (M10, sin migraciones) integrado en `main` y subido con «Sí, integra y sube». 849 pruebas, base TODO OK.
