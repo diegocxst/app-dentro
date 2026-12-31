@@ -12,13 +12,14 @@
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0065 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 65 migraciones aplicadas, 916 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
-## E6-A3 · Aviso de privacidad del perfil — APLICADO, en prueba (rama `feature/e6-aviso-perfil`, sin integrar ni publicar la app)
+## E6-A3 · Aviso de privacidad del perfil — APLICADO y probado (rama `feature/e6-aviso-perfil`, sin integrar ni publicar la app)
 - **Aviso:** simplificado en el formulario y completo al final de la página: domicilio, dato sensible, derechos y plazos, huella de la conexión y cambios. Sigue siendo **borrador** (P5). La Edge Function rechaza una versión anterior del aviso y pide recargar.
 - **«Eliminar lead»** en la ficha (gerencia, con motivo): migración **0065 `delete_lead` aplicada** (2026-12-31) y tipos regenerados. El botón llega a `app.dentro.mx` al publicar la app.
 - **Verificación:** 916 pruebas ×3, base TODO OK, 3 mutaciones detectadas, tipos, lint y los dos builds OK. Aviso revisado en celular y computadora con una clínica ficticia; «Eliminar lead» revisado en pantalla con datos ficticios y servidor simulado; recepción no lo ve.
 - **En el proyecto real (2026-12-31):** las 62 suites sin error; advisors sin avisos de otro tipo; `public-profile` desplegada. El perfil publicado en `dentro.mx` ya muestra el aviso nuevo y un envío con la versión anterior recibe 409, sin guardar nada.
 - **Hallazgo:** el aviso usa la dirección tal como la captura la clínica; si solo trae calle y número, el domicilio sale incompleto (sin ciudad).
-- **Falta:** pruebas guiadas de Diego, «Sí, integra y sube», publicar la app y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
+- **Pruebas guiadas de Diego: «Todo bien» (2026-12-31).**
+- **Falta:** «Sí, integra y sube», publicar la app y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
 
 ## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
