@@ -1,5 +1,5 @@
 // Generado con: npx supabase gen types typescript --remote --schema public
-// Proyecto dev dentro-dentistas-app · migraciones 0001–0064 · 2026-12-29. NO editar a mano: regenerar tras cada migración.
+// Proyecto dev dentro-dentistas-app · migraciones 0001–0065 · 2026-12-31. NO editar a mano: regenerar tras cada migración.
 export type Json =
   | string
   | number
@@ -3898,8 +3898,10 @@ export type Database = {
         Args: { p_event: string; p_scope?: string }
         Returns: number
       }
-      // ⚠️ PROVISIONAL: 0065 sin aplicar.
-      delete_lead: { Args: { p_lead: string; p_reason: string }; Returns: undefined }
+      delete_lead: {
+        Args: { p_lead: string; p_reason: string }
+        Returns: undefined
+      }
       delete_task: { Args: { p_task: string }; Returns: undefined }
       discard_evolution_note: {
         Args: { p_note: string; p_reason: string }
