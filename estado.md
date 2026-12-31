@@ -7,26 +7,21 @@
 ## Dónde estamos (2026-12-14)
 - **Fase E4 · Procesos.** E3 cerrada y publicada (M8-B2, `90dce4d`). **E4-A · Actividad del paciente** cerrada y publicada (`ec8b2d2`). E4-B1 · pendientes de M8 publicada (`9b32f70`). **E4-B2 · recorrido F1–F4** integrada, subida y **publicada** (2026-12-15).
 - **GitHub** (`diegocxst/app-dentro`, `main`): todo hasta E6-A3 · Aviso de privacidad del perfil (2026-12-31).
-- **En línea** (`app.dentro.mx`): publicado **`7513d6d`** (E6-A · Perfil público, 2026-12-29).
+- **En línea** (`app.dentro.mx`): publicado **`204e520`** (E6-A3 · Aviso del perfil y «Eliminar lead», 2026-12-31).
 - **Página de inicio y perfiles** (`dentro.mx`): publicado **`7513d6d`** (2026-12-29), con `noindex`.
 - **Supabase** (`dentro-dentistas-app`, **el mismo proyecto para `localhost` y `app.dentro.mx`**): migraciones **0001–0065 aplicadas**. Una migración que endurece reglas afecta al sitio en línea hasta publicar.
 - **Números:** 65 migraciones aplicadas, 916 pruebas de la app, Edge Functions `invite-member`, `document-url`, `visitor-chat`, `public-profile` y `send-push` desplegadas.
 
-## E6-A3 · Aviso de privacidad del perfil — INTEGRADO en `main` (2026-12-31), falta publicar la app
-- **Aviso:** simplificado en el formulario y completo al final de la página: domicilio, dato sensible, derechos y plazos, huella de la conexión y cambios. Sigue siendo **borrador** (P5). La Edge Function rechaza una versión anterior del aviso y pide recargar.
-- **«Eliminar lead»** en la ficha (gerencia, con motivo): migración **0065 `delete_lead` aplicada** (2026-12-31) y tipos regenerados. El botón llega a `app.dentro.mx` al publicar la app.
-- **Verificación:** 916 pruebas ×3, base TODO OK, 3 mutaciones detectadas, tipos, lint y los dos builds OK. Aviso revisado en celular y computadora con una clínica ficticia; «Eliminar lead» revisado en pantalla con datos ficticios y servidor simulado; recepción no lo ve.
-- **En el proyecto real (2026-12-31):** las 62 suites sin error; advisors sin avisos de otro tipo; `public-profile` desplegada. El perfil publicado en `dentro.mx` ya muestra el aviso nuevo y un envío con la versión anterior recibe 409, sin guardar nada.
-- **Hallazgo:** el aviso usa la dirección tal como la captura la clínica; si solo trae calle y número, el domicilio sale incompleto (sin ciudad).
-- **Pruebas guiadas de Diego: «Todo bien» (2026-12-31).**
-- **Falta:** publicar la app y revisión legal (preguntas en `docs/decisiones.md`, 2026-12-30).
+## E6-A3 · Aviso de privacidad del perfil — CERRADA y publicada (2026-12-31, `204e520`)
+- Aviso simplificado en el formulario y completo al final de la página, y «Eliminar lead» para gerencia con motivo (0065, aplicada; `public-profile` desplegada). Pruebas guiadas de Diego OK. Detalle en `docs/historial.md`.
+- **Pendiente:** el aviso sigue siendo **borrador**: revisión legal (P5, preguntas en `docs/decisiones.md`, 2026-12-30). El domicilio sale tal como lo captura la clínica: hay que escribirlo completo, con ciudad.
 
 ## E6-A · Perfil público (M13) — PUBLICADA (2026-12-29, `7513d6d`)
 - **Qué hace:** cada clínica arma y publica su página en `dentro.mx/<clínica>` desde el menú «Mi perfil», con redes, compartir y estadísticas; quien deja sus datos entra a Leads. Migraciones 0062 y 0063 aplicadas; `public-profile` v2 y `send-push` v4 desplegadas. Pruebas guiadas de Diego terminadas. Detalle en `docs/historial.md`.
 - **Comprobado en línea:** Hostinger ejecuta PHP; un perfil publicado abre en `dentro.mx/<clínica>`, uno inexistente da 404, y la página de inicio y la app siguen bien. Archivos comparados con los del build.
-- **Falla en línea (Diego, 2026-12-29):** un segundo envío con el mismo contacto en 24 horas se descartaba sin lead ni aviso. **Corregido y aplicado** (integrado en `main`): migración 0064 `profile_repeat_leads`; las 61 suites sin error en el proyecto real. Falta publicar un texto en la ficha del lead. 911 pruebas ×3, base TODO OK, 3 mutaciones. Un envío de prueba de las 19:16 (hora de México) no se puede recuperar.
+- **Falla en línea (Diego, 2026-12-29):** un segundo envío con el mismo contacto en 24 horas se descartaba sin lead ni aviso. **Corregido y aplicado** (integrado en `main`): migración 0064 `profile_repeat_leads`; las 61 suites sin error en el proyecto real. 911 pruebas ×3, base TODO OK, 3 mutaciones. Un envío de prueba de las 19:16 (hora de México) no se puede recuperar.
 - **Prueba en línea de Diego: «Todo bien» (2026-12-29)**, con el lead y la notificación después de 0064.
-- **Sigue:** Diego elige el siguiente módulo. El texto de la ficha del lead sale con la próxima publicación.
+- **Sigue:** Diego elige el siguiente módulo.
 - **Antes de encender perfiles de clínicas reales:** el aviso de privacidad es un borrador y falta revisar las reglas de publicidad en salud (cédulas, COFEPRIS).
 
 ## M15-B3 · Anuncios — CERRADA y publicada (2026-12-17, `df2b2e6`)
@@ -113,6 +108,7 @@
 - La guía de inicio de Diego en 1/7 es porque él desmarcó las tareas; no es un error.
 
 ## Publicación (las anteriores en `docs/historial.md`)
+- 2026-12-31: **`204e520`** en `app.dentro.mx` con «Sí, publica» (E6-A3 y el texto de la ficha del lead de 0064). 7 `assets` y `index.html` comparados con el build: iguales. Con la sesión de Diego: Leads carga, «Eliminar lead» sale en un lead ficticio y no en uno convertido. Copia para volver atrás: `publicaciones/dentro-7513d6d.zip`.
 - 2026-12-21: **publicado `0dafefc`** en `app.dentro.mx` (ajuste del logo, sin migraciones). Paquete `publicaciones/dentro-0dafefc.zip`; 7 `assets` nuevos (también el CSS) y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403, `dentro.mx` 200. Para volver atrás: `index.html` de `dentro-e54b251.zip`.
 - 2026-12-21: **publicado `e54b251`** en `app.dentro.mx` (alta de paciente desde el presupuesto, sin migraciones). Paquete `publicaciones/dentro-e54b251.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-62dac6b.zip`.
 - 2026-12-21: **publicado `62dac6b`** en `app.dentro.mx` (cantidad en el presupuesto, sin migraciones). Paquete `publicaciones/dentro-62dac6b.zip`; 6 `assets` nuevos y luego `index.html`. Comprobado: 10 archivos idénticos al build (SHA-256), rutas 200, `.htaccess` 403. Para volver atrás: `index.html` de `dentro-e290ae9.zip`.
@@ -139,7 +135,7 @@
 - Cómo publicar: `docs/despliegue.md` → «Cada publicación después de la primera» (administrador de archivos de Hostinger, carpeta `public_html/app`).
 
 ## Integración (las anteriores en `docs/historial.md`)
-- 2026-12-31: **E6-A3 · Aviso de privacidad del perfil y «Eliminar lead»** (0065, ya aplicada; `public-profile` desplegada) integrada en `main` y subida con «Sí, integra y sube». 916 pruebas ×3, base TODO OK, los dos builds OK. Falta publicar la app.
+- 2026-12-31: **E6-A3 · Aviso de privacidad del perfil y «Eliminar lead»** (0065, ya aplicada; `public-profile` desplegada) integrada en `main` y subida con «Sí, integra y sube». 916 pruebas ×3, base TODO OK, los dos builds OK. Publicada el 2026-12-31.
 - 2026-12-29: **Solicitudes repetidas del perfil** (0064, ya aplicada) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK.
 - 2026-12-29: **E6-A · Perfil público** (M13: página de la clínica, menú «Mi perfil», redes, compartir y estadísticas; 0062 y 0063) integrada en `main` y subida con «Sí, integra y sube». 911 pruebas ×3, base TODO OK, los dos builds OK. Publicada el 2026-12-29.
 - 2026-12-21: **Ajuste del logo** (M10, sin migraciones) integrado en `main` y subido con «Sí, integra y sube». 849 pruebas, base TODO OK.

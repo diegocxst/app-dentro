@@ -844,3 +844,12 @@ Por indicación de Diego se adelantó el esqueleto del frontend mientras sigue p
 - **Sin verificar:** el PHP en el hosting.
 - **Pruebas guiadas de Diego: terminadas (2026-12-29).**
 - **Lección:** «Clics en la dirección» se comprobó con la página desplegada y `fetch` simulado, sin registrar datos.
+
+## E6-A3 · Aviso de privacidad del perfil y «Eliminar lead» (2026-12-31)
+- **Aviso:** simplificado en el formulario y completo al final de la página: domicilio, dato sensible, derechos y plazos, huella de la conexión y cambios. Sigue siendo **borrador** (P5). La Edge Function rechaza una versión anterior del aviso y pide recargar.
+- **«Eliminar lead»** en la ficha (gerencia, con motivo): migración **0065 `delete_lead` aplicada** (2026-12-31) y tipos regenerados. El botón llega a `app.dentro.mx` al publicar la app.
+- **Verificación:** 916 pruebas ×3, base TODO OK, 3 mutaciones detectadas, tipos, lint y los dos builds OK. Aviso revisado en celular y computadora con una clínica ficticia; «Eliminar lead» revisado en pantalla con datos ficticios y servidor simulado; recepción no lo ve.
+- **En el proyecto real (2026-12-31):** las 62 suites sin error; advisors sin avisos de otro tipo; `public-profile` desplegada. El perfil publicado en `dentro.mx` ya muestra el aviso nuevo y un envío con la versión anterior recibe 409, sin guardar nada.
+- **Hallazgo:** el aviso usa la dirección tal como la captura la clínica; si solo trae calle y número, el domicilio sale incompleto (sin ciudad).
+- **Pruebas guiadas de Diego: «Todo bien» (2026-12-31).**
+- **Integrada, subida y publicada (2026-12-31, `204e520`).**
